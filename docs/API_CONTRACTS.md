@@ -93,7 +93,7 @@
 | `GET /admin/orders/page` | מנהל תפעול פעיל | `{ data, page, variants }`; עימוד 24 עד 50, מסנני יום/סטטוס/עיר/וריאציה ו־no-store; [פרטים](ADMIN_ORDERS.md) |
 | `GET /admin/orders/:orderId` | מנהל תפעול פעיל | פרטים מוגנים, Snapshot פריטים, הקדשה, משימות פתוחות והיסטוריה; UUID, 404 ו־`Cache-Control: no-store` |
 | `POST /admin/orders/:orderId/manual-payment` | מנהל תפעול פעיל | `action` הוא `confirm` או `revert`, נדרשים `version` ו־`note`. אישור ידני לתשלום שכבר התקבל מחוץ לאתר משנה מלאי ורושם תשלום והיסטוריה אטומית; החזרה מבטלת רק אישור ידני ומחזירה מלאי לפני הכנה. אין סליקה או החזר כספי. קוד ובדיקות מבודדות 19.11; מצב DB חי לא אומת. [פרטים](ORDER_CREATION.md) |
-| `GET /admin/production?date=YYYY-MM-DD` | Admin פעיל | קיבוץ Sets לפי מוצר/וריאציה להזמנות ששולמו |
+| `GET /admin/production?date=YYYY-MM-DD` | Admin פעיל | קיבוץ יחידות פיזיות לפי מוצר/וריאציה בהזמנות ששולמו וממתינות או בהכנה. `requiredUnits` כולל רכיבי מארזים ומוצרים בודדים. `orderCount` סופר הזמנות ייחודיות בכל שורה. אותו חוזה חל על `dashboard.production`. |
 | `POST /admin/orders/bulk-status` | Admin פעיל | `{ items: [{ orderId, version }], targetStatus }`; מחזיר תוצאה נפרדת לכל הזמנה |
 | `GET /admin/tasks` | מנהל תפעול פעיל | מסנן `status`, עימוד `page/pageSize`, תשובה `{ data, page }` |
 | `POST /admin/tasks` | מנהל תפעול פעיל | `{ title }` בלבד; יצירת משימה ידנית פתוחה בעדיפות רגילה, 201 |

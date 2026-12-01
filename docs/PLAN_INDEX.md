@@ -135,6 +135,7 @@
 | [ADMIN_BUNDLES](ADMIN_BUNDLES.md) | הגדרת מארזים בניהול: קוד מקומי, מיגרציה ידנית ובדיקות ומגבלות |
 | [BUNDLES_PHASE_2_PLAN](planning/BUNDLES_PHASE_2_PLAN.md) | תוכנית מאושרת: הצגת מארזים והרכבתם בחנות, ללא רכישה בענף זה |
 | [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | תוכניות לאישור לענפים 3–5: עגלה והזמנה, תפעול ומשלוח, בדיקות ומסירה |
+| [BUNDLES_COMPLETION_PLAN](planning/BUNDLES_COMPLETION_PLAN.md) | תוכנית סגירה לאישור מ־28.11: ייצור, הגנות אריזה, חוויית הוספה, משלוח ואימות מחובר |
 | [BUNDLE_PHASE_3_TESTING](BUNDLE_PHASE_3_TESTING.md) | מצב חלקי של ענף 3, דיווח על החלת 022 וניסוי מקומי שאושר על מסד החנות |
 | [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; קוד ובדיקות מקומיות 21.10, DB חי פתוח |
 | [ADMIN_OPERATION_REPORTS](ADMIN_OPERATION_REPORTS.md) | תוויות אריזה ודוחות אספקה לפי מוצרים פשוטים, כתובות ומספרי הזמנה; הדפסה ובחירה מדויקת; אימות חי פתוח |

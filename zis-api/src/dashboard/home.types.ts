@@ -2,7 +2,7 @@ import type { OrderStatus } from '../domain/order-status.js';
 import type { OrderBundleSnapshot } from '../contracts/commerce.contracts.js';
 
 export interface HomeItem {
-  orderItemId: string; productName: string; variantName: string; quantitySets: number;
+  orderItemId: string; productName: string; variantName: string; quantitySets: number; setSize: number | null;
   categoryName: string; productId: string | null; productVariantId: string | null;
   imagePath: string | null; imageUrl: string | null;
 }

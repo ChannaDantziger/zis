@@ -39,11 +39,13 @@ export interface DashboardOrderPreview {
 }
 
 export interface ProductionSummary {
-  productVariantId: string;
+  key: string;
+  productId: string | null;
+  productVariantId: string | null;
   productName: string;
   variantName: string;
   imagePath: string | null;
-  requiredSets: number;
+  requiredUnits: number;
   orderCount: number;
   hasOpenTask: boolean;
 }

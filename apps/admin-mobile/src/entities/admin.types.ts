@@ -6,7 +6,10 @@ export interface AdminTask extends Task {
   description: string | null; createdAt: string; resolvedAt: string | null; version: string;
 }
 export interface TaskListResponse { data: AdminTask[]; page: { page: number; pageSize: number; totalItems: number; totalPages: number }; }
-export interface ProductionItem { productName: string; imagePath: string | null; requiredSets: number; orderCount: number; hasOpenTask: boolean; }
+export interface ProductionItem {
+  key: string; productId: string | null; productVariantId: string | null; productName: string; variantName: string;
+  imagePath: string | null; requiredUnits: number; orderCount: number; hasOpenTask: boolean;
+}
 export interface OrderPreview { isTest?: boolean; orderId: string; orderNumber: string; status: OrderStatus; paymentStatus?: string; total: string; location: string; itemSummary: string; hasOpenTask: boolean; }
 export interface Dashboard { date: string; todayOrderCount: number; cancelledOrderCount: number; unreadNotificationCount: number; openTaskCount?: number; statusCounts: Array<{ status: OrderStatus; count: number }>; openTasks: Task[]; nextOrders: OrderPreview[]; production: ProductionItem[]; }
 export interface OrderRow extends OrderPreview { deliveryDate: string; city: string; allowedNextStatuses: OrderStatus[]; version: string; }

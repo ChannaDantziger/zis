@@ -86,14 +86,20 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
       })}</Group>
     </Accordion.Panel></Accordion.Item></Accordion>}
     <Modal opened={Boolean(correctionTarget)} onClose={() => setCorrectionTarget(null)} title="אישור תיקון סטטוס">
-      <Stack><Text>האם לאשר העברת ההזמנה ל־<b>{correctionTarget ? statusLabels[correctionTarget] : ''}</b>?</Text>
+      {correctionTarget === 'in_preparation' && order.paymentStatus !== 'paid' ? <Stack>
+        <Text>כדי להעביר את ההזמנה להכנה צריך קודם לאשר שהתשלום התקבל.</Text>
+        {order.status === 'ordered' && order.paymentStatus === 'pending'
+          ? <ManualPaymentControl order={order} inlineConfirm />
+          : <Text size="sm">יש להסדיר את התשלום לפני העברה להכנה.</Text>}
+        <Button variant="subtle" onClick={() => setCorrectionTarget(null)}>חזרה</Button>
+      </Stack> : <Stack><Text>האם לאשר העברת ההזמנה ל־<b>{correctionTarget ? statusLabels[correctionTarget] : ''}</b>?</Text>
         {correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && <Radio.Group label="האם לאפס את מספר האריזות?" description="באיפוס תידרש קביעה מחדש לפי המינימום הנדרש לתכולת ההזמנה." value={resetPackages === null ? '' : String(resetPackages)} onChange={value => setResetPackages(value === 'true')} required>
           <Stack gap="xs" mt="xs"><Radio value="true" label="לאפס ולקבוע מחדש" /><Radio value="false" label="לשמור את מספר האריזות הקיים" /></Stack>
         </Radio.Group>}
         <Textarea label="סיבת התיקון (אפשר להשאיר ריק)" value={correctionNote} maxLength={5000} onChange={event => setCorrectionNote(event.currentTarget.value)} />
         {correction.isError && <Alert color="red">{correction.error.message}</Alert>}
         <Group justify="end"><Button variant="subtle" onClick={() => setCorrectionTarget(null)}>חזרה</Button><Button disabled={Boolean(correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && resetPackages === null)} color={correctionTarget ? statusColors[correctionTarget] : undefined} loading={correction.isPending} onClick={() => { if (correctionTarget) correction.mutate(correctionTarget); }}>כן, לתקן סטטוס</Button></Group>
-      </Stack>
+      </Stack>}
     </Modal>
   </Stack>;
 }
