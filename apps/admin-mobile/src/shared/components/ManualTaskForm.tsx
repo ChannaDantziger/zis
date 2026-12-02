@@ -19,7 +19,7 @@ export function ManualTaskForm() {
       <TextInput label="כותרת המשימה" required maxLength={MAX_TITLE_LENGTH} value={title} disabled={mutation.isPending} onChange={(event) => { setTitle(event.currentTarget.value); mutation.reset(); }} />
       <Button type="submit" loading={mutation.isPending} disabled={!title.trim()}>הוסף משימה</Button>
       {mutation.isSuccess && <Alert color="teal">המשימה נוספה לרשימת המשימות הפתוחות.</Alert>}
-      {mutation.isError && <Alert color="red" title="השמירה נכשלה">{mutation.error.message} · בדקי ברשימה אם המשימה נוספה לפני ניסיון נוסף.</Alert>}
+      {mutation.isError && <Alert color="zisBrown" title="השמירה נכשלה">{mutation.error.message} · בדקי ברשימה אם המשימה נוספה לפני ניסיון נוסף.</Alert>}
     </Stack>
   </Card>;
 }

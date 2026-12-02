@@ -1,6 +1,7 @@
 import type { SqlClient } from '../inventory/postgres-inventory.repository.js';
 import type { AdminOrderDetails } from './dashboard.types.js';
 import { allowedNextStatuses } from './order-transitions.js';
+import { readOrderBundles } from '../commerce/bundle-order-repository.js';
 
 export async function readOrderDetails(client: SqlClient, orderId: string): Promise<AdminOrderDetails | null> {
   const orderResult = await client.query<AdminOrderDetails & Record<string, unknown>>(
@@ -22,12 +23,17 @@ export async function readOrderDetails(client: SqlClient, orderId: string): Prom
       where o.order_id = $1`, [orderId]);
   const order = orderResult.rows[0];
   if (!order) return null;
-  const [items, history, tasks, payments] = await Promise.all([
+  const [items, history, tasks, payments, bundles] = await Promise.all([
     client.query<AdminOrderDetails['items'][number] & Record<string, unknown>>(
-      `select order_item_id as "orderItemId", product_name_snapshot as "productName", variant_name_snapshot as "variantName",
-              quantity_sets as "quantitySets", unit_set_price_snapshot::text as "unitSetPrice", line_total::text as "lineTotal",
-              product_code_snapshot as "productCode", set_size_snapshot as "setSize"
-         from public.order_items where order_id = $1 order by product_name_snapshot, variant_name_snapshot, order_item_id`, [orderId]),
+      `select oi.order_item_id as "orderItemId", oi.product_name_snapshot as "productName", oi.variant_name_snapshot as "variantName",
+              oi.quantity_sets as "quantitySets", oi.unit_set_price_snapshot::text as "unitSetPrice", oi.line_total::text as "lineTotal",
+              oi.product_code_snapshot as "productCode", oi.set_size_snapshot as "setSize", image.storage_path as "imagePath"
+         from public.order_items oi left join lateral (
+           select i.storage_path from public.product_images i where i.product_id=oi.product_id and not i.is_deleted
+             and (i.product_variant_id=oi.product_variant_id or i.product_variant_id is null)
+           order by case when i.product_variant_id=oi.product_variant_id then 0 else 1 end,
+             case when i.image_type='primary' then 0 else 1 end, i.sort_order, i.product_image_id limit 1
+         ) image on true where oi.order_id = $1 order by oi.product_name_snapshot, oi.variant_name_snapshot, oi.order_item_id`, [orderId]),
     client.query<AdminOrderDetails['history'][number] & Record<string, unknown>>(
       `select order_status_history_id as "historyId", from_status as "fromStatus", to_status as "toStatus", created_at as "createdAt", note
          from public.order_status_history where order_id = $1 order by created_at, order_status_history_id`, [orderId]),
@@ -39,7 +45,8 @@ export async function readOrderDetails(client: SqlClient, orderId: string): Prom
               status, is_simulated as "isSimulated", created_at as "createdAt",
               case when provider='manual_external' then provider_payload->>'method' end as "manualMethod"
          from public.payments where order_id = $1 order by created_at, payment_id`, [orderId]),
+    readOrderBundles(client, orderId),
   ]);
-  return { ...order, items: items.rows, history: history.rows, tasks: tasks.rows, payments: payments.rows,
+  return { ...order, items: items.rows, bundles, history: history.rows, tasks: tasks.rows, payments: payments.rows,
     allowedNextStatuses: allowedNextStatuses(order.status, order.paymentStatus) };
 }

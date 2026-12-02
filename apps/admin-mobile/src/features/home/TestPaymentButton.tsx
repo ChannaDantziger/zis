@@ -20,6 +20,6 @@ export function TestPaymentButton({ order }: { order: Pick<OrderDetails, 'orderI
     <Button loading={approval.isPending} onClick={() => {
       if (window.confirm(`לאשר תשלום מדומה להזמנת ניסוי ${order.orderNumber}? לא יתבצע חיוב, והמלאי יופחת.`)) approval.mutate();
     }}>סימון כשולמה · ניסוי ללא חיוב</Button>
-    {approval.isError && <Alert color="red" role="alert">{approval.error.message}</Alert>}
+    {approval.isError && <Alert color="zisBrown" role="alert">{approval.error.message}</Alert>}
   </Stack>;
 }

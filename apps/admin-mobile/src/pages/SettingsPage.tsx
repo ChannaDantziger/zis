@@ -18,7 +18,7 @@ export function SettingsPage() {
   if (query.isError) return <ErrorState message={query.error.message} />;
   return <Stack gap="lg" maw={1100} mx="auto">
     <Title order={1}>הגדרות החנות</Title>
-    {mutation.isError && <Alert color="red" title="השמירה נכשלה">{mutation.error.message}</Alert>}
+    {mutation.isError && <Alert color="zisBrown" title="השמירה נכשלה">{mutation.error.message}</Alert>}
     {mutation.isSuccess && <Alert color="green">השינויים נשמרו.</Alert>}
     <Tabs defaultValue="business"><Tabs.List mb="lg">
       <Tabs.Tab value="business">החנות והזמנות</Tabs.Tab><Tabs.Tab value="shipping">משלוחים ומחירים</Tabs.Tab>
