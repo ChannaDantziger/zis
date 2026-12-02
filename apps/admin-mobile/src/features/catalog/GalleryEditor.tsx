@@ -12,7 +12,7 @@ export const GalleryEditor = observer(function GalleryEditor() {
   const busy = store.saving || store.loading;
   return <Stack maw={1200} mx="auto">
     <Group justify="space-between"><div><Title order={1}>גלריה כללית</Title><Text c="dimmed">כל תמונה חדשה מוצגת באתר. אפשר להסתיר אותה זמנית ולבחור בכוכב תמונה אחת לתמונה הגדולה בראש הדף.</Text></div><Button variant="light" onClick={() => void store.load()} disabled={busy}>רענן</Button></Group>
-    {store.error && <Alert color="red" role="alert">{store.error}</Alert>}
+    {store.error && <Alert color="zisBrown" role="alert">{store.error}</Alert>}
     <Group><Button onClick={() => setUploadOpened((opened) => !opened)} disabled={busy} aria-expanded={uploadOpened} aria-controls="gallery-upload">{uploadOpened ? 'סגירת אזור העלאה' : 'הוספת תמונה'}</Button></Group>
     {uploadOpened && <Card id="gallery-upload" withBorder p="xl" bg={over ? 'blue.0' : undefined} style={{ borderStyle: 'dashed' }}
       onDragOver={(event) => { event.preventDefault(); if (!busy) setOver(true); }} onDragLeave={() => setOver(false)}
@@ -50,7 +50,7 @@ export const GalleryEditor = observer(function GalleryEditor() {
           <Group justify="space-between" align="end">
             <NumberInput label="מיקום" aria-label={`מיקום תמונה ${index + 1}`} w={90} min={1} max={store.images.length} allowDecimal={false} key={`${image.imageId}-${index}`} defaultValue={index + 1} disabled={busy}
               onBlur={(event) => { const value = Number(event.currentTarget.value); if (Number.isInteger(value) && value > 0) void store.move(image.imageId, value); }} />
-            <Button color="red" variant="subtle" size="xs" disabled={busy} onClick={() => { if (window.confirm('למחוק לצמיתות את תמונת הגלריה ואת הקובץ?')) void store.remove(image); }}>מחק</Button>
+            <Button color="zisBrown" variant="subtle" size="xs" disabled={busy} onClick={() => { if (window.confirm('למחוק לצמיתות את תמונת הגלריה ואת הקובץ?')) void store.remove(image); }}>מחק</Button>
           </Group>
           <Group grow><Button size="xs" variant="light" disabled={busy || index === 0} aria-label={`הקדמת תמונה ${index + 1}`} onClick={() => void store.move(image.imageId, index)}>הקדמה</Button>
             <Button size="xs" variant="light" disabled={busy || index === store.images.length - 1} aria-label={`העברת תמונה ${index + 1} אחורה`} onClick={() => void store.move(image.imageId, index + 2)}>אחורה</Button></Group>

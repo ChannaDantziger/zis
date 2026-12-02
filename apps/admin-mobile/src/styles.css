@@ -7,4 +7,4 @@ body { margin: 0; background: #f7f2e9; }
 .orders-status-count { margin-inline-start: 4px; font-size: 0.95em; }
 .orders-sticky-toolbar { position: sticky; top: 72px; z-index: 5; background: #fffaf2; box-shadow: 0 4px 12px rgb(64 45 28 / 10%); }
 .login-page { background: radial-gradient(circle at top right, #fff4db, transparent 45%), #f7f2e9; }
-@media (max-width: 576px) { .mantine-AppShell-main { padding: 16px 12px; } }
+@media screen and (max-width: 576px) { .mantine-AppShell-main { padding-inline: 12px; } }

@@ -21,6 +21,7 @@
 | `GET /categories` | ציבורי | `{ data: CatalogCategory[] }` |
 | `GET /catalog` | ציבורי | `CatalogResponse`, עם `categorySlug`, `search`, `sort`, `direction`, `page`, `pageSize` |
 | `GET /catalog/:productId` | ציבורי | `CatalogProduct` פעיל בלבד |
+| `GET /bundle-preview` | ציבורי | מארזים פעילים עם תמונה וקטגוריה פעילה ומוצרים פשוטים בקטגוריותיהם; `categoryId` אופציונלי; מחירי יחידה ומלאי פיזי; ללא נתיבי אחסון |
 | `GET /faq` | ציבורי | רשומות `active` לפי `sortOrder` |
 | `POST /admin/media/upload` | Admin | גוף בינארי; `X-Media-Bucket`, `X-File-Name`, `Content-Type`; העלאה חדשה וקבלת URL חתום קצר־תוקף |
 | `POST /admin/products/:id/images` | Admin | יצירת metadata לאחר העלאה מאומתת |
@@ -73,7 +74,7 @@
 }
 ```
 
-תגובה מוצלחת מחזירה `orderId`, `orderNumber`, `status`, `paymentStatus`, `total`, `currency` ו־`confirmationToken`. האסימון קצר־תוקף ומאוחסן במסד רק כ־hash; משך התוקף מוגדר ב־Config. `GET /orders/confirmation` מקבל ב־Authorization: Bearer את האסימון ולא מספר הזמנה בלבד, ומחזיר מספר הזמנה, סטטוסים, תאריך, סכום, מטבע ופריטים עם מזהים, כמות, שם וסכום שורה שמורים בהזמנה. כתובת, טלפון ו־Email אינם נחשפים במסלול זה. הרחבת פרטי הפריטים בקוד מקומי 19.11.2026; DB חי טרם אומת.
+תגובה מוצלחת מחזירה `orderId`, `orderNumber`, `status`, `paymentStatus`, `total`, `currency` ו־`confirmationToken`. האסימון קצר־תוקף ומאוחסן במסד רק כ־hash; משך התוקף מוגדר ב־Config. `GET /orders/confirmation` מקבל ב־Authorization: Bearer את האסימון ולא מספר הזמנה בלבד, ומחזיר מספר הזמנה, סטטוסים, תאריך, סכום, מטבע ופריטים שמורים. עדכון 26.11 לסיכום המלא: נוספו `subtotal`, `shippingTotal`, `customer` (שם, טלפונים ודוא״ל), `deliveryAddress`, `venueName`, `dedicationText`, `customerNotes`. אלו נתוני ההזמנה השמורה באותה תמונת מצב; אין שדות פנימיים או פרטי אשראי. התשובה פרטית וללא cache, ופרטי קשר/כתובת אינם נשמרים בהתאוששות בדפדפן. DB חי טרם אומת.
 
 ## קודי שגיאה מחייבים
 
@@ -92,7 +93,7 @@
 | `GET /admin/orders/page` | מנהל תפעול פעיל | `{ data, page, variants }`; עימוד 24 עד 50, מסנני יום/סטטוס/עיר/וריאציה ו־no-store; [פרטים](ADMIN_ORDERS.md) |
 | `GET /admin/orders/:orderId` | מנהל תפעול פעיל | פרטים מוגנים, Snapshot פריטים, הקדשה, משימות פתוחות והיסטוריה; UUID, 404 ו־`Cache-Control: no-store` |
 | `POST /admin/orders/:orderId/manual-payment` | מנהל תפעול פעיל | `action` הוא `confirm` או `revert`, נדרשים `version` ו־`note`. אישור ידני לתשלום שכבר התקבל מחוץ לאתר משנה מלאי ורושם תשלום והיסטוריה אטומית; החזרה מבטלת רק אישור ידני ומחזירה מלאי לפני הכנה. אין סליקה או החזר כספי. קוד ובדיקות מבודדות 19.11; מצב DB חי לא אומת. [פרטים](ORDER_CREATION.md) |
-| `GET /admin/production?date=YYYY-MM-DD` | Admin פעיל | קיבוץ Sets לפי מוצר/וריאציה להזמנות ששולמו |
+| `GET /admin/production?date=YYYY-MM-DD` | Admin פעיל | קיבוץ יחידות פיזיות לפי מוצר/וריאציה בהזמנות ששולמו וממתינות או בהכנה. `requiredUnits` כולל רכיבי מארזים ומוצרים בודדים. `orderCount` סופר הזמנות ייחודיות בכל שורה. אותו חוזה חל על `dashboard.production`. |
 | `POST /admin/orders/bulk-status` | Admin פעיל | `{ items: [{ orderId, version }], targetStatus }`; מחזיר תוצאה נפרדת לכל הזמנה |
 | `GET /admin/tasks` | מנהל תפעול פעיל | מסנן `status`, עימוד `page/pageSize`, תשובה `{ data, page }` |
 | `POST /admin/tasks` | מנהל תפעול פעיל | `{ title }` בלבד; יצירת משימה ידנית פתוחה בעדיפות רגילה, 201 |
