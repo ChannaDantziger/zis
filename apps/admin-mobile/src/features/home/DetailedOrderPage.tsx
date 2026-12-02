@@ -41,12 +41,12 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
   return <Stack gap="lg" maw={950} mx="auto">
     {!selectedOrderId && <Button component={Link} to="/orders" variant="subtle" w="fit-content">חזרה להזמנות</Button>}
     <Group justify="space-between"><Title order={1}>פרטים · {order.orderNumber}</Title><OrderStatusBadge order={order} /></Group>
-    {order.isTest && <Badge color="orange">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
+    {order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
     <TestPaymentButton order={order} />
     <ManualPaymentControl order={order} />
     <Card withBorder radius="lg"><Title order={2} mb="sm">מידע חשוב לשלב הזה</Title>{stageSummary(order)}</Card>
-    {advance.isError && <Alert color="red">{advance.error.message}</Alert>}
-    {advanceFailure && <Alert color="red">המעבר לא בוצע: {advanceFailure.reason ?? 'רענני ונסי שוב'}</Alert>}
+    {advance.isError && <Alert color="zisBrown">{advance.error.message}</Alert>}
+    {advanceFailure && <Alert color="zisBrown">המעבר לא בוצע: {advanceFailure.reason ?? 'רענני ונסי שוב'}</Alert>}
     {advance.isSuccess && !advanceFailure && <Alert color="teal">הסטטוס עודכן. הפרטים מתרעננים.</Alert>}
     <SimpleGrid cols={{ base: 1, md: 2 }}>
       <DetailsCard title="הזמנה ותשלום"><Field label="מספר הזמנה" value={order.orderNumber} /><Field label="נוצרה" value={formatDateTime(order.createdAt)} /><Field label="עודכנה" value={formatDateTime(order.updatedAt)} /><Field label="סטטוס" value={statusLabels[order.status]} /><Field label="מצב תשלום" value={paymentLabels[order.paymentStatus] ?? order.paymentStatus} /><Field label="אושר תשלום" value={formatDateTime(order.paymentConfirmedAt ?? undefined)} /><Field label="תאריך אספקה" value={order.deliveryDate} /><Field label="הזמנה דחופה" value={order.isUrgent ? 'כן' : 'לא'} /></DetailsCard>
@@ -97,7 +97,7 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
           <Stack gap="xs" mt="xs"><Radio value="true" label="לאפס ולקבוע מחדש" /><Radio value="false" label="לשמור את מספר האריזות הקיים" /></Stack>
         </Radio.Group>}
         <Textarea label="סיבת התיקון (אפשר להשאיר ריק)" value={correctionNote} maxLength={5000} onChange={event => setCorrectionNote(event.currentTarget.value)} />
-        {correction.isError && <Alert color="red">{correction.error.message}</Alert>}
+        {correction.isError && <Alert color="zisBrown">{correction.error.message}</Alert>}
         <Group justify="end"><Button variant="subtle" onClick={() => setCorrectionTarget(null)}>חזרה</Button><Button disabled={Boolean(correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && resetPackages === null)} color={correctionTarget ? statusColors[correctionTarget] : undefined} loading={correction.isPending} onClick={() => { if (correctionTarget) correction.mutate(correctionTarget); }}>כן, לתקן סטטוס</Button></Group>
       </Stack>}
     </Modal>

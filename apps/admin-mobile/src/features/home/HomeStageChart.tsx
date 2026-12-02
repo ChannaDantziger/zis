@@ -54,8 +54,8 @@ export function HomeStageChart({ orders, date, selected, onSelect, onOpen }: {
         aria-pressed={selected === status} onClick={() => onSelect(status)}><Icon size={18} />{labels[status]} <b>{counts[status]}</b></button>;
     })}</div>
     <div className="home-stage-results"><Title order={3}>{labels[selected]} · {visible.length} הזמנות</Title>
-      {mutation.isError && <Alert color="red" mt="sm">{mutation.error.message}</Alert>}
-      {failure && <Alert color="red" mt="sm">המעבר לא בוצע: {packageCountError(failure.reason) ?? 'יש לרענן ולנסות שוב'}</Alert>}
+      {mutation.isError && <Alert color="zisBrown" mt="sm">{mutation.error.message}</Alert>}
+      {failure && <Alert color="zisBrown" mt="sm">המעבר לא בוצע: {packageCountError(failure.reason) ?? 'יש לרענן ולנסות שוב'}</Alert>}
       {!visible.length ? <Text c="dimmed" py="md">אין הזמנות בשלב זה היום.</Text> :
         <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">{visible.map(order => <Card key={order.orderId} withBorder radius="md" className="home-order-card" style={{ borderInlineStart: `4px solid ${statusColors[order.status]}` }}>
           <Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>

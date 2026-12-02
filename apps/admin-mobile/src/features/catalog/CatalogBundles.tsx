@@ -13,7 +13,7 @@ export const BundleSection = observer(function BundleSection({ categoryId }: { c
     <Group justify="space-between"><Group><Title order={2} size="h3">מארזים</Title>
       {bundles.items.length > INITIAL_ITEMS && <Button variant="subtle" onClick={() => setExpanded(!expanded)} rightSection={expanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}>{expanded ? 'הצג פחות' : 'הצג הכול'}</Button>}
     </Group><Button disabled={bundles.saving} onClick={() => bundles.create(categoryId)}>הוספת מארז</Button></Group>
-    {bundles.error && <Alert color="red">{bundles.error}</Alert>}
+    {bundles.error && <Alert color="zisBrown">{bundles.error}</Alert>}
     {bundles.loading ? <Text>טוען מארזים...</Text> : !bundles.items.length ? <Text c="dimmed">עדיין אין מארזים בקטגוריה.</Text> :
       (expanded ? bundles.items : bundles.items.slice(0, INITIAL_ITEMS)).map(item => <Card withBorder radius="lg" key={item.bundleId}>
         <Group justify="space-between"><Group>{item.images.find(image => image.isPrimary && !image.isDeleted)?.url && <Image src={item.images.find(image => image.isPrimary && !image.isDeleted)?.url} w={64} h={64} fit="contain" alt={item.name} />}
@@ -33,7 +33,7 @@ export const BundleEditor = observer(function BundleEditor() {
   return <Stack>
     <Group justify="space-between"><Title order={2}>{form.bundleId ? form.name : 'מארז חדש'}</Title><Button variant="subtle" onClick={() => bundles.close()}>חזרה לקטגוריה</Button></Group>
     <Alert color="blue">אפשר לפרסם מארז באתר. הוספת מארז לסל תהיה זמינה בשלב הבא.</Alert>
-    {bundles.error && <Alert color="red">{bundles.error}</Alert>}
+    {bundles.error && <Alert color="zisBrown">{bundles.error}</Alert>}
     <Card withBorder radius="lg" component="form" onSubmit={e => { e.preventDefault(); void bundles.save(); }}><Stack>
       <Title order={3}>פרטי המארז</Title>
       <TextInput label="שם המארז" required maxLength={200} value={form.name} onChange={e => bundles.set('name', e.currentTarget.value)} />
@@ -66,7 +66,7 @@ const BundleImageRow = observer(function BundleImageRow({ image }: { image: Bund
   const [editing, setEditing] = useState(false), [altText, setAltText] = useState(image.altText), [order, setOrder] = useState(image.sortOrder);
   return <Card withBorder><Stack><Group justify="space-between"><Group>{image.url && <Image src={image.url} w={72} h={72} fit="contain" alt={image.altText} />}<Text>{image.isDeleted ? 'מחיקת התמונה ממתינה לניסיון חוזר' : image.isPrimary ? 'תמונה ראשית' : 'תמונת גלריה'}</Text></Group>
     <Group>{!image.isDeleted && <Button variant="light" disabled={bundles.changed || bundles.saving} onClick={() => setEditing(!editing)}>עריכת תמונה</Button>}
-      <Button variant="light" color="red" disabled={bundles.changed || bundles.saving} onClick={() => void bundles.removeImage(image)}>{image.isDeleted ? 'נסה למחוק שוב' : 'מחיקת תמונה'}</Button></Group></Group>
+      <Button variant="light" color="zisBrown" disabled={bundles.changed || bundles.saving} onClick={() => void bundles.removeImage(image)}>{image.isDeleted ? 'נסה למחוק שוב' : 'מחיקת תמונה'}</Button></Group></Group>
     {editing && <><TextInput label="תיאור התמונה" value={altText} onChange={e => setAltText(e.currentTarget.value)} />
       <NumberInput label="סדר תצוגה" min={0} allowDecimal={false} value={order} onChange={v => setOrder(Number(v))} />
       <Button disabled={!altText.trim() || bundles.changed || bundles.saving} onClick={() => { void bundles.updateImage(image, altText, order); setEditing(false); }}>שמור תמונה</Button></>}

@@ -30,14 +30,14 @@ export function ManualPaymentControl({ order, inlineConfirm = false }: { order: 
       <Stack>
         <Text>{action === 'confirm' ? 'אשרי רק לאחר שהתשלום התקבל בפועל. הפעולה תפחית מלאי ואינה מחייבת אשראי.' : 'הפעולה מבטלת את האישור הידני ומחזירה את המלאי שהופחת. אין בה החזר כספי.'}</Text>
         <Textarea required label={action === 'confirm' ? 'כיצד התקבל התשלום?' : 'מדוע התשלום אינו מוסדר?'} description={action === 'confirm' ? 'למשל: מזומן או העברה בנקאית' : undefined} value={note} maxLength={1000} onChange={event => setNote(event.currentTarget.value)} />
-        {mutation.isError && <Alert color="red" role="alert">{paymentError(mutation.error.message)}</Alert>}
+        {mutation.isError && <Alert color="zisBrown" role="alert">{paymentError(mutation.error.message)}</Alert>}
         <Button loading={mutation.isPending} disabled={!note.trim() || mutation.isSuccess} onClick={() => mutation.mutate()}>{action === 'confirm' ? 'אישור תשלום' : 'החזרה להמתנה'}</Button>
       </Stack>
   );
   if (inlineConfirm) return canConfirm ? form : null;
   return <>
     {canConfirm && <Button variant="light" onClick={() => open('confirm')}>אישור תשלום שהתקבל מחוץ לאתר</Button>}
-    {canRevert && <Button variant="light" color="orange" onClick={() => open('revert')}>החזרה לממתינה לתשלום</Button>}
+    {canRevert && <Button variant="light" color="zisBrown" onClick={() => open('revert')}>החזרה לממתינה לתשלום</Button>}
     <Modal opened={action !== null} onClose={() => { if (!mutation.isPending) setAction(null); }} title={action === 'confirm' ? 'אישור תשלום חיצוני' : 'החזרה לממתינה לתשלום'}>
       {form}
     </Modal>

@@ -24,7 +24,7 @@ export function HomeProductionChart({ orders, date, mode, from, to, onDate, onMo
       <TextInput label="תאריך" type="date" value={date} onChange={event => { if (event.currentTarget.value) { setSelected(null); onDate(event.currentTarget.value); } }} />
       <Button variant="subtle" onClick={() => { setSelected(null); onToday(); }}>היום</Button></Group>
     <Text size="xs" c="dimmed" mb="md">{from === to ? from : `מהיום הנבחר ועד שבעה ימים אחריו · ${from}–${to}`}</Text>
-    {error ? <Alert color="red" title="כמויות הייצור אינן זמינות">{error}</Alert> : !groups.length ? <Text c="dimmed" py="md">אין יחידות שהוזמנו בטווח שנבחר.</Text> : categories.map(category => <section key={category} className="home-category"><Title order={3} mb="sm">{category}</Title><SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+    {error ? <Alert color="zisBrown" title="כמויות הייצור אינן זמינות">{error}</Alert> : !groups.length ? <Text c="dimmed" py="md">אין יחידות שהוזמנו בטווח שנבחר.</Text> : categories.map(category => <section key={category} className="home-category"><Title order={3} mb="sm">{category}</Title><SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
       {groups.filter(group => group.category === category).map(group => <button key={group.key} className="home-product-tile" type="button" aria-pressed={selected === group.key} onClick={() => setSelected(selected === group.key ? null : group.key)}>
         {group.imageUrl ? <img src={group.imageUrl} alt={group.name} /> : <div className="home-image-empty" aria-hidden="true">תמונה חסרה</div>}
         <b>{group.name}</b>{group.variantName && <small>{group.variantName}</small>}<strong>הוזמנו {group.orderedUnits} יחידות</strong><small>נותרו להכנה {group.remainingUnits} · {group.lines.length} הזמנות · לחצי לפירוט</small>

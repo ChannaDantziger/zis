@@ -66,7 +66,7 @@ export function App() {
     <AppShell header={{ height: 72 }} navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !navigationOpened } }} padding="md">
       <AppShell.Header className="app-header">
         <Group justify="space-between" h="100%" px="md">
-          <Group gap="xs"><Burger hiddenFrom="sm" opened={navigationOpened} onClick={toggle} aria-label="תפריט ניווט" /><ThemeIcon color="orange" variant="light" radius="xl"><IconTruck size={18} /></ThemeIcon><Title order={3}>ZIS תפעול</Title></Group>
+          <Group gap="xs"><Burger hiddenFrom="sm" opened={navigationOpened} onClick={toggle} aria-label="תפריט ניווט" /><ThemeIcon color="zisBrown" variant="light" radius="xl"><IconTruck size={18} /></ThemeIcon><Title order={3}>ZIS תפעול</Title></Group>
           <Group gap="sm"><Badge color="teal" variant="light">ניהול</Badge><LogoutButton /></Group>
         </Group>
       </AppShell.Header>

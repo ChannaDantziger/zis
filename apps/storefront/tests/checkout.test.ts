@@ -29,16 +29,17 @@ async function ready(store: CheckoutStore) {
   await store.preview(items);
 }
 
-test('delivery date can be validated in the products step before a shipping zone is selected', async () => {
-  const store = setup({ dates: async () => ({ timezone: 'Asia/Jerusalem', today: '2026-10-12', maxDate: '2026-10-12', availableDates: ['2026-10-12'] }) });
+test('nearest available delivery date is selected before a shipping zone is chosen', async () => {
+  const store = setup({ dates: async () => ({ timezone: 'Asia/Jerusalem', today: '2026-10-12', maxDate: '2026-10-14', availableDates: ['2026-10-13', '2026-10-14'] }) });
   try {
     await store.load();
-    assert.equal(store.hasValidDeliveryDate, false);
-    store.setDelivery('deliveryDate', '2026-10-12');
+    assert.equal(store.deliveryDate, '2026-10-13');
     assert.equal(store.hasValidDeliveryDate, true);
     assert.equal(Boolean(store.canQuote), false);
-    store.setDelivery('deliveryDate', '2026-10-13');
+    store.setDelivery('deliveryDate', '2026-10-12');
     assert.equal(store.hasValidDeliveryDate, false);
+    await store.loadDates();
+    assert.equal(store.deliveryDate, '2026-10-13');
   } finally { store.dispose(); }
 });
 test('creation clears the matching cart once and later confirmation preserves additions', async () => {

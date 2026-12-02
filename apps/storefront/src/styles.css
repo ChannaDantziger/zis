@@ -2,6 +2,10 @@
   --zis-page: #efe5d1;
   --zis-ink: #322218;
   --zis-accent: #bc702c;
+  --zis-mocha: #6f4b3c;
+  --zis-category-border: #a99a88;
+  --zis-calendar-surface: #f7f0e4;
+  --zis-calendar-disabled: #e8e0d3;
   --zis-content-width: 1248px;
 }
 html { scroll-behavior: smooth; scroll-padding-top: 110px; }
@@ -11,6 +15,10 @@ a { color: inherit; }
 main { min-height: 60vh; }
 .content-width { width: min(calc(100% - 48px), var(--zis-content-width)); margin-inline: auto; }
 .site-header { display: flex; justify-content: space-between; align-items: center; min-height: 110px; gap: 16px; }
+.site-brand { flex: 0 0 auto; }
+.site-logo { width: 100px; height: 82px; }
+.site-kosher-stamp { display: block; flex: 0 0 auto; width: 96px; height: 96px; background: var(--zis-ink); mix-blend-mode: multiply; }
+.site-kosher-stamp img { width: 100%; height: 100%; mix-blend-mode: screen; }
 .status-banner:empty { display: none; }
 .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; padding-block: 64px 72px; }
 .hero h1 { font-size: clamp(40px, 5.7vw, 78px); line-height: 1.08; letter-spacing: -2px; }
@@ -20,7 +28,22 @@ main { min-height: 60vh; }
 .hero-brand { display: grid; place-items: center; background: linear-gradient(135deg, #f7f0e4, #dfcfb1); border: 1px solid #d1bda2; }
 .hero-image-link { display: block; min-width: 0; }
 .mantine-Button-root, .mantine-Card-root, .mantine-Paper-root, .mantine-Modal-content, .mantine-Alert-root { border-radius: 0 0 0 var(--mantine-radius-lg); }
-.mantine-Button-root { white-space: normal; }
+.mantine-Button-root { white-space: normal; border-bottom-left-radius: calc(var(--mantine-radius-lg) / 2); }
+.catalog-category-filter { align-items: stretch; }
+.catalog-category-button.mantine-Button-root { min-height: 38px; padding-inline: 13px; border: 1px solid transparent; border-radius: 0 0 0 calc(var(--mantine-radius-lg) / 2); background: transparent; color: var(--zis-ink); font-size: 14px; white-space: nowrap; }
+.catalog-category-button.mantine-Button-root:hover { background: var(--zis-calendar-surface); }
+.catalog-category-button.mantine-Button-root[aria-pressed="true"] { border-color: var(--zis-mocha); background: var(--zis-mocha); color: white; }
+.catalog-category-button.mantine-Button-root[aria-pressed="true"]:hover { background: var(--zis-mocha); }
+.delivery-calendar { background: var(--zis-calendar-surface); }
+.delivery-calendar-summary { padding: 10px 12px; background: var(--zis-page); border-radius: var(--mantine-radius-md); }
+.delivery-calendar-months { padding-block: 6px 10px; border-bottom: 1px solid #d8c8ae; }
+.delivery-calendar-cell { min-width: 0; }
+.delivery-calendar-gregorian { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.delivery-calendar-day { width: 100%; min-height: 76px; border: 2px solid var(--zis-accent); color: var(--zis-ink); background: white; }
+.delivery-calendar-day[data-variant="filled"] { background: var(--zis-accent); color: white; }
+.delivery-calendar-day:disabled { border-color: #d8c8ae; background: var(--zis-calendar-disabled); color: #74685c; opacity: 1; }
+.delivery-calendar-day .mantine-Button-label { width: 100%; }
+.delivery-calendar-weekday-short { display: none; }
 .faq-section { margin-top: 48px; padding: 28px; border: 1px solid #d1bda2; border-radius: 0 0 0 28px; background: #f7f0e4; }
 .faq-title { padding-bottom: 14px; border-bottom: 1px solid #d8c8ae; }
 .faq-section .mantine-Accordion-root { width: 100%; }
@@ -65,8 +88,15 @@ main { min-height: 60vh; }
 .skip-link:focus { top: 12px; }
 :focus-visible { outline: 3px solid var(--zis-accent); outline-offset: 4px; }
 @media (max-width: 48em) {
+  .delivery-calendar { padding: 10px; }
+  .delivery-calendar-day { min-height: 66px; padding: 4px 1px; }
+  .delivery-calendar-weekday-full { display: none; }
+  .delivery-calendar-weekday-short { display: block; }
+  .delivery-calendar-gregorian { font-size: 10px; }
   .content-width { width: calc(100% - 32px); }
   .site-header { min-height: 90px; gap: 8px; }
+  .site-logo { width: 68px; height: 66px; }
+  .site-kosher-stamp { width: 74px; height: 74px; }
   .hero { grid-template-columns: 1fr; gap: 32px; padding-block: 28px 48px; }
   .hero h1 { font-size: 46px; letter-spacing: -1px; }
   .hero-image, .hero-brand { height: 310px; }

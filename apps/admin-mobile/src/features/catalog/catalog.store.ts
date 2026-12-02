@@ -62,7 +62,7 @@ export class CatalogStore {
       const result = await request<{ categoryId: string }>(isEdit ? `/admin/categories/${form.categoryId}` : '/admin/categories', { method: isEdit ? 'PATCH' : 'POST', body: JSON.stringify({ name: form.name, sortOrder: form.sortOrder, status: form.status }) });
       if (generation !== this.generation) return;
       this.category = null;
-      if (!isEdit) { this.selectedCategoryId = result.categoryId; this.page = 1; }
+      if (!isEdit && !this.product && !this.selectedCategoryId) { this.selectedCategoryId = result.categoryId; this.page = 1; }
       await this.load();
       if (generation === this.generation) this.success = isEdit ? 'הקטגוריה עודכנה' : 'הקטגוריה נוצרה';
     } catch (error) { runInAction(() => { if (generation === this.generation) this.error = message(error); }); }

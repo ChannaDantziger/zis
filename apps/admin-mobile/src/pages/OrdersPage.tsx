@@ -71,8 +71,8 @@ export const OrdersPage = observer(function OrdersPage() {
     <OrderDateReminder />
     <Group justify="space-between"><div><Text c="dimmed" size="sm">{date}</Text><Title order={1}>הזמנות לפי יום</Title></div><Button variant="subtle" disabled={busy} leftSection={<IconRefresh size={16} />} onClick={() => query.refetch()}>רענון</Button></Group>
     <TextInput type="date" maw={360} label="תאריך אספקה" value={date} disabled={busy} onChange={(event) => { if (event.currentTarget.value) adminUiStore.setDeliveryDate(event.currentTarget.value); }} />
-    {images.isError && <Alert color="orange">לא ניתן לטעון את תמונות ההזמנות כרגע. פרטי ההזמנות עדיין זמינים.</Alert>}
-    {date !== currentBusinessDate() && <Alert color="orange" title="שימי לב: מוצגות הזמנות ליום אחר" role="status">התאריך שנבחר הוא {date}. הוא יישאר פעיל עד שתשני אותו.</Alert>}
+    {images.isError && <Alert color="zisBrown">לא ניתן לטעון את תמונות ההזמנות כרגע. פרטי ההזמנות עדיין זמינים.</Alert>}
+    {date !== currentBusinessDate() && <Alert color="zisBrown" title="שימי לב: מוצגות הזמנות ליום אחר" role="status">התאריך שנבחר הוא {date}. הוא יישאר פעיל עד שתשני אותו.</Alert>}
     <Group gap="xs" className="orders-status-filters" role="group" aria-label="סינון לפי שלב ההזמנה">
       <StatusFilterButton label="הכול" count={allCount} active={!statusFilter} disabled={busy} onClick={() => adminUiStore.setStatusFilter(null)} />
       <StatusFilterButton label="ממתינה לתשלום" count={statusCounts[PAYMENT_PENDING]} icon={<IconSearch size={16} />} color="#b36b1f" active={statusFilter === PAYMENT_PENDING} disabled={busy} onClick={() => adminUiStore.setStatusFilter(PAYMENT_PENDING)} />
@@ -100,8 +100,8 @@ export const OrdersPage = observer(function OrdersPage() {
         {selected.length > 0 && <Group gap="xs"><Text fw={600}>{selected.length} נבחרו</Text><Button size="sm" loading={busy} disabled={!target || (target === 'in_transit' && selected.some(order => !detailsFor(order.orderId)))} rightSection={<IconArrowLeft size={16} />} onClick={() => { if (target === 'in_transit') { setPackageCounts(Object.fromEntries(selected.map((order) => { const detail = detailsFor(order.orderId)!; return [order.orderId, Math.max(detail.packageCount ?? 0, minimumPackageCount(detail))]; }))); setPackageDialogOpen(true); } else if (target && window.confirm(`לאשר העברה של ${selected.length} הזמנות לסטטוס "${statusLabels[target]}"?`)) mutation.mutate({ targetStatus: target }); }}>{target ? statusLabels[target] : 'אין מעבר משותף'}</Button><Button size="sm" variant="subtle" disabled={busy} onClick={() => adminUiStore.clearSelection()}>נקה בחירה</Button></Group>}
       </Group>}
       {selected.length > 0 && !target && <Text size="sm" mt="xs">בחרי הזמנות שנמצאות באותו שלב ויכולות להתקדם יחד.</Text>}
-      {mutation.isError && <Alert mt="sm" color="red" title="שינוי הסטטוס נכשל">{mutation.error.message}</Alert>}
-      {mutation.data && <Alert mt="sm" color={mutation.data.failed ? 'orange' : 'teal'} title={`הושלמו ${mutation.data.succeeded}, נכשלו ${mutation.data.failed}`}><Stack gap="xs">{mutation.data.results.filter((item) => !item.ok).map((item) => <Text key={item.orderId} size="sm">{orders.find((order) => order.orderId === item.orderId)?.orderNumber ?? item.orderId}: {packageCountError(item.reason) ?? 'המעבר לא הושלם'}</Text>)}</Stack></Alert>}
+      {mutation.isError && <Alert mt="sm" color="zisBrown" title="שינוי הסטטוס נכשל">{mutation.error.message}</Alert>}
+      {mutation.data && <Alert mt="sm" color={mutation.data.failed ? 'zisBrown' : 'teal'} title={`הושלמו ${mutation.data.succeeded}, נכשלו ${mutation.data.failed}`}><Stack gap="xs">{mutation.data.results.filter((item) => !item.ok).map((item) => <Text key={item.orderId} size="sm">{orders.find((order) => order.orderId === item.orderId)?.orderNumber ?? item.orderId}: {packageCountError(item.reason) ?? 'המעבר לא הושלם'}</Text>)}</Stack></Alert>}
     </Card>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState message={query.error.message} /> : <>
       <Text>{query.data?.page.totalItems ?? 0} הזמנות · {orders.length} בעמוד הנוכחי</Text>
@@ -124,9 +124,9 @@ function StatusFilterButton({ label, count, icon, color = '#60412f', active, dis
 const OrderRowCard = observer(function OrderRowCard({ order, images, busy }: { order: OrderRow; images?: HomeOrder; busy: boolean }) {
   return <Card withBorder radius="lg"><Group align="flex-start" wrap="nowrap">
     {order.allowedNextStatuses.length > 0 && <Checkbox disabled={busy} checked={adminUiStore.selectedOrderIds.includes(order.orderId)} onChange={(event) => adminUiStore.toggleOrder(order.orderId, event.currentTarget.checked)} aria-label={`בחר ${order.orderNumber}`} />}
-    <div className="grow"><Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>{order.isTest && <Badge color="orange" mt="xs">הזמנת ניסוי · ללא חיוב</Badge>}<Text size="sm" c="dimmed">{order.location}</Text>
+    <div className="grow"><Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>{order.isTest && <Badge color="zisBrown" mt="xs">הזמנת ניסוי · ללא חיוב</Badge>}<Text size="sm" c="dimmed">{order.location}</Text>
       {images && <Group gap="xs" mt="xs">{images.bundles?.map(bundle => bundle.imageUrl ? <img key={bundle.orderBundleId} className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div key={bundle.orderBundleId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>)}
         {images.items.map(item => item.imageUrl ? <img key={item.orderItemId} className="home-thumb" src={item.imageUrl} alt={item.productName} /> : <div key={item.orderItemId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.productName}`}>אין תמונה</div>)}</Group>}
-      <Text size="sm" truncate title={order.itemSummary}>{order.itemSummary}</Text><Group mt="xs"><Text size="sm">₪ {order.total}</Text>{order.hasOpenTask && <Badge color="orange">שים לב · משימה פתוחה</Badge>}<Button component={Link} to={`/orders/${order.orderId}`} variant="subtle" size="xs" disabled={busy}>פתח פרטים</Button></Group></div>
+      <Text size="sm" truncate title={order.itemSummary}>{order.itemSummary}</Text><Group mt="xs"><Text size="sm">₪ {order.total}</Text>{order.hasOpenTask && <Badge color="zisBrown">שים לב · משימה פתוחה</Badge>}<Button component={Link} to={`/orders/${order.orderId}`} variant="subtle" size="xs" disabled={busy}>פתח פרטים</Button></Group></div>
   </Group></Card>;
 });

@@ -38,19 +38,18 @@ export const CatalogPage = observer(function CatalogPage() {
       .catch(() => { if (active) setMoreError('טעינת יתר המוצרים נכשלה. צמצמי והרחיבי לניסיון נוסף.'); });
     return () => { active = false; };
   }, [expanded, store.selectedCategoryId, store.catalog]);
-  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs /><BundleEditor /></Stack>;
+  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs /><Group justify="space-between"><Title order={1}>{bundlesStore.form.name || 'מארז חדש'}</Title><Group>{category && <Button variant="default" disabled={store.saving || bundlesStore.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}<Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button></Group></Group><CatalogCategoryEditor /><BundleEditor /></Stack>;
   return <Stack maw={1100} mx="auto" gap="lg">
     <CatalogBreadcrumbs />
     <Group justify="space-between"><div>
-      <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'הקטלוג שלי'}</Title>
+      <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'קטגוריות'}</Title>
       <Text c="dimmed">{store.product ? 'פרטי המוצר והתמונות שלו' : category ? 'המוצרים בקטגוריה זו' : 'בחרי קטגוריה כדי לראות ולהוסיף מוצרים'}</Text>
     </div><Group>
       {!store.product && <Button variant="subtle" disabled={store.loading || store.saving} onClick={() => void store.load()}>רענון</Button>}
-      {!store.product && (category ? <>
-        <Button variant="default" disabled={store.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>
-      </> : <Button disabled={store.loading || store.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button>)}
+      {!store.product && category && <Button variant="default" disabled={store.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}
+      <Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button>
     </Group></Group>
-    {store.error && <Alert color="red" title="הפעולה נכשלה">{store.error}</Alert>}
+    {store.error && <Alert color="zisBrown" title="הפעולה נכשלה">{store.error}</Alert>}
     {store.success && <Alert color="green">{store.success}</Alert>}
     <CatalogCategoryEditor />
     {store.product ? <CatalogProductEditor /> : <>
@@ -72,7 +71,7 @@ export const CatalogPage = observer(function CatalogPage() {
           {(store.catalog?.totalItems ?? 0) > 3 && <Button variant="subtle" onClick={() => setExpanded(!expanded)} rightSection={expanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}>{expanded ? 'הצג פחות' : 'הצג הכול'}</Button>}
         </Group><Button disabled={store.loading || store.saving} onClick={() => store.newProduct()}>הוספת מוצר</Button></Group>
         {(expanded ? [...(store.catalog?.data ?? []), ...remainingProducts] : store.catalog?.data.slice(0, 3))?.map((product) => <CatalogProductCard key={product.productId} product={product} />)}
-        {moreError && <Alert color="red">{moreError}</Alert>}
+        {moreError && <Alert color="zisBrown">{moreError}</Alert>}
         {store.catalog?.data.length === 0 && <Card withBorder><Text>עדיין אין מוצרים בקטגוריה. לחצי על הוספת מוצר כדי להתחיל.</Text></Card>}
         {store.catalog && <Group justify="space-between"><Text size="sm">{store.catalog.totalItems} מוצרים בקטגוריה</Text>
         </Group>}

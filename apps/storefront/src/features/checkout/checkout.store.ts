@@ -22,6 +22,8 @@ export class CheckoutStore {
   deliveryDate = '';
   shippingZoneId = '';
   availableDates: string[] = [];
+  firstDeliveryDate = '';
+  lastDeliveryDate = '';
   datesLoading = false;
   datesError = '';
   private datesVersion = 0;
@@ -229,12 +231,17 @@ export class CheckoutStore {
   }
   async loadDates() {
     const version = ++this.datesVersion;
-    this.availableDates = []; this.datesError = ''; this.datesLoading = false;
+    this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesError = ''; this.datesLoading = false;
     if (!this.api.dates) return;
     this.datesLoading = true;
     try {
       const result = await this.api.dates();
-      runInAction(() => { if (version === this.datesVersion) this.availableDates = result.availableDates; });
+      runInAction(() => { if (version === this.datesVersion) {
+        this.availableDates = result.availableDates;
+        this.firstDeliveryDate = result.today;
+        this.lastDeliveryDate = result.maxDate;
+        if (!result.availableDates.includes(this.deliveryDate)) this.deliveryDate = result.availableDates[0] ?? '';
+      } });
     } catch { runInAction(() => { if (version === this.datesVersion) this.datesError = 'לא ניתן לטעון תאריכי משלוח. נסו שוב.'; }); }
     finally { runInAction(() => { if (version === this.datesVersion) this.datesLoading = false; }); }
   }
@@ -377,7 +384,7 @@ export class CheckoutStore {
   dispose() {
     clearCheckoutRecovery();
     this.clearTestAuthorizationTimer();
-    this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.datesLoading = false; this.customer = emptyCustomer(); this.attempt = null; this.token = '';
+    this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesLoading = false; this.customer = emptyCustomer(); this.attempt = null; this.token = '';
     this.adminToken = ''; this.adminTokenExpiresAt = 0; this.testAuthorizationExpired = false; this.testOrderRequested = false; this.testOrderVersion = ''; this.simulatedPaid = false; this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false;
     this.pendingItems = []; this.savedPendingItems = ''; this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false; this.pendingUpdate = null;
     this.pendingCartKeys.clear(); this.removedPendingItems = [];

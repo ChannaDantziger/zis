@@ -13,7 +13,7 @@ export const CatalogMediaEditor = observer(function CatalogMediaEditor() {
     <fieldset disabled={catalogStore.saving || catalogStore.productHasChanges} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><Stack>
     {!product.productId && <Alert color="blue" title="אפשר להוסיף תמונות אחרי שמירת המוצר">שמרי את המוצר. לאחר השמירה אפשר להוסיף תמונות למוצר.</Alert>}
     <Text size="sm" c="dimmed">JPEG, PNG או WebP עד 5 MiB. התצוגה המקדימה אינה חותכת את הקובץ.</Text>
-    {media.error && <Alert color="red">{media.error}{media.metadataSaved ? <Text size="sm">התמונה נשמרה. ניסיון נוסף ירענן את הרשימה בלבד.</Text> : media.uploaded && <Text size="sm">הקובץ כבר הועלה. ניסיון שמירה נוסף ישתמש באותו קובץ.</Text>}</Alert>}
+    {media.error && <Alert color="zisBrown">{media.error}{media.metadataSaved ? <Text size="sm">התמונה נשמרה. ניסיון נוסף ירענן את הרשימה בלבד.</Text> : media.uploaded && <Text size="sm">הקובץ כבר הועלה. ניסיון שמירה נוסף ישתמש באותו קובץ.</Text>}</Alert>}
     {media.success && <Alert color="green">{media.success}</Alert>}
     {product.productId && product.images.filter((image) => !image.productVariantId).map((image) => <Card withBorder key={image.imageId}><Group justify="space-between" wrap="nowrap"><Group wrap="nowrap">
       {image.url && <Image src={image.url} alt={image.altText} w={72} h={72} fit="contain" radius="sm" />}
@@ -28,7 +28,7 @@ export const CatalogMediaEditor = observer(function CatalogMediaEditor() {
       {catalogStore.editorMode === 'advanced' && <NumberInput disabled={media.metadataSaved} required min={0} step={10} allowDecimal={false} label="סדר תצוגה" value={media.sortOrder} onChange={(v) => { media.sortOrder = Number(v); }} />}
       </>}
       <Group><Button type="submit" loading={media.saving} disabled={!product.productId || (!media.imageId && !media.file && !media.uploaded)}>{media.metadataSaved ? 'רענן תמונות' : 'שמור תמונה'}</Button>
-        {media.imageId && <Button color="red" variant="light" disabled={media.saving || media.metadataSaved} onClick={() => { if (window.confirm('למחוק לצמיתות את התמונה ואת הקובץ?')) void media.removeImage(); }}>מחק תמונה</Button>}
+        {media.imageId && <Button color="zisBrown" variant="light" disabled={media.saving || media.metadataSaved} onClick={() => { if (window.confirm('למחוק לצמיתות את התמונה ואת הקובץ?')) void media.removeImage(); }}>מחק תמונה</Button>}
         <Button variant="subtle" disabled={media.saving} onClick={() => media.reset()}>נקה / העלאה חדשה</Button>
       </Group>
     </Stack></form>

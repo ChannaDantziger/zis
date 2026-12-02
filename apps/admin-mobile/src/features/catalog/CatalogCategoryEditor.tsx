@@ -9,7 +9,7 @@ export const CatalogBreadcrumbs = observer(function CatalogBreadcrumbs() {
   const bundle = bundlesStore.form;
   const saving = store.saving || bundlesStore.saving;
   return <Breadcrumbs separator="/" aria-label="מיקום בקטלוג" style={{ flexWrap: 'wrap' }}>
-    {store.selectedCategoryId ? <Anchor component="button" type="button" disabled={saving} onClick={() => { if (!bundle || bundlesStore.close()) store.selectCategory(''); }}>הקטלוג שלי</Anchor> : <Text>הקטלוג שלי</Text>}
+    {store.selectedCategoryId ? <Anchor component="button" type="button" disabled={saving} onClick={() => { if (!bundle || bundlesStore.close()) store.selectCategory(''); }}>קטגוריות</Anchor> : <Text>קטגוריות</Text>}
     {category && (store.product || bundle ? <Anchor component="button" type="button" disabled={saving} onClick={() => { if (bundle) bundlesStore.close(); else store.close(); }}>{category.name}</Anchor> :
       <Menu><Menu.Target><Button size="compact-sm" variant="subtle" disabled={store.saving}>{category.name} ▾</Button></Menu.Target>
         <Menu.Dropdown>{store.catalog?.categories.map((item) => <Menu.Item key={item.categoryId} onClick={() => store.selectCategory(item.categoryId)}>{item.name}</Menu.Item>)}</Menu.Dropdown>

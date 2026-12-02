@@ -34,13 +34,13 @@ export function OrderDetailsPage({ selectedOrderId }: { selectedOrderId?: string
   const failure = mutation.data?.results.find((result) => !result.ok);
   return <Stack gap="lg" maw={900} mx="auto">
     <Group justify="space-between">{!selectedOrderId && <Button component={Link} to="/orders" variant="subtle">חזרה להזמנות</Button>}<OrderStatusBadge order={order} /></Group>
-    <Title order={1}>הזמנה {order.orderNumber}</Title>{order.isTest && <Badge color="orange">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
+    <Title order={1}>הזמנה {order.orderNumber}</Title>{order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
     <TestPaymentButton order={order} />
     <ManualPaymentControl order={order} />
     <Group><Text fw={700}>₪ {order.total}</Text><Text>אספקה: {order.deliveryDate}</Text><Text>{paymentLabels[order.paymentStatus] ?? order.paymentStatus}</Text></Group>
-    {mutation.isError && <Alert color="red" title="השינוי נכשל">{mutation.error.message}</Alert>}
-    {mutation.data && <Alert color={failure ? 'orange' : 'teal'} title={failure ? 'ההזמנה לא קודמה' : 'הסטטוס עודכן'}>{failure?.reason ?? 'הרשימות מתרעננות מהשרת.'}</Alert>}
-    {order.tasks.map((task) => <Alert key={task.taskId} color={task.priority === 'critical' ? 'red' : 'orange'} title={task.title}>{task.description}</Alert>)}
+    {mutation.isError && <Alert color="zisBrown" title="השינוי נכשל">{mutation.error.message}</Alert>}
+    {mutation.data && <Alert color={failure ? 'zisBrown' : 'teal'} title={failure ? 'ההזמנה לא קודמה' : 'הסטטוס עודכן'}>{failure?.reason ?? 'הרשימות מתרעננות מהשרת.'}</Alert>}
+    {order.tasks.map((task) => <Alert key={task.taskId} color={task.priority === 'critical' ? 'zisBrown' : 'zisBrown'} title={task.title}>{task.description}</Alert>)}
     <Card withBorder radius="lg"><Title order={2} mb="md">פריטים</Title><Stack>
       {order.bundles?.map(bundle => <BundleContents key={bundle.orderBundleId} bundle={bundle} />)}
       {Boolean(order.bundles?.length && order.items.length) && <Text fw={700}>מוצרים</Text>}

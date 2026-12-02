@@ -10,7 +10,7 @@ export function PackageCountDialog({ initialCount, minimumCount, targetLabel, pe
   return <Modal opened onClose={onClose} title="מספר מארזים">
     <Stack><Text>כמה מארזים יש בהזמנה? המספר יישמר בפרטי ההזמנה ויופיע במשלוח.</Text>
       <NumberInput label="מספר אריזות" description={`נדרשות לפחות ${minimumCount} אריזות לפי תכולת ההזמנה.`} value={count} onChange={setCount} min={minimumCount} max={9999} allowDecimal={false} allowNegative={false} required />
-      {error && <Alert color="red">{error}</Alert>}
+      {error && <Alert color="zisBrown">{error}</Alert>}
       <Group justify="end"><Button variant="subtle" onClick={onClose}>חזרה</Button>
         <Button disabled={!valid} loading={pending} onClick={() => { if (valid) onConfirm(count as number); }}>{targetLabel}</Button></Group>
     </Stack>

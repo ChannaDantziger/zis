@@ -103,8 +103,8 @@ const OperationsReportPage = observer(function OperationsReportPage({ kind }: { 
         <Text size="sm">נשלף: {formatTime(report.generatedAt)} · {report.orders.length} הזמנות</Text>
         <Text size="sm">{kind === 'packing' ? 'הזמנות ששולמו ועברו אריזה. לאחר ההדפסה ניתן לאשר מעבר ליצאה.' : 'לפי היסטוריית יציאה למשלוח ביום הנבחר; מוצג גם המצב הנוכחי של כל הזמנה.'}</Text>
       </div>
-      {advanceMutation.isError && <Alert color="red" title="העברת ההזמנה נכשלה">{advanceMutation.error.message}</Alert>}
-      {advanceMutation.data && <Alert color={advanceMutation.data.some((result) => result.failed > 0) ? 'orange' : 'teal'} title={`העברה הושלמה · ${advanceMutation.data.reduce((sum, result) => sum + result.succeeded, 0)} הצליחו, ${advanceMutation.data.reduce((sum, result) => sum + result.failed, 0)} נכשלו`}>
+      {advanceMutation.isError && <Alert color="zisBrown" title="העברת ההזמנה נכשלה">{advanceMutation.error.message}</Alert>}
+      {advanceMutation.data && <Alert color={advanceMutation.data.some((result) => result.failed > 0) ? 'zisBrown' : 'teal'} title={`העברה הושלמה · ${advanceMutation.data.reduce((sum, result) => sum + result.succeeded, 0)} הצליחו, ${advanceMutation.data.reduce((sum, result) => sum + result.failed, 0)} נכשלו`}>
         {advanceMutation.data.flatMap(result => result.results.filter(item => !item.ok)).map(item => <Text key={item.orderId} size="sm">{report.orders.find(order => order.orderId === item.orderId)?.orderNumber ?? item.orderId}: {packageCountError(item.reason) ?? 'המעבר לא הושלם'}</Text>)}
       </Alert>}
       {!report.orders.length && <Paper withBorder p="lg"><Text>אין הזמנות מתאימות לדוח זה.</Text></Paper>}
@@ -117,10 +117,10 @@ const OperationsReportPage = observer(function OperationsReportPage({ kind }: { 
           const packageTotal = kind === 'packing' && validCount(order) ? Number(countFor(order)) : 1;
           return <Paper key={`${order.orderId}-${packageIndex}`} className={`operations-report-order${index === 0 && packageIndex === 0 ? ' operations-report-first' : ''}`} withBorder p="lg" radius="md">
           <Group justify="space-between" align="start">
-            <Group><Image src={LOGO_PATH} alt="לוגו זיס" w={70} h={45} fit="contain" /><Title order={2}>הזמנה {order.orderNumber}</Title>{kind === 'packing' && packageTotal > 1 && <Text fw={700} className="packing-package-number">אריזה {packageIndex + 1}/{packageTotal}</Text>}{order.isTest && <Badge color="orange">הזמנת ניסוי</Badge>}</Group>
+            <Group><Image src={LOGO_PATH} alt="לוגו זיס" w={70} h={45} fit="contain" /><Title order={2}>הזמנה {order.orderNumber}</Title>{kind === 'packing' && packageTotal > 1 && <Text fw={700} className="packing-package-number">אריזה {packageIndex + 1}/{packageTotal}</Text>}{order.isTest && <Badge color="zisBrown">הזמנת ניסוי</Badge>}</Group>
             <Checkbox className="operations-report-controls" aria-label={`בחירת הזמנה ${order.orderNumber}`} checked={ui.selected.has(order.orderId)} onChange={(event) => ui.toggle(order.orderId, event.currentTarget.checked)} />
           </Group>
-          <Group mt="sm"><Badge color={order.status === 'cancelled' ? 'red' : 'blue'}>{statusLabels[order.status]}</Badge><Text size="sm">{kind === 'packing' ? 'תאריך אריזה' : 'יצאה'}: {kind === 'packing' ? formatDate(order.transitionedAt) : formatTime(order.transitionedAt)}</Text>
+          <Group mt="sm"><Badge color={order.status === 'cancelled' ? 'zisBrown' : 'blue'}>{statusLabels[order.status]}</Badge><Text size="sm">{kind === 'packing' ? 'תאריך אריזה' : 'יצאה'}: {kind === 'packing' ? formatDate(order.transitionedAt) : formatTime(order.transitionedAt)}</Text>
             {kind === 'delivery' && <Text size="sm">אריזות: {order.packageCount ?? 'לא תועד'}</Text>}
             {kind === 'packing' && order.status === 'packed' && <Button className="operations-report-controls" size="xs" disabled={!validCount(order)} loading={advanceMutation.isPending} onClick={() => { if (window.confirm(`להעביר את הזמנה ${order.orderNumber} לסטטוס יצאה?`)) void advanceMutation.mutateAsync([order]); }}>העברה ידנית ליצאה</Button>}
           </Group>
@@ -128,7 +128,7 @@ const OperationsReportPage = observer(function OperationsReportPage({ kind }: { 
             value={countFor(order)} min={minimumPackageCount(order)} max={MAX_PACKAGE_COUNT} allowDecimal={false} allowNegative={false}
             error={validCount(order) ? undefined : `יש להזין מספר שלם בין ${minimumPackageCount(order)} ל־${MAX_PACKAGE_COUNT}.`}
             onChange={value => ui.setCount(order.orderId, value)} />}
-          {order.status === 'cancelled' && <Alert color="red" mt="sm">ההזמנה בוטלה לאחר היציאה. יש לברר עם מנהל התפעול לפני אספקה.</Alert>}
+          {order.status === 'cancelled' && <Alert color="zisBrown" mt="sm">ההזמנה בוטלה לאחר היציאה. יש לברר עם מנהל התפעול לפני אספקה.</Alert>}
           {kind === 'packing' && <Stack gap="xs" mt="md" className="packing-items">
             <Text fw={700}>מוצרים וכמויות לכל ההזמנה</Text>
             {order.bundles?.map(bundle => <Paper key={bundle.orderBundleId} withBorder p="sm" radius="sm" className="packing-bundle">

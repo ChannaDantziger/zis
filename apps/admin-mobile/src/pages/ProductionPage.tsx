@@ -17,7 +17,7 @@ export const ProductionPage = observer(function ProductionPage() {
   const products = query.data;
   return <Stack gap="lg" maw={900} mx="auto">
     <Group justify="space-between">
-      <Group><IconChefHat size={28} color="var(--mantine-color-orange-6)" /><div>
+      <Group><IconChefHat size={28} color="var(--mantine-color-zisBrown-7)" /><div>
         <Text c="dimmed" size="sm">ייצור לפי יום · {date}</Text>
         <Title order={1}>מה צריך להכין</Title>
       </div></Group>
@@ -37,7 +37,7 @@ export const ProductionPage = observer(function ProductionPage() {
         <Group justify="space-between">
           <div><Text fw={700}>{item.productName}</Text>{item.variantName && <Text size="sm" c="dimmed">{item.variantName}</Text>}<Text size="sm" c="dimmed">{item.orderCount} הזמנות</Text></div>
           <Group><Text size="xl" fw={700}>{item.requiredUnits}</Text><Text size="sm" c="dimmed">יחידות להכנה</Text>
-            {item.hasOpenTask && <Badge color="orange" leftSection={<IconAlertTriangle size={14} />}>שים לב</Badge>}
+            {item.hasOpenTask && <Badge color="zisBrown" leftSection={<IconAlertTriangle size={14} />}>שים לב</Badge>}
           </Group>
         </Group>
         <Button component={Link} to="/orders" variant="subtle" mt="sm">מעבר לרשימת ההזמנות</Button>
