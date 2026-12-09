@@ -15,6 +15,11 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
       ? <Alert color="blue">התשלום אומת. פרטי ההזמנה יוצגו לאחר טעינת האישור מהשרת.
         <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>טעינת האישור</Button></Alert>
       : <><Alert color="blue">ההזמנה נשמרה וממתינה לתשלום. פרטי ההזמנה יוצגו לאחר שהתשלום יאומת.</Alert>
+        <Stack gap="xs" aria-label="סיכום לתשלום">
+          {details?.subtotal !== undefined && <Text>מוצרים: {details.subtotal} ₪</Text>}
+          {details?.shippingTotal !== undefined && <Text>משלוח: {details.shippingTotal} ₪</Text>}
+          <Text fw={700}>סך הכול לתשלום: {store.created.total} ₪</Text>
+        </Stack>
         <IcreditPayment /></>}
     {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
       <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}

@@ -23,7 +23,9 @@ export function readIcreditConfig(settings: Record<string, string | undefined>):
   if (mode === 'production' && settings.ICREDIT_LIVE_ENABLED !== 'true') {
     throw new Error('Live iCredit payments require explicit enablement');
   }
-  const url = new URL(publicApiUrl);
+  let url: URL;
+  try { url = new URL(publicApiUrl); }
+  catch { throw new Error('ICREDIT_PUBLIC_API_URL must be an HTTPS API base URL'); }
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash
     || !['/', '/api', '/api/'].includes(url.pathname)) {
     throw new Error('ICREDIT_PUBLIC_API_URL must be an HTTPS API base URL');

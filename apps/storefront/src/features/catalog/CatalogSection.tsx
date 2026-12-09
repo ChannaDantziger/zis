@@ -12,7 +12,6 @@ import { BundleModal } from '../bundles/BundleModal';
 import { initialSelection, priceAgorot } from '../bundles/allocation';
 import type { BundleResponse } from '../bundles/types';
 import { ProductCard } from './ProductCard';
-import { BUNDLE_PURCHASE_ENABLED } from '../bundles/feature';
 import { useStoreStatus } from '../../shared/store-status';
 import { cartStore } from '../../stores/cart.store';
 import { readCatalogQuery, updateCatalogQuery } from './query';
@@ -117,12 +116,12 @@ export function CatalogSection() {
           </Stack>
       </>}
       {selected && <BundleModal key={selected.bundle.bundleId} bundle={selected.bundle} products={selected.items} initial={selected.initial} onClose={() => setSelected(null)}
-        {...(BUNDLE_PURCHASE_ENABLED ? { saveLabel: 'הוספה לסל', onSave: (selection: Record<string, number>, quantity: number) => {
+        saveLabel="הוספה לסל" onSave={(selection: Record<string, number>, quantity: number) => {
           if (storeStatus.data?.storeOpen !== true || !bundles.data) return 'החנות סגורה להזמנות או שפרטי המארז אינם זמינים.';
           const components = Object.entries(selection).filter(([, amount]) => amount > 0).map(([productId, amount]) => ({ productId, quantity: amount }));
           if (!cartStore.addBundle({ bundleId: selected.bundle.bundleId, quantity, components }, bundles.data)) return cartStore.bundleError || 'לא ניתן להוסיף את המארז לסל.';
           cartStore.open(); return null;
-        } } : {})} />}
+        }} />}
     </Stack>
   );
 }

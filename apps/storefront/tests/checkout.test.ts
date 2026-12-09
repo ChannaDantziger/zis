@@ -82,11 +82,14 @@ test('nearest available delivery date is selected before a shipping zone is chos
     assert.equal(store.deliveryDate, '2026-10-13');
   } finally { store.dispose(); }
 });
-test('creation clears the matching cart once and later confirmation preserves additions', async () => {
+test('cart remains until verified payment and is cleared only once', async () => {
   cartStore.items = items.map(item => ({ ...item }));
-  const store = setup();
+  let paid = false;
+  const store = setup({ confirmation: async () => ({ ...created, paymentStatus: paid ? 'paid' : 'pending', isTest: false, deliveryDate: '2026-10-12' }) });
   try {
     await ready(store); await store.submit(items);
+    assert.deepEqual(cartStore.items, items);
+    paid = true; await store.refreshConfirmation();
     assert.deepEqual(cartStore.items, []);
     cartStore.items = [{ productId: 'new-product', quantitySets: 1 }];
     await store.refreshConfirmation();
@@ -111,7 +114,7 @@ test('confirmation keeps address and shipping breakdown in memory without copyin
   } finally { store.dispose(); Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage }); }
 });
 
-test('confirmation restores bundle snapshots without allowing unsupported pending edits', async () => {
+test('confirmation restores bundle snapshots for pending edits', async () => {
   const bundle = { orderBundleId: 'line', bundleId: 'bundle', bundleName: 'מארז', unitCount: 2, quantity: 1, lineTotal: '20.00',
     components: [{ productId: 'a', productName: 'קינוח', quantity: 2, unitPrice: '10.00' }] };
   const store = setup({ confirmation: async () => ({ ...created, version: '1', isTest: false, deliveryDate: '2026-10-12', bundles: [bundle] }) });
@@ -119,7 +122,7 @@ test('confirmation restores bundle snapshots without allowing unsupported pendin
     await ready(store); await store.submit(items);
     assert.deepEqual(store.pendingBundles, [bundle]);
     assert.equal(store.pendingItemsChanged, false);
-    assert.equal(store.canEditPending, false);
+    assert.equal(store.canEditPending, true);
   } finally { store.dispose(); }
 });
 
@@ -157,7 +160,7 @@ test('successful order does not clear a bundle added while creation is in flight
   } finally { cartStore.clear(); store.dispose(); }
 });
 
-test('starting a new checkout from the cart discards old recovery even after a browser reload', async () => {
+test('returning from the cart restores a pending order after a browser reload', async () => {
   const originalStorage = globalThis.sessionStorage;
   const storage = new Map<string, string>();
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
@@ -171,12 +174,36 @@ test('starting a new checkout from the cart discards old recovery even after a b
     assert.ok(storage.size);
     fresh.startNewCheckout();
     await fresh.load();
-    assert.equal(fresh.created, null);
-    assert.equal(fresh.deliveryDate, '');
-    assert.equal(fresh.shippingZoneId, '');
-    assert.equal(storage.size, 0);
+    assert.equal(fresh.created?.orderId, created.orderId);
+    assert.equal(fresh.created?.paymentStatus, 'pending');
+    assert.ok(storage.size);
   } finally {
     old.dispose(); fresh.dispose();
+    Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage });
+  }
+});
+
+test('payment after reload clears only an unchanged cart', async () => {
+  const originalStorage = globalThis.sessionStorage;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key),
+  } });
+  let paid = false;
+  const options: Partial<CheckoutApi> = { confirmation: async () => ({ ...created, paymentStatus: paid ? 'paid' : 'pending', isTest: false, deliveryDate: '2026-10-12' }) };
+  const original = setup(options); const reloaded = setup(options);
+  cartStore.items = items.map(item => ({ ...item }));
+  try {
+    await ready(original); await original.submit(items);
+    await reloaded.load();
+    assert.deepEqual(cartStore.items, items);
+    paid = true; await reloaded.refreshConfirmation();
+    assert.deepEqual(cartStore.items, []);
+    cartStore.items = items.map(item => ({ ...item }));
+    await reloaded.refreshConfirmation();
+    assert.deepEqual(cartStore.items, items);
+  } finally {
+    cartStore.clear(); original.dispose(); reloaded.dispose();
     Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage });
   }
 });
@@ -247,10 +274,11 @@ test('confirmation failure never re-POSTs committed order; retry uses private to
     return { ...created, deliveryDate: '2026-10-12' };
   } });
   await ready(store); await store.submit(items);
-  assert.deepEqual(cartStore.items, []);
+  assert.deepEqual(cartStore.items, items);
   await store.submit(items); await store.refreshConfirmation();
   assert.equal(creates, 1); assert.equal(confirms, 2); assert.equal(store.created && 'confirmationToken' in store.created, false);
   assert.equal(store.confirmation?.orderNumber, 'QA-100');
+  cartStore.clear(); store.dispose();
 });
 test('definitive validation failure unlocks form and requires new quote', async () => {
   const store = setup({ create: async () => { throw new ApiError('rules', 422, 'BUSINESS_RULE_VIOLATION'); } });
@@ -342,4 +370,10 @@ test('delivery fields remain editable while a quote is pending and stale quotes 
     assert.equal(store.quote, null);
     assert.equal(store.quoteLoading, false);
   } finally { store.dispose(); }
+});
+
+test('house number is optional in the customer form', async () => {
+  const store = setup();
+  try { await ready(store); store.setCustomer('houseNumber', ''); assert.equal(store.validCustomer, true); }
+  finally { store.dispose(); }
 });

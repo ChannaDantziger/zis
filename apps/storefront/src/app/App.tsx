@@ -24,7 +24,7 @@ export function App() {
     <a className="skip-link" href="#main">דלגו לתוכן</a>
     <SiteHeader />
     <main id="main" tabIndex={-1}>
-      <div className="content-width status-banner"><StoreStatusBanner /></div>
+      {location.pathname !== '/checkout/payment-preview' && <div className="content-width status-banner"><StoreStatusBanner /></div>}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/catalog" element={<Navigate to={{ pathname: '/', search: location.search, hash: '#catalog' }} replace />} />

@@ -4,7 +4,6 @@ import type { CatalogProduct } from '../entities/product/types';
 import { ApiError } from '../shared/api/http-client';
 import { apiRequest } from '../shared/api/http-client';
 import type { BundleResponse } from '../features/bundles/types';
-import { BUNDLE_PURCHASE_ENABLED } from '../features/bundles/feature';
 import { checkBundleCart } from './bundle-cart.validation';
 import { CART_STORAGE_KEY, MAX_CART_LINES, MAX_QUANTITY_SETS, isQuantity, priceInAgorot, readBundleCart, readCart, writeCart, type BundleCartReference, type CartReference } from './cart.persistence';
 
@@ -68,8 +67,6 @@ export class CartStore {
   }
 
   get canContinue() {
-    // Bundle checkout must remain closed until order snapshots and payment stock paths are complete.
-    if (this.bundles.length && !BUNDLE_PURCHASE_ENABLED) return false;
     return (this.items.length > 0 || this.bundles.length > 0) && !this.isRefreshing && !this.refreshError && this.subtotalAgorot !== null
       && this.items.every((item) => {
         const details = this.details.get(cartKey(item));

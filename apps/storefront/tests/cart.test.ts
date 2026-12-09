@@ -56,10 +56,10 @@ test('bundle cart merges identical compositions and refuses stock shared with lo
   assert.match(store.bundleError, /עוגיות/);
   assert.equal(store.setBundleQuantity(bundleKey(line), 5), false);
   assert.equal(store.bundles[0].quantity, 2);
-  assert.equal(store.canContinue, false);
+  assert.equal(store.canContinue, true);
 });
 
-test('restored bundles reload live details and stay blocked from checkout while integration is incomplete', async () => {
+test('restored bundles reload live details before checkout', async () => {
   const bundle = { bundleId: productId, categoryId: productId, categoryName: 'מתוקים', categorySlug: 'sweets',
     name: 'מארז', description: null, unitCount: 3, images: [] };
   const catalog = { bundles: [bundle], products: [{ productId, categoryId: productId, name: 'עוגיות',
@@ -69,7 +69,7 @@ test('restored bundles reload live details and stay blocked from checkout while 
   assert.equal(store.subtotalAgorot, null);
   await store.refresh();
   assert.equal(store.subtotalAgorot, 3705);
-  assert.equal(store.canContinue, false);
+  assert.equal(store.canContinue, true);
 });
 
 test('prices use integer agorot and reject invalid values', () => {

@@ -66,12 +66,12 @@ test('shipping tiers count identical bundles and one package for all loose produ
     variants: [{ productId: 'a', productVariantId: null, pricePerSet: '20.00', availableSets: 20, setSize: 2, active: true }],
     bundles: [{ bundleId: 'b', categoryId: 'c', name: 'מארז', unitCount: 2, active: true }],
     bundleProducts: [{ productId: 'a', categoryId: 'c', name: 'קינוח', pricePerUnit: '10.00', availableItems: 100, active: true }],
-    shippingRules: [1,2,3].map(count => ({ basePrice: `${count * 10}.00`, sizeFromSets: count, sizeToSets: count,
+    shippingRules: [1,2,3,4].map(count => ({ basePrice: `${count * 10}.00`, sizeFromSets: count, sizeToSets: count,
       sizeSurcharge:'0',timeSurcharge:'0',urgencySurcharge:'0',active:true }))
   }; } }, { shippingByPackages: true });
   const input = { deliveryDate:'2026-09-24', shippingZoneId:'zone', items:[{productId:'a',quantitySets:4}] };
   const now = new Date('2026-09-24T05:00:00Z');
-  assert.equal((await service.calculate(input,now)).shippingTotal,'10.00');
+  assert.equal((await service.calculate(input,now)).shippingTotal,'40.00');
   assert.equal((await service.calculate({ ...input, bundles:[{bundleId:'b',quantity:2,components:[{productId:'a',quantity:2}]}] },now)).shippingTotal,'30.00');
   assert.equal((await service.calculate({ ...input, items:[], bundles:[{bundleId:'b',quantity:2,components:[{productId:'a',quantity:2}]}] },now)).shippingTotal,'20.00');
 });
