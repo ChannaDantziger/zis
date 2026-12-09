@@ -17,6 +17,7 @@
 | המשימה | נקודת התחלה |
 |---|---|
 | בניית החנות ושליפת מוצרים ותמונות | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P1–P4 |
+| מארזים — ניהול, חנות, רכישה ותוכניות | [ניהול מארזים](ADMIN_BUNDLES.md), [מצב ובדיקת ענף 3](BUNDLE_PHASE_3_TESTING.md), [תוכניות הענפים](planning/BUNDLES_REMAINING_WORK_PLAN.md) |
 | הנגשת אתר הלקוחות | [תוכנית נגישות](ACCESSIBILITY_PLAN.md), P3/P8 |
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
@@ -73,6 +74,8 @@
 | [PRODUCTION_DEPLOYMENT_PLAN](PRODUCTION_DEPLOYMENT_PLAN.md) | תוכנית מפורטת Git → Docker/Registry → Hosting, חלוקת אחריות, שערי Staging/Production ו־rollback | תוכנית; פריסה טרם מומשה |
 | [HOSTINGER_DEPLOYMENT_ARCHITECTURE](HOSTINGER_DEPLOYMENT_ARCHITECTURE.md) | מבנה VPS אחד, שלושה images, כתובות, Compose/CI וגבולות אבטחה | תכנון פריסה 19.11; תשתית טרם נבדקה |
 | [HOSTINGER_DOCKER_PREVIEW](HOSTINGER_DOCKER_PREVIEW.md) | קובצי Docker/Compose/CI/Deploy שהוכנו ל־Preview סגור והוראות חיבור וגישה | קוד מקומי 19.11; Node/Vite build עברו, Docker/VPS טרם אומתו |
+| [HOSTINGER_REMOTE_ACCESS](HOSTINGER_REMOTE_ACCESS.md) | גישת HTTPS לעובדים מרחוק, Traefik, טיוטת Compose ודרישות לפני חיבור | טיוטה 22.11; תצורת VPS, כתובות ופריסה טרם אומתו |
+| [HOSTINGER_EMPLOYEE_RELEASE](HOSTINGER_EMPLOYEE_RELEASE.md) | שלבי העלאת ניסוי העובדים: GHCR, digests, Hostinger ו־HTTPS | הכנה מקומית 23.11; DNS, החלטת ניסוי ופריסה ממתינים |
 | [HOSTINGER_NEXT_STEPS](HOSTINGER_NEXT_STEPS.md) | החלטת נתונים חיים, גיבויים, Git, חיבור Hostinger ובדיקת תפעול | החלטה ודיווח בעלת האתר 19.11; תשתית ובדיקות תפעול פתוחות |
 | [PRODUCTION_GIT_BRANCHES](PRODUCTION_GIT_BRANCHES.md) | החלטת ענף production, מסלול PR ופקודות לקראת Hostinger Docker VPS | ענף מקומי ומרוחק קיים לפי בדיקה 18.11; CI/Hosting טרם הוגדרו |
 | [PRODUCTION_READINESS_PHASE_0](PRODUCTION_READINESS_PHASE_0.md) | תוצר שלב 0: חסמי השקת חנות בנפרד מחסמי Staging/CI/Docker, ראיות, אחראים ותנאי סגירה | סקירת תיעוד וקבצים מ־17.11.2026; לא בדיקת שירות חי |
@@ -117,6 +120,7 @@
 | [TEST_PAYMENT_EDGE_CASES_2026-11-18](TEST_PAYMENT_EDGE_CASES_2026-11-18.md) · [תצוגת HTML](TEST_PAYMENT_EDGE_CASES_2026-11-18.html) | מטריצת מקרי קצה להזמנת ניסוי, אישור מנהלת, תשלום מדומה ודשבורד; מסכים, לוגיקה עסקית ו־SQL, 18.11.2026 |
 | [IMPLEMENTATION_PROGRESS](IMPLEMENTATION_PROGRESS.md) | מצב עבודה מאומת ותוצאות אחרונות |
 | [ORDER_CREATION](ORDER_CREATION.md) | יצירה אטומית ועריכת פריטי pending עם Idempotency נפרד; 016 דורשת החלה ידנית, השינוי טרם אומת מול DB |
+| [ICREDIT_PAYMENT](ICREDIT_PAYMENT.md) | חיבור iCredit מקומי, אבטחה, תצורה, בדיקות והפערים לפני Sandbox/ייצור |
 | [STOREFRONT_CHECKOUT](STOREFRONT_CHECKOUT.md) | מסך הזמנה, מינימום, עריכת pending וטעינת פריטים מפורשת בהתנגשות גרסאות; 016 מוכנה בלבד, ללא ספק תשלום |
 | [ORDER_TEST_BROWSER_REPORT](ORDER_TEST_BROWSER_REPORT.md) | בדיקת הזמנת ניסוי בדפדפן 08.11: גם בבית שמש יצירה הצליחה, אישור תשלום מדומה נכשל, המשך תפעולי חסום |
 | [PAYMENTS_CODE_REVIEW](PAYMENTS_CODE_REVIEW.html) | סקירת תשלום ואישור ניסוי מקצה לקצה: Client, Server, Admin, ממצאים ומקרי קצה |
@@ -129,6 +133,11 @@
 | [ADMIN_NOTIFICATIONS](ADMIN_NOTIFICATIONS.md) | תיבת התראות אישית, העדפות ו־Audit; בדיקות מקומיות, אימות חי פתוח |
 | [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | מסך מלאי למוצרים פשוטים דרך הקטלוג; נתיבי וריאציות נשארים ב־API בלבד |
 | [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים בלבד, קטגוריות ותמונות; API וריאציות נשמר כאפשרות עתידית; אימות DB/Storage ופריסה פתוחים |
+| [ADMIN_BUNDLES](ADMIN_BUNDLES.md) | הגדרת מארזים בניהול: קוד מקומי, מיגרציה ידנית ובדיקות ומגבלות |
+| [BUNDLES_PHASE_2_PLAN](planning/BUNDLES_PHASE_2_PLAN.md) | תוכנית מאושרת: הצגת מארזים והרכבתם בחנות, ללא רכישה בענף זה |
+| [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | תוכניות לאישור לענפים 3–5: עגלה והזמנה, תפעול ומשלוח, בדיקות ומסירה |
+| [BUNDLES_COMPLETION_PLAN](planning/BUNDLES_COMPLETION_PLAN.md) | תוכנית סגירה לאישור מ־28.11: ייצור, הגנות אריזה, חוויית הוספה, משלוח ואימות מחובר |
+| [BUNDLE_PHASE_3_TESTING](BUNDLE_PHASE_3_TESTING.md) | מצב חלקי של ענף 3, דיווח על החלת 022 וניסוי מקומי שאושר על מסד החנות |
 | [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; קוד ובדיקות מקומיות 21.10, DB חי פתוח |
 | [ADMIN_OPERATION_REPORTS](ADMIN_OPERATION_REPORTS.md) | תוויות אריזה ודוחות אספקה לפי מוצרים פשוטים, כתובות ומספרי הזמנה; הדפסה ובחירה מדויקת; אימות חי פתוח |
 | [ADMIN_QUALITY_AUDIT](ADMIN_QUALITY_AUDIT.md) | הרשאות מנהל, התראות אישיות, בידוד Session ותאריכים; בדיקות ממוקדות מקומיות |
@@ -140,7 +149,7 @@
 | [INVENTORY_AND_STATUS](INVENTORY_AND_STATUS.md) | ההתנהגות הנוכחית של מלאי וסטטוסים |
 | [מצגת מסלול רכישה, מלאי ותפעול](checkout-inventory-flow.html) | 16 שקפים: Client/Server/DB, בדיקות מלאי, SQL, אישור ניסוי, תפעול ופערים |
 | [zis-api README](../zis-api/README.md) | פקודות הרצה וגבולות השרת |
-| [zis-db README](../zis-db/README.md) | שמונה עשרה מיגרציות forward-only; 018 למשימות ומארזים הוכנה ודורשת החלה ידנית; מצב DB וה־ledger טרם אומתו |
+| [zis-db README](../zis-db/README.md) | מיגרציות המאגר ומצב החלתן המדווח; בעלת האתר דיווחה ש־022 עברה במסד החנות, ללא אימות סכמה או ledger |
 | [scripts README](../scripts/README.md) | הכנת קבצים ובדיקת התיעוד |
 | [פקודות הרצה](../פקודות%20הרצה.md) | פקודות הפעלת ה־API, החנות וממשק הניהול המקומי |
 | [.codex README](../.codex/README.md) | תיאור פרופיל הרשאות מקומי |
@@ -187,6 +196,9 @@
 | [017](../zis-db/migrations/017_variant_price_per_item.sql) | המרת מחיר וריאציה ממחיר Set למחיר ליחידה, רק ללא שינוי סכום; הוכנה ודורשת בדיקת ledger והחלה ידנית |
 | [018](../zis-db/migrations/018_admin_home_tasks_and_packages.sql) | מצב והיסטוריית משימות, מספר מארזים בהזמנה; בעלת האתר דיווחה שהחילה ידנית ב־10.11, ללא ledger מאומת |
 | [019](../zis-db/migrations/019_sequential_order_numbers.sql) | רצף מספרי הזמנות מ־1000, תוך שמירת מספרים קיימים; הוכנה בלבד, דורשת בדיקת ledger והחלה ידנית |
+| [021](../zis-db/migrations/021_catalog_bundle_publication.sql) | הוספת מצב פרסום למארזים; הוכנה בלבד ודורשת בירור 020/ledger והחלה ידנית |
+| [022](../zis-db/migrations/022_order_bundles.sql) | שמירת מארזים ורכיבים בהזמנה; דווח שעברה במסד החנות, ללא אימות סכמה או ledger |
+| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; הוכנה בלבד, דורשת סקירה והחלה ידנית |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |

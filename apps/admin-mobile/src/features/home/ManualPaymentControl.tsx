@@ -6,8 +6,9 @@ import { request } from '../../shared/api/http-client.js';
 
 type PaymentOrder = Pick<OrderDetails, 'orderId' | 'orderNumber' | 'version' | 'status' | 'paymentStatus'> & Pick<Partial<OrderDetails>, 'payments'>;
 
-export function ManualPaymentControl({ order }: { order: PaymentOrder }) {
-  const [action, setAction] = useState<'confirm' | 'revert' | null>(null);
+export function ManualPaymentControl({ order, inlineConfirm = false }: { order: PaymentOrder; inlineConfirm?: boolean }) {
+  const [selectedAction, setAction] = useState<'confirm' | 'revert' | null>(null);
+  const action = inlineConfirm ? 'confirm' : selectedAction;
   const [note, setNote] = useState('');
   const client = useQueryClient();
   const mutation = useMutation({
@@ -25,16 +26,20 @@ export function ManualPaymentControl({ order }: { order: PaymentOrder }) {
   const canRevert = order.paymentStatus === 'paid' && order.payments?.some(payment => payment.provider === 'manual_external' && payment.status === 'paid');
   if (!canConfirm && !canRevert) return null;
   const open = (next: 'confirm' | 'revert') => { mutation.reset(); setNote(''); setAction(next); };
-  return <>
-    {canConfirm && <Button variant="light" onClick={() => open('confirm')}>אישור תשלום שהתקבל מחוץ לאתר</Button>}
-    {canRevert && <Button variant="light" color="orange" onClick={() => open('revert')}>החזרה לממתינה לתשלום</Button>}
-    <Modal opened={action !== null} onClose={() => { if (!mutation.isPending) setAction(null); }} title={action === 'confirm' ? 'אישור תשלום חיצוני' : 'החזרה לממתינה לתשלום'}>
+  const form = (
       <Stack>
         <Text>{action === 'confirm' ? 'אשרי רק לאחר שהתשלום התקבל בפועל. הפעולה תפחית מלאי ואינה מחייבת אשראי.' : 'הפעולה מבטלת את האישור הידני ומחזירה את המלאי שהופחת. אין בה החזר כספי.'}</Text>
         <Textarea required label={action === 'confirm' ? 'כיצד התקבל התשלום?' : 'מדוע התשלום אינו מוסדר?'} description={action === 'confirm' ? 'למשל: מזומן או העברה בנקאית' : undefined} value={note} maxLength={1000} onChange={event => setNote(event.currentTarget.value)} />
-        {mutation.isError && <Alert color="red" role="alert">{paymentError(mutation.error.message)}</Alert>}
-        <Button loading={mutation.isPending} disabled={!note.trim()} onClick={() => mutation.mutate()}>{action === 'confirm' ? 'אישור קבלת התשלום' : 'החזרה להמתנה'}</Button>
+        {mutation.isError && <Alert color="zisBrown" role="alert">{paymentError(mutation.error.message)}</Alert>}
+        <Button loading={mutation.isPending} disabled={!note.trim() || mutation.isSuccess} onClick={() => mutation.mutate()}>{action === 'confirm' ? 'אישור תשלום' : 'החזרה להמתנה'}</Button>
       </Stack>
+  );
+  if (inlineConfirm) return canConfirm ? form : null;
+  return <>
+    {canConfirm && <Button variant="light" onClick={() => open('confirm')}>אישור תשלום שהתקבל מחוץ לאתר</Button>}
+    {canRevert && <Button variant="light" color="zisBrown" onClick={() => open('revert')}>החזרה לממתינה לתשלום</Button>}
+    <Modal opened={action !== null} onClose={() => { if (!mutation.isPending) setAction(null); }} title={action === 'confirm' ? 'אישור תשלום חיצוני' : 'החזרה לממתינה לתשלום'}>
+      {form}
     </Modal>
   </>;
 }

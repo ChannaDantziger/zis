@@ -28,11 +28,68 @@ async function ready(store: CheckoutStore) {
     customerEmail: 'qa@example.invalid', street: 'רחוב QA', houseNumber: '1' })) store.setCustomer(field as keyof typeof store.customer, value);
   await store.preview(items);
 }
-test('creation clears the matching cart once and later confirmation preserves additions', async () => {
-  cartStore.items = items.map(item => ({ ...item }));
-  const store = setup();
+
+test('payment opens only after the order is saved and accepts the official hosted page', async () => {
+  let calls = 0;
+  const store = setup({ startPayment: async (token) => {
+    calls++; assert.equal(token, 'private-token');
+    return { status: 'pending', url: 'https://testicredit.rivhit.co.il/payment/PaymentItems.aspx?Token=synthetic' };
+  } });
+  try {
+    await store.startPayment(); assert.equal(calls, 0);
+    await ready(store); await store.submit(items); await store.startPayment();
+    assert.equal(calls, 1);
+    assert.match(store.paymentUrl, /^https:\/\/testicredit\.rivhit\.co\.il\//);
+    assert.equal(store.showPendingEditor, false);
+  } finally { store.dispose(); }
+});
+
+test('store rejects an unexpected hosted payment domain', async () => {
+  const store = setup({ startPayment: async () => ({ status: 'pending', url: 'https://evil.example.invalid/pay' }) });
+  try {
+    await ready(store); await store.submit(items); await store.startPayment();
+    assert.equal(store.paymentUrl, '');
+    assert.match(store.paymentError, /לא ניתן לפתוח/);
+  } finally { store.dispose(); }
+});
+
+test('an already paid response reloads the verified confirmation before showing order details', async () => {
+  let confirmationCalls = 0;
+  const store = setup({
+    startPayment: async () => ({ status: 'paid' }),
+    confirmation: async () => ({ ...created, paymentStatus: ++confirmationCalls > 1 ? 'paid' : 'pending',
+      isTest: false, deliveryDate: '2026-10-12' }),
+  });
   try {
     await ready(store); await store.submit(items);
+    assert.equal(store.confirmation?.paymentStatus, 'pending');
+    await store.startPayment();
+    assert.equal(store.confirmation?.paymentStatus, 'paid');
+    assert.equal(store.paymentUrl, '');
+  } finally { store.dispose(); }
+});
+
+test('nearest available delivery date is selected before a shipping zone is chosen', async () => {
+  const store = setup({ dates: async () => ({ timezone: 'Asia/Jerusalem', today: '2026-10-12', maxDate: '2026-10-14', availableDates: ['2026-10-13', '2026-10-14'] }) });
+  try {
+    await store.load();
+    assert.equal(store.deliveryDate, '2026-10-13');
+    assert.equal(store.hasValidDeliveryDate, true);
+    assert.equal(Boolean(store.canQuote), false);
+    store.setDelivery('deliveryDate', '2026-10-12');
+    assert.equal(store.hasValidDeliveryDate, false);
+    await store.loadDates();
+    assert.equal(store.deliveryDate, '2026-10-13');
+  } finally { store.dispose(); }
+});
+test('cart remains until verified payment and is cleared only once', async () => {
+  cartStore.items = items.map(item => ({ ...item }));
+  let paid = false;
+  const store = setup({ confirmation: async () => ({ ...created, paymentStatus: paid ? 'paid' : 'pending', isTest: false, deliveryDate: '2026-10-12' }) });
+  try {
+    await ready(store); await store.submit(items);
+    assert.deepEqual(cartStore.items, items);
+    paid = true; await store.refreshConfirmation();
     assert.deepEqual(cartStore.items, []);
     cartStore.items = [{ productId: 'new-product', quantitySets: 1 }];
     await store.refreshConfirmation();
@@ -40,7 +97,70 @@ test('creation clears the matching cart once and later confirmation preserves ad
   } finally { cartStore.clear(); store.dispose(); }
 });
 
-test('starting a new checkout from the cart discards old recovery even after a browser reload', async () => {
+test('confirmation keeps address and shipping breakdown in memory without copying them to recovery storage', async () => {
+  const originalStorage = globalThis.sessionStorage;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key),
+  } });
+  const customer = { name: 'שם פרטי לבדיקה', phone: '0500000000', deliveryPhone: '0500000001', email: 'private@example.invalid' };
+  const deliveryAddress = { city: 'ירושלים', street: 'כתובת פרטית לבדיקה', houseNumber: '1' };
+  const store = setup({ confirmation: async () => ({ ...created, isTest: false, deliveryDate: '2026-10-12', subtotal: '40.00', shippingTotal: '12.00', customer, deliveryAddress }) });
+  try {
+    await ready(store); await store.submit(items);
+    assert.deepEqual(store.confirmation?.deliveryAddress, deliveryAddress);
+    assert.equal(store.confirmation?.shippingTotal, '12.00');
+    assert.equal([...storage.values()].some(value => value.includes(customer.email) || value.includes(deliveryAddress.street)), false);
+  } finally { store.dispose(); Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage }); }
+});
+
+test('confirmation restores bundle snapshots for pending edits', async () => {
+  const bundle = { orderBundleId: 'line', bundleId: 'bundle', bundleName: 'מארז', unitCount: 2, quantity: 1, lineTotal: '20.00',
+    components: [{ productId: 'a', productName: 'קינוח', quantity: 2, unitPrice: '10.00' }] };
+  const store = setup({ confirmation: async () => ({ ...created, version: '1', isTest: false, deliveryDate: '2026-10-12', bundles: [bundle] }) });
+  try {
+    await ready(store); await store.submit(items);
+    assert.deepEqual(store.pendingBundles, [bundle]);
+    assert.equal(store.pendingItemsChanged, false);
+    assert.equal(store.canEditPending, true);
+  } finally { store.dispose(); }
+});
+
+test('paid confirmation hides editing and rejects all pending item and bundle changes', async () => {
+  let paid = false;
+  const bundle = { orderBundleId: 'line', bundleId: 'bundle', bundleName: 'מארז', unitCount: 2, quantity: 1, lineTotal: '20.00',
+    components: [{ productId: 'a', productName: 'קינוח', quantity: 2, unitPrice: '10.00' }] };
+  const store = setup({ confirmation: async () => ({ ...created, version: '1', paymentStatus: paid ? 'paid' : 'pending',
+    isTest: false, deliveryDate: '2026-10-12', items, bundles: [bundle] }) });
+  try {
+    await ready(store); await store.submit(items);
+    assert.equal(store.showPendingEditor, true);
+    paid = true; await store.refreshConfirmation();
+    assert.equal(store.showPendingEditor, false);
+    assert.equal(store.canEditPending, false);
+    store.setPendingQuantity('product-a', 5);
+    store.setPendingBundle({ ...bundle, quantity: 3 });
+    store.removePendingBundle('line');
+    assert.deepEqual(store.pendingItems, items);
+    assert.deepEqual(store.pendingBundles, [bundle]);
+  } finally { store.dispose(); }
+});
+
+test('successful order does not clear a bundle added while creation is in flight', async () => {
+  let finish!: (value: typeof created) => void;
+  const store = setup({ create: () => new Promise(resolve => { finish = resolve; }) });
+  cartStore.items = items.map(item => ({ ...item }));
+  try {
+    await ready(store);
+    const request = store.submit(items);
+    cartStore.bundles = [{ bundleId: 'bundle', quantity: 1, components: [{ productId: 'a', quantity: 2 }] }];
+    finish(created); await request;
+    assert.equal(cartStore.bundles.length, 1);
+    assert.deepEqual(cartStore.items, items);
+  } finally { cartStore.clear(); store.dispose(); }
+});
+
+test('returning from the cart restores a pending order after a browser reload', async () => {
   const originalStorage = globalThis.sessionStorage;
   const storage = new Map<string, string>();
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
@@ -54,12 +174,36 @@ test('starting a new checkout from the cart discards old recovery even after a b
     assert.ok(storage.size);
     fresh.startNewCheckout();
     await fresh.load();
-    assert.equal(fresh.created, null);
-    assert.equal(fresh.deliveryDate, '');
-    assert.equal(fresh.shippingZoneId, '');
-    assert.equal(storage.size, 0);
+    assert.equal(fresh.created?.orderId, created.orderId);
+    assert.equal(fresh.created?.paymentStatus, 'pending');
+    assert.ok(storage.size);
   } finally {
     old.dispose(); fresh.dispose();
+    Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage });
+  }
+});
+
+test('payment after reload clears only an unchanged cart', async () => {
+  const originalStorage = globalThis.sessionStorage;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key),
+  } });
+  let paid = false;
+  const options: Partial<CheckoutApi> = { confirmation: async () => ({ ...created, paymentStatus: paid ? 'paid' : 'pending', isTest: false, deliveryDate: '2026-10-12' }) };
+  const original = setup(options); const reloaded = setup(options);
+  cartStore.items = items.map(item => ({ ...item }));
+  try {
+    await ready(original); await original.submit(items);
+    await reloaded.load();
+    assert.deepEqual(cartStore.items, items);
+    paid = true; await reloaded.refreshConfirmation();
+    assert.deepEqual(cartStore.items, []);
+    cartStore.items = items.map(item => ({ ...item }));
+    await reloaded.refreshConfirmation();
+    assert.deepEqual(cartStore.items, items);
+  } finally {
+    cartStore.clear(); original.dispose(); reloaded.dispose();
     Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage });
   }
 });
@@ -130,10 +274,11 @@ test('confirmation failure never re-POSTs committed order; retry uses private to
     return { ...created, deliveryDate: '2026-10-12' };
   } });
   await ready(store); await store.submit(items);
-  assert.deepEqual(cartStore.items, []);
+  assert.deepEqual(cartStore.items, items);
   await store.submit(items); await store.refreshConfirmation();
   assert.equal(creates, 1); assert.equal(confirms, 2); assert.equal(store.created && 'confirmationToken' in store.created, false);
   assert.equal(store.confirmation?.orderNumber, 'QA-100');
+  cartStore.clear(); store.dispose();
 });
 test('definitive validation failure unlocks form and requires new quote', async () => {
   const store = setup({ create: async () => { throw new ApiError('rules', 422, 'BUSINESS_RULE_VIOLATION'); } });
@@ -190,48 +335,45 @@ test('contact validation accepts requested separators and rejects malformed numb
   store.setCustomer('customerEmail', 'bad@email'); assert.equal(store.validCustomer, false);
 });
 
-
-test('admin test mode never uses public creation and retries simulated approval without creating again', async () => {
-  const originalFetch = globalThis.fetch;
-  const requests: Array<{ path: string; body: Record<string, unknown>; authorization: string | null }> = [];
-  let approveCalls = 0;
-  globalThis.fetch = async (input, init) => {
-    const path = String(input);
-    const body = JSON.parse(String(init?.body ?? '{}'));
-    requests.push({ path, body, authorization: new Headers(init?.headers).get('Authorization') });
-    if (path.endsWith('/auth/login')) return Response.json({ accessToken: 'admin-memory-token', user: { role: 'operations_manager' } });
-    if (path.endsWith('/orders/confirmation')) return Response.json({
-      isTest: true, orderNumber: created.orderNumber, status: 'ordered', paymentStatus: approveCalls > 1 ? 'paid' : 'pending',
-      deliveryDate: '2026-10-12', total: created.total, currency: 'ILS', version: approveCalls > 1 ? '2' : '1', items,
-    });
-    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer admin-memory-token');
-    if (path.endsWith('/admin/test-orders')) {
-      assert.equal(new Headers(init?.headers).get('Idempotency-Key'), 'stable-key');
-      assert.equal('cardNumber' in body, false); assert.equal('cvv' in body, false);
-      assert.equal(body.deliveryPhone, '02-1234567');
-      return Response.json({ ...created, isTest: true, version: '1' });
-    }
-    if (path.endsWith('/approve-payment')) {
-      approveCalls++; if (approveCalls === 1) throw new Error('unknown result');
-      return Response.json({ orderId: created.orderId, paymentStatus: 'paid', isTest: true, simulated: true, charged: false, version: '2' });
-    }
-    throw new Error('unexpected request');
-  };
-  let store: CheckoutStore | undefined;
+test('delivery phone follows customer phone until edited and resets for a new checkout', () => {
+  const store = setup();
   try {
-    store = setup({
-      create: async () => { throw new Error('public creation must not be used'); },
-      confirmation: async () => ({ isTest: true, orderNumber: created.orderNumber, status: 'ordered', paymentStatus: 'pending',
-        deliveryDate: '2026-10-12', total: created.total, currency: 'ILS', version: '1', items }),
-    });
-    await ready(store); await store.authorizeTest('admin@example.invalid', 'synthetic-password');
-    await store.submit(items); assert.equal(store.confirmation?.isTest, true);
-    await store.approveTestPayment(); assert.equal(store.simulatedPaid, false);
-    await store.approveTestPayment(); assert.equal(store.simulatedPaid, true);
-    assert.equal(requests.filter((request) => request.path.endsWith('/admin/test-orders')).length, 1);
-    const approvalRequests = requests.filter((request) => request.path.endsWith('/approve-payment'));
-    assert.equal(approvalRequests.length, 2);
-    assert.deepEqual(approvalRequests[0].body, approvalRequests[1].body);
-    store.leave(); assert.equal(store.testAuthorized, false);
-  } finally { store?.dispose(); globalThis.fetch = originalFetch; }
+    store.setCustomer('customerPhone', '0501234567');
+    assert.equal(store.customer.deliveryPhone, '0501234567');
+    store.setCustomer('customerPhone', '0501234568');
+    assert.equal(store.customer.deliveryPhone, '0501234568');
+    store.setCustomer('deliveryPhone', '021234567');
+    store.setCustomer('customerPhone', '0501234569');
+    assert.equal(store.customer.deliveryPhone, '021234567');
+    store.dispose();
+    store.setCustomer('customerPhone', '0501234560');
+    assert.equal(store.customer.deliveryPhone, '0501234560');
+  } finally { store.dispose(); }
+});
+
+test('delivery fields remain editable while a quote is pending and stale quotes are ignored', async () => {
+  let finish!: (value: Quote) => void;
+  const store = setup({ quote: () => new Promise<Quote>(resolve => { finish = resolve; }) });
+  try {
+    await store.load();
+    store.setDelivery('deliveryDate', '2026-10-12');
+    store.setDelivery('shippingZoneId', 'zone-a');
+    const pending = store.preview(items);
+    await Promise.resolve();
+    assert.equal(store.quoteLoading, true);
+    assert.equal(store.locked, false);
+    store.setCustomer('street', 'רחוב חדש');
+    assert.equal(store.customer.street, 'רחוב חדש');
+    store.setDelivery('shippingZoneId', '');
+    finish(quote);
+    await pending;
+    assert.equal(store.quote, null);
+    assert.equal(store.quoteLoading, false);
+  } finally { store.dispose(); }
+});
+
+test('house number is optional in the customer form', async () => {
+  const store = setup();
+  try { await ready(store); store.setCustomer('houseNumber', ''); assert.equal(store.validCustomer, true); }
+  finally { store.dispose(); }
 });

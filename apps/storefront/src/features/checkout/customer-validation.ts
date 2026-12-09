@@ -11,6 +11,6 @@ export function customerErrors(customer: CustomerForm) {
     deliveryPhone: validPhone(customer.deliveryPhone) ? '' : 'יש להזין מספר זמין לקבלת המשלוח: 9 או 10 ספרות',
     customerEmail: /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(customer.customerEmail.trim()) ? '' : 'יש להזין כתובת דוא״ל תקינה, לדוגמה name@example.com',
     street: customer.street.trim() ? '' : 'יש למלא רחוב',
-    houseNumber: customer.houseNumber.trim() ? '' : 'יש למלא מספר בית',
+    houseNumber: customer.houseNumber.trim().length > 30 ? 'מספר הבית ארוך מדי' : '',
   };
 }

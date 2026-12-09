@@ -23,7 +23,7 @@ flowchart LR
   E -->|ניסוי בלבד: 0 ₪| P
 ```
 
-שתי אפליקציות נבנות בנפרד. ה־API מרכיב נתיבים, controllers, services ו־repositories ב־[`app.ts`](../zis-api/src/app.ts#L79) וב־[`server.ts`](../zis-api/src/server.ts#L71). מחירים, זמינות ויצירת הזמנה נבדקים בשרת; יצירת הזמנה נעשית בטרנזקציה עם מפתח Idempotency ב־[`order.service.ts`](../zis-api/src/commerce/order.service.ts#L10) וב־[`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts#L13). תשלום ניסוי מאמת מנהלת והזמנת `is_test`, נועל הזמנה ומלאי, ורושם תשלום 0, היסטוריה ו־Audit באותה טרנזקציה ב־[`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts#L12). ניהול הכנה דורש `paid` ב־[`postgres-order-status.repository.ts`](../zis-api/src/operations/postgres-order-status.repository.ts#L42).
+שתי אפליקציות נבנות בנפרד. ה־API מרכיב נתיבים, controllers, services ו־repositories ב־[`app.ts`](../zis-api/src/app.ts#L79) וב־[`server.ts`](../zis-api/src/server.ts#L71). מחירים, זמינות ויצירת הזמנה נבדקים בשרת; יצירת הזמנה נעשית בטרנזקציה עם מפתח Idempotency ב־[`order.service.ts`](../zis-api/src/commerce/order.service.ts#L10) וב־[`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts#L13). תשלום ניסוי מאמת מנהלת והזמנת `is_test`, נועל הזמנה ומלאי, ורושם תשלום 0, היסטוריה ו־Audit באותה טרנזקציה ב־[`test-payment.service.ts`](ICREDIT_PAYMENT.md). ניהול הכנה דורש `paid` ב־[`postgres-order-status.repository.ts`](../zis-api/src/operations/postgres-order-status.repository.ts#L42).
 
 | תחום | מה אומת מקומית | מה נותר לא מאומת |
 |---|---|---|
@@ -39,7 +39,7 @@ flowchart LR
 
 ### A1 — קריטי להשקת חנות משלמת: אין מסלול תשלום אמיתי
 
-[`order.service.ts:21`](../zis-api/src/commerce/order.service.ts#L21) יוצר הזמנה ב־`ordered/pending`. המסלול היחיד בקוד שמשנה תשלום ל־`paid` הוא אישור ניסוי, והוא דוחה הזמנה רגילה ב־[`test-payment.service.ts:21`](../zis-api/src/commerce/test-payment.service.ts#L21). גם [תוכנית P6](IMPLEMENTATION_PLAN.md) עדיין דורשת Adapter לספק, Webhook מאומת, התאמת תשלום/מלאי ומסמכים. לכן הזמנה רגילה יכולה להישמר, אך אינה יכולה להגיע לתשלום מאומת ולהכנה דרך המסלול הממומש. זהו חסם מימוש ידוע, לא כשל בבדיקות הניסוי.
+[`order.service.ts:21`](../zis-api/src/commerce/order.service.ts#L21) יוצר הזמנה ב־`ordered/pending`. המסלול היחיד בקוד שמשנה תשלום ל־`paid` הוא אישור ניסוי, והוא דוחה הזמנה רגילה ב־[`test-payment.service.ts:21`](ICREDIT_PAYMENT.md). גם [תוכנית P6](IMPLEMENTATION_PLAN.md) עדיין דורשת Adapter לספק, Webhook מאומת, התאמת תשלום/מלאי ומסמכים. לכן הזמנה רגילה יכולה להישמר, אך אינה יכולה להגיע לתשלום מאומת ולהכנה דרך המסלול הממומש. זהו חסם מימוש ידוע, לא כשל בבדיקות הניסוי.
 
 **כיוון תיקון ואימות:** לבחור ספק ומדיניות הכשל, להכין Adapter ו־Webhook עם מזהה פעולה עמיד, אימות סכום/מטבע/הזמנה, בירור תוצאה לא ידועה והקצאת מלאי פעם אחת; לבדוק Sandbox, כפילות, סדר אירועים, rollback והמשך לניהול. אין להפעיל חיוב חי במסגרת הסקירה.
 
