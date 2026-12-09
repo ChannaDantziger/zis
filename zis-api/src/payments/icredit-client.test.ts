@@ -16,6 +16,8 @@ test('configuration is disabled until complete and rejects insecure callback ori
   assert.throws(() => readIcreditConfig({ ICREDIT_MODE: 'test' }), /Incomplete/);
   assert.throws(() => readIcreditConfig({ ICREDIT_MODE: 'test', ICREDIT_GROUP_PRIVATE_TOKEN: config.groupPrivateToken,
     ICREDIT_PUBLIC_API_URL: 'http://api.example.invalid/', ICREDIT_IPN_SECRET: config.ipnSecret }), /HTTPS/);
+  assert.throws(() => readIcreditConfig({ ICREDIT_MODE: 'test', ICREDIT_GROUP_PRIVATE_TOKEN: config.groupPrivateToken,
+    ICREDIT_PUBLIC_API_URL: 'store.example.invalid/apiu', ICREDIT_IPN_SECRET: config.ipnSecret }), /ICREDIT_PUBLIC_API_URL must be/);
   assert.throws(() => readIcreditConfig({ ICREDIT_MODE: 'production', ICREDIT_GROUP_PRIVATE_TOKEN: config.groupPrivateToken,
     ICREDIT_PUBLIC_API_URL: 'https://api.example.invalid/', ICREDIT_IPN_SECRET: config.ipnSecret }), /explicit enablement/);
   assert.equal(readIcreditConfig({ ICREDIT_MODE: 'test', ICREDIT_GROUP_PRIVATE_TOKEN: config.groupPrivateToken,

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Container, Group, Loader, Stack, Stepper, Text, Textarea, Title } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
 import { reaction } from 'mobx';
 import { Link } from 'react-router-dom';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowLeft } from '@tabler/icons-react';
 import { CartItems } from '../features/cart/CartItems';
 import { useMinimumOrderStatus } from '../features/cart/minimum-order';
 import { cartStore } from '../stores/cart.store';
@@ -20,6 +20,17 @@ export const CheckoutPage = observer(function CheckoutPage() {
   const store = checkoutStore;
   const minimumOrder = useMinimumOrderStatus();
   const [step, setStep] = useState(0);
+  const scrollEnd = useRef<HTMLDivElement>(null);
+  const [hasMoreContent, setHasMoreContent] = useState(false);
+  useEffect(() => {
+    const marker = scrollEnd.current;
+    if (!marker) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setHasMoreContent(entry.boundingClientRect.top > (entry.rootBounds?.bottom ?? window.innerHeight));
+    }, { rootMargin: '0px 0px -90px 0px', threshold: 0 });
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [step, store.created]);
   useEffect(() => {
     void cartStore.refresh(); if (!store.retryPending && !store.created) void store.load();
     let quoteTimer: ReturnType<typeof setTimeout>;
@@ -59,28 +70,29 @@ export const CheckoutPage = observer(function CheckoutPage() {
     {step === 2 && <CheckoutForm store={store} />}
     {step === 3 && <Textarea label="הקדשה (רשות)" maxLength={1000} value={store.customer.dedicationText}
       onChange={(event) => store.setCustomer('dedicationText', event.currentTarget.value)} />}
-    {step === FINAL_STEP && <Text>בדקו את הסכום והמשיכו לתשלום. ההזמנה תישמר כממתינה, ודף התשלום המאובטח ייפתח כאן.</Text>}
-    {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
-    <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
-    {store.quote && <Stack gap="xs">
-      <Text>מוצרים: {store.quote.subtotal} ₪</Text><Text>משלוח: {store.quote.shippingTotal} ₪</Text>
-      <Text fw={700}>סך הכול לפי החישוב הנוכחי: {store.quote.total} ₪</Text>
-      {store.quote.warnings.map((warning, index) => <Text key={index}>{warning}</Text>)}
-      <Text size="sm">המלאי נבדק לפני התשלום. הזמנה ממתינה אינה שומרת מלאי.</Text>
-    </Stack>}
+    {step === FINAL_STEP && <><Title order={2}>תשלום מאובטח</Title>
+      <Text>שומרים את ההזמנה ופותחים את דף התשלום המאובטח.</Text>
+      {store.busy && <Loader aria-label="שומר הזמנה ופותח תשלום" />}
+      {store.retryPending && !store.busy && <Button onClick={() => void store.submit(cartStore.items)}>בדיקת ההזמנה מחדש</Button>}
+      {store.error && !store.retryPending && !store.busy && <Button variant="light" onClick={() => setStep(FINAL_STEP - 1)}>חזרה לפרטים</Button>}
+    </>}
+    {step === 1 && store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
+    {step === 2 && store.quote?.warnings.map((warning, index) => <Text key={index}>{warning}</Text>)}
     {store.retryPending && <Alert color="orange">בקשת ההזמנה נעולה לניסיון חוזר עם אותם פרטים.
       הישארו בדף עד קבלת תשובה; רענון או יציאה יבטלו את האפשרות לניסיון חוזר בטוח כאן.</Alert>}
-    <Group grow>
+    {step !== FINAL_STEP && <><div ref={scrollEnd} aria-hidden="true" className="checkout-scroll-end" /><div className="checkout-actions">
+      {hasMoreContent && <button type="button" className="checkout-scroll-hint" onClick={() => scrollEnd.current?.scrollIntoView({ block: 'end' })}><IconArrowDown size={16} aria-hidden="true" /> יש עוד למטה</button>}
+      <Group grow>
       <Button component={Link} to="/catalog" variant="light" disabled={store.locked}>המשך קנייה</Button>
-      <Button rightSection={<IconArrowLeft size={18} aria-hidden="true" />} disabled={store.retryPending ? store.busy : !minimumOrder.isMet || (step === 0 ? !cartStore.canContinue : step === 1 ? !store.hasValidDeliveryDate || !cartStore.canContinue : step === 2 || step === FINAL_STEP ? !store.canContinueDelivery(cartStore.items) || !cartStore.canContinue : store.locked)}
+      <Button rightSection={<IconArrowLeft size={18} aria-hidden="true" />} disabled={!minimumOrder.isMet || (step === 0 ? !cartStore.canContinue : step === 1 ? !store.hasValidDeliveryDate || !cartStore.canContinue : !store.canContinueDelivery(cartStore.items) || !cartStore.canContinue)}
         loading={store.busy && store.retryPending} onClick={() => {
-          if (store.retryPending || step === FINAL_STEP) void store.submit(cartStore.items);
+          if (step === FINAL_STEP - 1) { setStep(FINAL_STEP); void store.submit(cartStore.items); }
           else setStep((value) => value + 1);
         }}>
-        {store.retryPending ? 'בדיקת ההזמנה מחדש' : step === FINAL_STEP ? 'פתיחת התשלום' : nextStepLabels[step]}
+        {nextStepLabels[step]}
       </Button>
-    </Group>
-    <Text size="sm" c="dimmed">פרטי הלקוחה והאישור הפרטי נשמרים בזיכרון הדף בלבד.</Text>
+      </Group>
+    </div></>}
   </Stack></Container>;
 });
 export default CheckoutPage;

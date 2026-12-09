@@ -13,6 +13,9 @@ body { margin: 0; background: var(--zis-page); color: var(--zis-ink); }
 * { box-sizing: border-box; }
 a { color: inherit; }
 main { min-height: 60vh; }
+.checkout-actions { position: sticky; bottom: 0; z-index: 10; background: var(--zis-page); padding: 12px 0 max(12px, env(safe-area-inset-bottom)); box-shadow: 0 -8px 16px var(--zis-page); }
+.checkout-scroll-end { height: 1px; scroll-margin-bottom: 100px; }
+.checkout-scroll-hint { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 12px; border: 0; border-radius: 16px; background: var(--zis-ink); color: var(--zis-page); font: inherit; font-size: 13px; cursor: pointer; }
 .content-width { width: min(calc(100% - 48px), var(--zis-content-width)); margin-inline: auto; }
 .site-header { display: flex; justify-content: space-between; align-items: center; min-height: 110px; gap: 16px; }
 .site-brand { flex: 0 0 auto; }

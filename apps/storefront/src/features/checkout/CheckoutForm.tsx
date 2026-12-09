@@ -14,7 +14,7 @@ export const CheckoutForm = observer(function CheckoutForm({ store }: { store: C
       data={store.zones.map((zone) => ({ value: zone.shippingZoneId, label: zone.name + ' — ' + zone.city
         + (zone.neighborhood ? ' / ' + zone.neighborhood : '') }))}
       onChange={(value) => store.setDelivery('shippingZoneId', value ?? '')} />
-    <Text size="sm" aria-live="polite">{store.quote ? `עלות משלוח: ${store.quote.shippingTotal} ₪` : store.quoteLoading ? 'מחשב עלות משלוח…' : 'עלות המשלוח תוצג לאחר בחירת אזור ותאריך תקינים'}</Text>
+    {store.quoteLoading && <Text size="sm" aria-live="polite">מחשב עלות משלוח…</Text>}
     <SimpleGrid cols={{ base: 1, sm: 2 }}>
       {fields.map(([field, label, required, maxLength]) => <TextInput key={field} label={label} required={required}
         name={field} autoComplete={autofill[field] ?? "off"} maxLength={maxLength} disabled={store.locked} value={store.customer[field]}

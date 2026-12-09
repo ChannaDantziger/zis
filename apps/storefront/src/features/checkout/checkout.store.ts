@@ -38,6 +38,7 @@ export class CheckoutStore {
   private loadVersion = 0;
   private confirmationVersion = 0;
   private quotedInput = '';
+  private cartSnapshot: string | null = null;
   private attempt: { input: OrderInput; key: string } | null = null;
   private token = '';
   pendingItems: CheckoutItem[] = [];
@@ -52,6 +53,7 @@ export class CheckoutStore {
   get pendingUpdatePending() { return Boolean(this.pendingUpdate); }
   startNewCheckout() {
     if (this.retryPending || this.pendingUpdatePending) return;
+    if (this.created?.paymentStatus === 'pending' || readCheckoutRecovery()?.order.paymentStatus === 'pending') return;
     this.dispose();
     this.deliveryDate = ''; this.shippingZoneId = '';
   }
@@ -149,6 +151,7 @@ export class CheckoutStore {
     }, { autoBind: true });
   }
   get hasPrivateConfirmation() { return Boolean(this.token); }
+  get hasPendingOrder() { return this.created?.paymentStatus === 'pending' || readCheckoutRecovery()?.order.paymentStatus === 'pending'; }
   get locked() { return this.busy || Boolean(this.attempt) || Boolean(this.created); }
   get hasValidDeliveryDate() { return Boolean(!this.datesLoading && !this.datesError && this.deliveryDate && (!this.api.dates || this.availableDates.includes(this.deliveryDate))); }
   get canQuote() { return !this.locked && !this.loading && this.status?.storeOpen
@@ -194,6 +197,7 @@ export class CheckoutStore {
       if (recovery) {
         this.token = recovery.token;
         this.created = recovery.order;
+        this.cartSnapshot = recovery.cartSnapshot ?? null;
         this.pendingItems = [];
         this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false;
         this.pendingCartKeys.clear();
@@ -257,9 +261,8 @@ export class CheckoutStore {
         this.pendingCartKeys = new Set(this.pendingItems.map(cartKey)); this.removedPendingItems = [];
         this.savedPendingItems = JSON.stringify(this.pendingItems);
         this.created = created; this.token = confirmationToken;
-        writeCheckoutRecovery(confirmationToken, created);
-        if (JSON.stringify(cartStore.items) === JSON.stringify(this.attempt!.input.items)
-          && JSON.stringify(cartStore.bundles) === JSON.stringify(this.attempt!.input.bundles ?? [])) cartStore.clear();
+        this.cartSnapshot = JSON.stringify({ items: this.attempt!.input.items, bundles: this.attempt!.input.bundles ?? [] });
+        writeCheckoutRecovery(confirmationToken, created, this.cartSnapshot);
         this.customer = emptyCustomer();
         this.attempt = null; this.quote = null;
       });
@@ -300,8 +303,14 @@ export class CheckoutStore {
           this.pendingConflict = true; this.confirmationError = 'ההזמנה השתנתה במקביל. טענו את פרטי ההזמנה העדכניים לפני עריכה או תשלום.'; return;
         }
         if (this.created && confirmation.version) this.created.version = confirmation.version;
-        if (this.created && confirmation.paymentStatus === 'paid') this.created.paymentStatus = 'paid';
-        if (this.created) writeCheckoutRecovery(this.token, this.created);
+        if (this.created && confirmation.paymentStatus === 'paid') {
+          this.created.paymentStatus = 'paid';
+          const matches = this.cartSnapshot !== null && this.cartSnapshot === JSON.stringify({ items: cartStore.items, bundles: cartStore.bundles });
+          this.cartSnapshot = null;
+          writeCheckoutRecovery(this.token, this.created, null);
+          if (matches) cartStore.clear();
+        }
+        if (this.created) writeCheckoutRecovery(this.token, this.created, this.cartSnapshot);
         refreshed = true;
       });
       return refreshed;
@@ -339,7 +348,7 @@ export class CheckoutStore {
   dispose() {
     clearCheckoutRecovery();
     this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesLoading = false; this.customer = emptyCustomer(); this.deliveryPhoneEdited = false; this.quoteLoading = false; this.attempt = null; this.token = '';
-    this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false;
+    this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false; this.cartSnapshot = null;
     this.paymentUrl = ''; this.paymentLoading = false; this.paymentError = '';
     this.pendingItems = []; this.savedPendingItems = ''; this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false; this.pendingUpdate = null;
     this.pendingCartKeys.clear(); this.removedPendingItems = [];
