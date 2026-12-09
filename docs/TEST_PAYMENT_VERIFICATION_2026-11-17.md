@@ -10,9 +10,9 @@
 
 ## רצף הזרימה שנבדק בקוד
 
-1. [`TestCheckoutAccess.tsx`](../apps/storefront/src/features/checkout/TestCheckoutAccess.tsx) מציע כניסת מנהלת למצב ניסוי; [`checkout.store.ts`](../apps/storefront/src/features/checkout/checkout.store.ts) בודק תפקיד `operations_manager` ושולח את יצירת ההזמנה אל `/admin/test-orders` עם Bearer token.
-2. [`admin-test-orders.controller.ts`](../zis-api/src/controllers/admin-test-orders.controller.ts) דורש מנהלת פעילה לפני יצירה ואישור. [`order.service.ts`](../zis-api/src/commerce/order.service.ts) מסמן שם וכתובת כ„ניסוי”, ו־[`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts) מסמן `is_test=true` וכותב Audit בתוך הטרנזקציה.
-3. אישור התשלום קורא `/admin/test-orders/:orderId/approve-payment`. [`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts) דוחה הזמנה רגילה, בודק גרסה ומצב, מאמת שוב מחיר ומלאי, רושם `test_payment_approvals`, תשלום `admin_test` עם `is_simulated=true` וסכום 0, מעדכן `payment_status='paid'`, ורושם היסטוריה ו־Audit. סטטוס `ordered` אינו משתנה אוטומטית.
+1. [`TestCheckoutAccess.tsx`](ICREDIT_PAYMENT.md) מציע כניסת מנהלת למצב ניסוי; [`checkout.store.ts`](../apps/storefront/src/features/checkout/checkout.store.ts) בודק תפקיד `operations_manager` ושולח את יצירת ההזמנה אל `/admin/test-orders` עם Bearer token.
+2. [`admin-test-orders.controller.ts`](ICREDIT_PAYMENT.md) דורש מנהלת פעילה לפני יצירה ואישור. [`order.service.ts`](../zis-api/src/commerce/order.service.ts) מסמן שם וכתובת כ„ניסוי”, ו־[`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts) מסמן `is_test=true` וכותב Audit בתוך הטרנזקציה.
+3. אישור התשלום קורא `/admin/test-orders/:orderId/approve-payment`. [`test-payment.service.ts`](ICREDIT_PAYMENT.md) דוחה הזמנה רגילה, בודק גרסה ומצב, מאמת שוב מחיר ומלאי, רושם `test_payment_approvals`, תשלום `admin_test` עם `is_simulated=true` וסכום 0, מעדכן `payment_status='paid'`, ורושם היסטוריה ו־Audit. סטטוס `ordered` אינו משתנה אוטומטית.
 4. [`postgres-home.repository.ts`](../zis-api/src/dashboard/postgres-home.repository.ts) קורא הזמנות לפי תאריך אספקה ללא סינון שמסיר `is_test`. [`HomeStageChart.tsx`](../apps/admin-mobile/src/features/home/HomeStageChart.tsx) מציג הזמנה `ordered/paid` בשלב „התקבלה” עם הכיתוב „שולמה · ממתינה להכנה” ופעולת „התחלת הכנה”. [`OrderStatusBadge.tsx`](../apps/admin-mobile/src/shared/components/OrderStatusBadge.tsx) מגדיר `ordered` כ„התקבלה”.
 
 ## תוצאות ריצה
@@ -28,7 +28,7 @@
 
 ## פער שדורש תיקון לפני בדיקת קבלה מלאה
 
-**אישור מנהלת אחרי רענון דף:** [`checkout.store.ts`](../apps/storefront/src/features/checkout/checkout.store.ts) שומר את האישור הפרטי ב־sessionStorage ומשחזר אותו לאחר רענון, אך ה־admin token נשמר בזיכרון בלבד. [`CheckoutPage.tsx`](../apps/storefront/src/pages/CheckoutPage.tsx) מציג מסך הזמנה מיד כשיש `created`, בלי להציג שם את [`TestCheckoutAccess.tsx`](../apps/storefront/src/features/checkout/TestCheckoutAccess.tsx). לכן אחרי רענון של הזמנת ניסוי ממתינה, אין במסך דרך להתחבר שוב כמנהלת ולאשר את התשלום המדומה. צריך לאפשר כניסה חוזרת במסך ההזמנה המשוחזרת, ואז לבדוק שהאישור ממשיך בלי ליצור הזמנה חדשה.
+**אישור מנהלת אחרי רענון דף:** [`checkout.store.ts`](../apps/storefront/src/features/checkout/checkout.store.ts) שומר את האישור הפרטי ב־sessionStorage ומשחזר אותו לאחר רענון, אך ה־admin token נשמר בזיכרון בלבד. [`CheckoutPage.tsx`](../apps/storefront/src/pages/CheckoutPage.tsx) מציג מסך הזמנה מיד כשיש `created`, בלי להציג שם את [`TestCheckoutAccess.tsx`](ICREDIT_PAYMENT.md). לכן אחרי רענון של הזמנת ניסוי ממתינה, אין במסך דרך להתחבר שוב כמנהלת ולאשר את התשלום המדומה. צריך לאפשר כניסה חוזרת במסך ההזמנה המשוחזרת, ואז לבדוק שהאישור ממשיך בלי ליצור הזמנה חדשה.
 
 **עדכון בדיקות לפי בקשת בעלת האתר:** שתי הבדיקות שנכשלו בשל ציפיות ישנות הוסרו מ־[`checkout.test.ts`](../apps/storefront/tests/checkout.test.ts). בדיקת החנות המלאה הורצה שוב: 30 עברו, 0 נכשלו. בדיקות התאוששות מניסיון יצירה לא ודאי ואישור תשלום ניסוי נשארו בקובץ ועברו.
 

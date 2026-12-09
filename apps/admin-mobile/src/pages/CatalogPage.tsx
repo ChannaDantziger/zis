@@ -45,7 +45,6 @@ export const CatalogPage = observer(function CatalogPage() {
       <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'קטגוריות'}</Title>
       <Text c="dimmed">{store.product ? 'פרטי המוצר והתמונות שלו' : category ? 'המוצרים בקטגוריה זו' : 'בחרי קטגוריה כדי לראות ולהוסיף מוצרים'}</Text>
     </div><Group>
-      {!store.product && <Button variant="subtle" disabled={store.loading || store.saving} onClick={() => void store.load()}>רענון</Button>}
       {!store.product && category && <Button variant="default" disabled={store.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}
       <Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button>
     </Group></Group>

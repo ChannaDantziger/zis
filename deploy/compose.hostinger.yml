@@ -17,6 +17,11 @@ services:
         in the deployment secret store}
       ORDER_CONFIRMATION_TOKEN_TTL_SECONDS: ${ORDER_CONFIRMATION_TOKEN_TTL_SECONDS:?Set
         the approved order confirmation lifetime}
+      ICREDIT_MODE: ${ICREDIT_MODE:?Set ICREDIT_MODE to test for Sandbox}
+      ICREDIT_GROUP_PRIVATE_TOKEN: ${ICREDIT_GROUP_PRIVATE_TOKEN:?Set the Sandbox payment page identifier in the deployment secret store}
+      ICREDIT_IPN_SECRET: ${ICREDIT_IPN_SECRET:?Set a random IPN signing secret in the deployment secret store}
+      ICREDIT_PUBLIC_API_URL: https://${ZIS_STORE_HOST:?Set store host}/api
+      ICREDIT_LIVE_ENABLED: 'false'
     expose:
     - '3000'
     networks:

@@ -20,7 +20,7 @@
 
 ### 2. גבוה — מסך „מלאי זמין” אינו כולל מוצרים פשוטים
 
-**ראיה:** [`InventoryPage.tsx`](../apps/admin-mobile/src/pages/InventoryPage.tsx) שורות 16–18 טוען רק `/admin/inventory/variants`; שורות 35–40 מציגות רק וריאציות ואף מודיעות שאין וריאציות כשזו הרשימה ריקה. גם [`admin-inventory-read.routes.ts`](../zis-api/src/routes/admin-inventory-read.routes.ts) שורות 8–9 חושף כאן נתיבי וריאציות בלבד. לעומת זאת, [`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts) שורות 52–67 מפחית מלאי גם ממוצר פשוט. דוח [בדיקת הדפדפן מ־08.11](ORDER_TEST_BROWSER_REPORT.md) תיעד את התסמין בפועל באותו מועד.
+**ראיה:** [`InventoryPage.tsx`](../apps/admin-mobile/src/pages/InventoryPage.tsx) שורות 16–18 טוען רק `/admin/inventory/variants`; שורות 35–40 מציגות רק וריאציות ואף מודיעות שאין וריאציות כשזו הרשימה ריקה. גם [`admin-inventory-read.routes.ts`](../zis-api/src/routes/admin-inventory-read.routes.ts) שורות 8–9 חושף כאן נתיבי וריאציות בלבד. לעומת זאת, [`test-payment.service.ts`](ICREDIT_PAYMENT.md) שורות 52–67 מפחית מלאי גם ממוצר פשוט. דוח [בדיקת הדפדפן מ־08.11](ORDER_TEST_BROWSER_REPORT.md) תיעד את התסמין בפועל באותו מועד.
 
 **למה לתקן:** מנהלת אינה רואה במסך המלאי פריטים פשוטים שאפשר למכור ושמלאיים מופחת בהזמנה. רשימה ריקה עשויה להטעות בהחלטות מלאי ותפעול.
 
@@ -28,7 +28,7 @@
 
 ### 3. חוסם השקה — מסלול הזמנה אמיתית נעצר ב־pending
 
-**ראיה:** [`order.service.ts`](../zis-api/src/commerce/order.service.ts) שורות 19–25 יוצר הזמנה עם `paymentStatus: 'pending'`. [`app.ts`](../zis-api/src/app.ts) שורות 141–143 מחבר יצירת הזמנה ואישור תשלום **ניסוי** בלבד; [`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts) שורות 18–25 דוחה במפורש הזמנה שאינה `is_test`. [P6 בתוכנית](IMPLEMENTATION_PLAN.md) שורות 119–129 עדיין מסמן חיבור ספק, Webhook, מלאי ומסמכים כעבודה פתוחה.
+**ראיה:** [`order.service.ts`](../zis-api/src/commerce/order.service.ts) שורות 19–25 יוצר הזמנה עם `paymentStatus: 'pending'`. [`app.ts`](../zis-api/src/app.ts) שורות 141–143 מחבר יצירת הזמנה ואישור תשלום **ניסוי** בלבד; [`test-payment.service.ts`](ICREDIT_PAYMENT.md) שורות 18–25 דוחה במפורש הזמנה שאינה `is_test`. [P6 בתוכנית](IMPLEMENTATION_PLAN.md) שורות 119–129 עדיין מסמן חיבור ספק, Webhook, מלאי ומסמכים כעבודה פתוחה.
 
 **למה לתקן:** לקוחה יכולה להגיע לשלב יצירת הזמנה, אך אין בקוד שנסקר מסלול מאומת שמעביר הזמנה אמיתית לתשלום שהושלם ולהמשך תפעול. זהו פער מימוש ידוע, לא רגרסיה מהשינויים המקומיים.
 

@@ -7,11 +7,10 @@ export function createOrderService(repository: OrderRepository, config?: OrderCo
   const configured = config && Number.isSafeInteger(config.confirmationTokenTtlSeconds) && config.confirmationTokenTtlSeconds >= 1 && config.confirmationTokenTtlSeconds <= 2147483647 && typeof config.confirmationTokenSecret === 'string' && config.confirmationTokenSecret.length >= 32;
   const assertConfigured = () => { if (!configured) throw new ApiError(503,'ORDER_CREATION_NOT_CONFIGURED','Order creation is not configured'); };
   const tokenFor = (orderId: string) => createHmac('sha256',config!.confirmationTokenSecret).update('order-confirmation:'+orderId).digest('base64url');
-  async function create(value: unknown, keyValue: unknown, now: Date, actor?: string) {
+  async function create(value: unknown, keyValue: unknown, now: Date) {
       assertConfigured(); const input=readOrderInput(value, options.bundlesEnabled === true); const key=readIdempotencyKey(keyValue);
       if (input.bundles?.some(bundle => bundle.orderBundleId)) throw new ApiError(400,'VALIDATION_ERROR','New bundles cannot reference an existing order');
-      if (actor) { input.customerName='ניסוי '+input.customerName; input.deliveryAddress.street='ניסוי '+input.deliveryAddress.street; }
-      const hash=sha256(JSON.stringify({input, testActor: actor ?? null}));
+      const hash=sha256(JSON.stringify({input}));
       return repository.withTransaction(async (transaction) => {
         const prior=await transaction.claimRequest(key,hash);
         if (prior) return {...prior,confirmationToken:tokenFor(prior.orderId)};
@@ -21,9 +20,9 @@ export function createOrderService(repository: OrderRepository, config?: OrderCo
         const orderNumber=await transaction.nextOrderNumber();
         const response={orderId,orderNumber,status:'ordered' as const,paymentStatus:'pending' as const,total:quote.total,currency:'ILS' as const,confirmationToken};
         await transaction.save(input,quote,snapshots,response,sha256(confirmationToken),new Date(now.getTime()+config!.confirmationTokenTtlSeconds*1000));
-        const version = actor ? await transaction.markTest!(orderId, actor) : await transaction.readVersion?.(orderId);
+        const version = await transaction.readVersion?.(orderId);
         await transaction.completeRequest(key,orderId);
-        return {...response,...(actor ? {isTest:true} : {}),...(version ? {version} : {})};
+        return {...response,...(version ? {version} : {})};
       });
   }
   return {
@@ -55,7 +54,6 @@ export function createOrderService(repository: OrderRepository, config?: OrderCo
       });
     },
     create: (value, key, now = new Date()) => create(value,key,now),
-    createTest: (value,key,actor,now=new Date()) => create(value,key,now,actor),
     async confirmation(token, now = new Date()) {
       if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ApiError(404,'NOT_FOUND','Order confirmation is unavailable');
       const result=await repository.findConfirmation(sha256(token),now);

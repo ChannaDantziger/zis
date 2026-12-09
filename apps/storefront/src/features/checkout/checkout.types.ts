@@ -29,6 +29,7 @@ export interface CheckoutApi {
   availability(input: Pick<QuoteInput, 'deliveryDate' | 'items' | 'bundles'>): Promise<Availability>;
   quote(input: QuoteInput): Promise<Quote>; create(input: OrderInput, key: string): Promise<OrderCreated>;
   confirmation(token: string): Promise<Confirmation>;
+  startPayment?(token: string): Promise<{ status: 'pending' | 'paid'; url?: string }>;
 }
 export function emptyCustomer(): CustomerForm {
   return { customerName: '', customerPhone: '', deliveryPhone: '', customerEmail: '', street: '', houseNumber: '',

@@ -42,6 +42,9 @@ async function change(factory: SqlClientFactory, orderId: string, version: strin
 
 async function confirm(client: SqlClient, orderId: string, order: OrderRow, note: string, actor: string) {
   if (order.payment_status !== 'pending') throw new ApiError(409, 'INVALID_PAYMENT_STATE', 'Payment is not pending');
+  const providerAttempt = await client.query(`select payment_id from public.payments
+    where order_id=$1 and provider='icredit' and status in ('pending','authorized','paid') limit 1`, [orderId]);
+  if (providerAttempt.rows.length) throw new ApiError(409, 'PAYMENT_REVIEW_REQUIRED', 'iCredit payment has started');
   const paid = await client.query(`select payment_id from public.payments where order_id=$1 and status='paid' limit 1`, [orderId]);
   if (paid.rows.length) throw new ApiError(409, 'PAYMENT_REVIEW_REQUIRED', 'An existing payment needs review');
   const items = await client.query<Item>(`select product_id,product_variant_id,quantity_sets,set_size_snapshot from public.order_items where order_id=$1 order by product_id,product_variant_id nulls first`, [orderId]);
