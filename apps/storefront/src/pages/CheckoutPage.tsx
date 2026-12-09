@@ -12,8 +12,8 @@ import { CheckoutForm } from '../features/checkout/CheckoutForm';
 import { CheckoutDeliveryDate } from '../features/checkout/CheckoutDeliveryDate';
 import { CheckoutConfirmation } from '../features/checkout/CheckoutConfirmation';
 const QUOTE_DELAY_MS = 400;
-const checkoutSteps = ['מוצרים', 'תאריך', 'משלוח', 'הקדשה', 'סיום'];
-const nextStepLabels = ['לבחירת תאריך אספקה', 'להזנת פרטי משלוח', 'להוספת הקדשה', 'לסיכום ההזמנה'];
+const checkoutSteps = ['מוצרים', 'תאריך', 'משלוח', 'הקדשה', 'תשלום'];
+const nextStepLabels = ['לבחירת תאריך אספקה', 'להזנת פרטי משלוח', 'להוספת הקדשה', 'להמשך לתשלום'];
 const FINAL_STEP = checkoutSteps.length - 1;
 
 export const CheckoutPage = observer(function CheckoutPage() {
@@ -59,7 +59,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
     {step === 2 && <CheckoutForm store={store} />}
     {step === 3 && <Textarea label="הקדשה (רשות)" maxLength={1000} value={store.customer.dedicationText}
       onChange={(event) => store.setCustomer('dedicationText', event.currentTarget.value)} />}
-    {step === FINAL_STEP && <Text>בדקו את הסכום ואשרו את ההזמנה. ההזמנה תישמר כממתינה לתשלום.</Text>}
+    {step === FINAL_STEP && <Text>בדקו את הסכום והמשיכו לתשלום. ההזמנה תישמר כממתינה, ודף התשלום המאובטח ייפתח כאן.</Text>}
     {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
     <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
     {store.quote && <Stack gap="xs">
@@ -77,7 +77,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
           if (store.retryPending || step === FINAL_STEP) void store.submit(cartStore.items);
           else setStep((value) => value + 1);
         }}>
-        {store.retryPending ? 'בדיקת ההזמנה מחדש' : step === FINAL_STEP ? 'אישור ההזמנה' : nextStepLabels[step]}
+        {store.retryPending ? 'בדיקת ההזמנה מחדש' : step === FINAL_STEP ? 'פתיחת התשלום' : nextStepLabels[step]}
       </Button>
     </Group>
     <Text size="sm" c="dimmed">פרטי הלקוחה והאישור הפרטי נשמרים בזיכרון הדף בלבד.</Text>

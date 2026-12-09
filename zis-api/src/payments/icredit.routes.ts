@@ -15,7 +15,14 @@ export function createIcreditRouter(service: Service | null): Router {
   router.get('/payments/icredit/ipn', async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     if (!service) throw new ApiError(503, 'PAYMENT_NOT_CONFIGURED', 'Payment is unavailable');
-    await service.receiveIpn(request.query);
+    try {
+      await service.receiveIpn(request.query);
+      console.info(JSON.stringify({ event: 'ICREDIT_IPN_ACCEPTED', requestId: response.locals.requestId }));
+    } catch (error) {
+      console.warn(JSON.stringify({ event: 'ICREDIT_IPN_REJECTED', requestId: response.locals.requestId,
+        code: error instanceof ApiError ? error.code : 'INTERNAL_ERROR' }));
+      throw error;
+    }
     response.sendStatus(200);
   });
   router.get('/payments/icredit/failed', async (request, response) => {
