@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Alert, Button, Loader, Stack, Text } from '@mantine/core';
+import { Alert, Button, Stack, Text } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
 import { checkoutStore } from './checkout.store';
 
@@ -35,9 +35,8 @@ export const IcreditPayment = observer(function IcreditPayment() {
   return <Stack gap="sm">
     <Alert color="yellow" role="status">סביבת בדיקה: השתמשו בכרטיס בדיקה בלבד. לא יתבצע חיוב אמיתי.</Alert>
     <Text>ההזמנה נשמרה. פרטי הכרטיס יוזנו בדף המאובטח של iCredit.</Text>
-    {!store.paymentUrl && !store.paymentError && <Loader aria-label="פותח תשלום מאובטח" />}
-    {!store.paymentUrl && store.paymentError && <Button onClick={() => void store.startPayment()}>
-      ניסיון נוסף לפתיחת התשלום
+    {!store.paymentUrl && <Button loading={store.paymentLoading} onClick={() => void store.startPayment()}>
+      {store.paymentError ? 'ניסיון נוסף לפתיחת התשלום' : 'פתיחת תשלום מאובטח'}
     </Button>}
     {store.paymentError && <Alert color="red" role="alert">{store.paymentError}</Alert>}
     {store.paymentUrl && <>

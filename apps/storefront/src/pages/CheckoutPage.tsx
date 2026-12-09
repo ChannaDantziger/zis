@@ -70,14 +70,15 @@ export const CheckoutPage = observer(function CheckoutPage() {
     {step === 2 && <CheckoutForm store={store} />}
     {step === 3 && <Textarea label="הקדשה (רשות)" maxLength={1000} value={store.customer.dedicationText}
       onChange={(event) => store.setCustomer('dedicationText', event.currentTarget.value)} />}
-    {step === FINAL_STEP && <><Title order={2}>תשלום מאובטח</Title>
-      <Text>שומרים את ההזמנה ופותחים את דף התשלום המאובטח.</Text>
-      {store.busy && <Loader aria-label="שומר הזמנה ופותח תשלום" />}
-      {store.retryPending && !store.busy && <Button onClick={() => void store.submit(cartStore.items)}>בדיקת ההזמנה מחדש</Button>}
-      {store.error && !store.retryPending && !store.busy && <Button variant="light" onClick={() => setStep(FINAL_STEP - 1)}>חזרה לפרטים</Button>}
-    </>}
-    {step === 1 && store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
-    {step === 2 && store.quote?.warnings.map((warning, index) => <Text key={index}>{warning}</Text>)}
+    {step === FINAL_STEP && <Text>בדקו את הסכום והמשיכו לתשלום. ההזמנה תישמר כממתינה, ודף התשלום המאובטח ייפתח כאן.</Text>}
+    {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
+    <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
+    {store.quote && <Stack gap="xs">
+      <Text>מוצרים: {store.quote.subtotal} ₪</Text><Text>משלוח: {store.quote.shippingTotal} ₪</Text>
+      <Text fw={700}>סך הכול לפי החישוב הנוכחי: {store.quote.total} ₪</Text>
+      {store.quote.warnings.map((warning, index) => <Text key={index}>{warning}</Text>)}
+      <Text size="sm">המלאי נבדק לפני התשלום. הזמנה ממתינה אינה שומרת מלאי.</Text>
+    </Stack>}
     {store.retryPending && <Alert color="orange">בקשת ההזמנה נעולה לניסיון חוזר עם אותם פרטים.
       הישארו בדף עד קבלת תשובה; רענון או יציאה יבטלו את האפשרות לניסיון חוזר בטוח כאן.</Alert>}
     {step !== FINAL_STEP && <><div ref={scrollEnd} aria-hidden="true" className="checkout-scroll-end" /><div className="checkout-actions">
@@ -89,7 +90,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
           if (step === FINAL_STEP - 1) { setStep(FINAL_STEP); void store.submit(cartStore.items); }
           else setStep((value) => value + 1);
         }}>
-        {nextStepLabels[step]}
+        {store.retryPending ? 'בדיקת ההזמנה מחדש' : step === FINAL_STEP ? 'פתיחת התשלום' : nextStepLabels[step]}
       </Button>
       </Group>
     </div></>}
