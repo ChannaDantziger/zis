@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { ProductPage } from '../pages/ProductPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
+import { PaymentReturnPage } from '../pages/PaymentReturnPage';
 import { CartDrawer } from '../features/cart/CartDrawer';
 import { SiteHeader } from '../shared/components/SiteHeader';
 import { SiteFooter } from '../shared/components/SiteFooter';
@@ -30,6 +31,7 @@ export function App() {
         <Route path="/products/:productId" element={<><HomePage /><ProductPage /></>} />
         <Route path="/cart" element={<Navigate to="/checkout" replace />} />
         <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/payment/return" element={<PaymentReturnPage />} />
         <Route path="*" element={<Stack className="content-width" py="xl"><Title>העמוד לא נמצא</Title><Text>אפשר לחזור לקטלוג ולהמשיך משם.</Text><Button component={Link} to="/#catalog">לקטלוג</Button></Stack>} />
       </Routes>
     </main>

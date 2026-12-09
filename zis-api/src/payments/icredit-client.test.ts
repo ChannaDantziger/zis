@@ -34,6 +34,7 @@ test('GetUrl uses server order amount and GET notification without any card fiel
     'https://api.example.invalid/payments/icredit/ipn?paymentId=synthetic');
   assert.equal(page.url, response.URL);
   assert.equal(sent.IPNMethod, 2);
+  assert.equal(sent.RedirectURL, 'https://api.example.invalid/payment/return');
   assert.equal(sent.IPNFailureURL, 'https://api.example.invalid/payments/icredit/failed?paymentId=synthetic');
   assert.equal(sent.GroupPrivateToken, config.groupPrivateToken);
   assert.deepEqual(sent.Items, [{ UnitPrice: 52, Quantity: 1, Description: 'הזמנה 1000' }]);
