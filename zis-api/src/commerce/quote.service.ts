@@ -52,8 +52,8 @@ export function createQuoteService(repository: QuoteRepository, options: { shipp
         lines.filter(line => !line.variant.productVariantId).map(line => ({ productId: line.item.productId,
           quantitySets: line.quantitySets, setSize: line.variant.setSize ?? 0 })), context.bundleSnapshots) : null;
       const bundleCount = bundleInputs.reduce((sum, bundle) => sum + bundle.quantity, 0);
-      // The new interpretation is limited to the explicitly enabled development flow.
-      const shippingSize = options.shippingByPackages ? (lines.length ? 1 : 0) + bundleCount
+      // Preserve existing product-only tiers when bundle ordering is enabled.
+      const shippingSize = options.shippingByPackages && bundleCount > 0 ? (lines.length ? 1 : 0) + bundleCount
         : lines.reduce((sum, line) => sum + line.quantitySets, 0) + bundleCount;
       const subtotalCents = lines.reduce((sum, line) => sum + moneyToCents(line.variant.pricePerSet) * line.quantitySets, 0) + (bundleResult?.subtotalAgorot ?? 0);
       const shippingTotalCents = calculateShipping(input, context.shippingRules, shippingSize);

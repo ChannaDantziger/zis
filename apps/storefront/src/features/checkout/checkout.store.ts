@@ -9,7 +9,6 @@ import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.stor
 import { isQuantity, MAX_CART_LINES } from '../../stores/cart.persistence';
 import { checkoutErrorMessage } from './checkout.errors';
 import { clearCheckoutRecovery, readCheckoutRecovery, writeCheckoutRecovery } from './checkout.recovery';
-import { BUNDLE_PURCHASE_ENABLED } from '../bundles/feature';
 
 export class CheckoutStore {
   status: StoreStatus | null = null;
@@ -58,7 +57,7 @@ export class CheckoutStore {
   }
   get pendingItemsChanged() { return JSON.stringify(this.pendingItems) !== this.savedPendingItems || JSON.stringify(this.pendingBundles) !== this.savedPendingBundles; }
   get showPendingEditor() { return Boolean(this.created?.status === 'ordered' && this.created.paymentStatus === 'pending' && !this.paymentUrl && (!this.confirmation || this.confirmation.paymentStatus === 'pending')); }
-  get canEditPending() { return this.showPendingEditor && Boolean(this.token && this.created?.version) && (!this.confirmation?.bundles?.length || BUNDLE_PURCHASE_ENABLED) && !this.busy && !this.pendingUpdate && !this.pendingConflict; }
+  get canEditPending() { return this.showPendingEditor && Boolean(this.token && this.created?.version) && !this.busy && !this.pendingUpdate && !this.pendingConflict; }
   setPendingQuantity(key: string, quantitySets: number) {
     if (!this.canEditPending || !isQuantity(quantitySets)) return;
     const item = this.pendingItems.find(item => cartKey(item) === key);

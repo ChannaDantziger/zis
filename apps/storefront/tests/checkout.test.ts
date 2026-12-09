@@ -111,7 +111,7 @@ test('confirmation keeps address and shipping breakdown in memory without copyin
   } finally { store.dispose(); Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage }); }
 });
 
-test('confirmation restores bundle snapshots without allowing unsupported pending edits', async () => {
+test('confirmation restores bundle snapshots for pending edits', async () => {
   const bundle = { orderBundleId: 'line', bundleId: 'bundle', bundleName: 'מארז', unitCount: 2, quantity: 1, lineTotal: '20.00',
     components: [{ productId: 'a', productName: 'קינוח', quantity: 2, unitPrice: '10.00' }] };
   const store = setup({ confirmation: async () => ({ ...created, version: '1', isTest: false, deliveryDate: '2026-10-12', bundles: [bundle] }) });
@@ -119,7 +119,7 @@ test('confirmation restores bundle snapshots without allowing unsupported pendin
     await ready(store); await store.submit(items);
     assert.deepEqual(store.pendingBundles, [bundle]);
     assert.equal(store.pendingItemsChanged, false);
-    assert.equal(store.canEditPending, false);
+    assert.equal(store.canEditPending, true);
   } finally { store.dispose(); }
 });
 
