@@ -9,16 +9,22 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
   const store = checkoutStore;
   if (!store.created) return null;
   const details = store.confirmation;
-  const result = details ?? store.created;
-  const paid = store.created.paymentStatus === 'paid' || details?.paymentStatus === 'paid';
+  if (details?.paymentStatus !== 'paid') return <Container size="sm" py="xl"><Stack gap="lg">
+    <Title order={1}>{store.created.paymentStatus === 'paid' ? 'מאמתים את אישור ההזמנה' : 'תשלום ההזמנה'}</Title>
+    {store.created.paymentStatus === 'paid'
+      ? <Alert color="blue">התשלום אומת. פרטי ההזמנה יוצגו לאחר טעינת האישור מהשרת.
+        <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>טעינת האישור</Button></Alert>
+      : <><Alert color="blue">ההזמנה נשמרה וממתינה לתשלום. פרטי ההזמנה יוצגו לאחר שהתשלום יאומת.</Alert>
+        <IcreditPayment /></>}
+    {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
+      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}
+  </Stack></Container>;
+  const result = details;
   const address = details?.deliveryAddress;
-  const payment = paid ? 'שולם'
-    : result.paymentStatus === 'pending' ? 'ממתין לתשלום' : result.paymentStatus;
   return <Container size="sm" py="xl"><Stack gap="lg">
-    {paid ? <><Text>תודה שהזמנתם זיס<br />ושנפגש בשמחות</Text><Text>צוות זיס</Text>
-      <Button component={Link} to="/" onClick={() => store.dispose()}>להזמנות נוספות</Button></>
-      : <Alert color="blue">ההזמנה ממתינה לתשלום. היא תאושר רק לאחר אימות התשלום.</Alert>}
-    <Title order={1}>הזמנה {result.orderNumber}</Title>
+    <Text>תודה שהזמנתם זיס<br />ושנפגש בשמחות</Text><Text>צוות זיס</Text>
+    <Button component={Link} to="/" onClick={() => store.dispose()}>להזמנות נוספות</Button>
+    <Title order={1}>ההזמנה אושרה · מספר {result.orderNumber}</Title>
     <Paper withBorder radius="md" p="md"><Stack gap="sm"><Title order={2} size="h4">פרטי ההזמנה</Title>
       {details?.bundles?.map(bundle => <Stack key={bundle.orderBundleId} gap={2}>
         <Group justify="space-between"><div><Text fw={700}>{bundle.bundleName}</Text><BundleCount quantity={bundle.quantity} /></div><Text>{bundle.lineTotal} ₪</Text></Group>
@@ -49,9 +55,8 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
     <Paper withBorder radius="md" p="md"><Stack gap="xs"><Title order={2} size="h4">סיכום תשלום</Title>
       <Group justify="space-between"><Text>מוצרים</Text><Text>{details?.subtotal !== undefined ? `${details.subtotal} ₪` : 'ממתין לפירוט'}</Text></Group>
       <Group justify="space-between"><Text>דמי משלוח</Text><Text>{details?.shippingTotal !== undefined ? `${details.shippingTotal} ₪` : 'ממתין לפירוט'}</Text></Group>
-      <Group justify="space-between"><Text fw={700}>סך הכול</Text><Text fw={700}>{result.total} ₪</Text></Group><Text>מצב תשלום: {payment}</Text>
+      <Group justify="space-between"><Text fw={700}>סך הכול</Text><Text fw={700}>{result.total} ₪</Text></Group><Text>מצב תשלום: שולם</Text>
     </Stack></Paper>
-    {!paid && <IcreditPayment />}
     {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את כל פרטי ההזמנה כרגע. <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}
   </Stack></Container>;
 });

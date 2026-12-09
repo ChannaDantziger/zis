@@ -331,6 +331,7 @@ export class CheckoutStore {
         }
         this.paymentUrl = url.href;
       });
+      if (result.status === 'paid') await this.refreshConfirmation();
     } catch {
       runInAction(() => { this.paymentError = 'לא ניתן לפתוח כרגע את דף התשלום. נסו שוב בעוד כמה דקות.'; });
     } finally { runInAction(() => { this.paymentLoading = false; }); }

@@ -14,6 +14,7 @@ export const IcreditPayment = observer(function IcreditPayment() {
   }, [store, store.paymentUrl, store.confirmation?.paymentStatus]);
   if (store.confirmation?.paymentStatus === 'paid') return null;
   return <Stack gap="sm">
+    <Alert color="yellow" role="status">סביבת בדיקה: השתמשו בכרטיס בדיקה בלבד. לא יתבצע חיוב אמיתי.</Alert>
     <Text>ההזמנה נשמרה. לאחר פתיחת התשלום, פרטי הכרטיס יוזנו בדף המאובטח של iCredit.</Text>
     {!store.paymentUrl && <Button loading={store.paymentLoading} onClick={() => void store.startPayment()}>
       פתיחת תשלום מאובטח

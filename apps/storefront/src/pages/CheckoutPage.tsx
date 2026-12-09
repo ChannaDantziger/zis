@@ -40,6 +40,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
   if (store.created) return <CheckoutConfirmation />;
   return <Container size="sm" py="xl"><Stack gap="lg">
     <Title order={1}>פרטי ההזמנה</Title>
+    <Alert color="yellow" role="status">סביבת בדיקה של iCredit: התשלום מיועד לכרטיסי בדיקה בלבד, ולא יתבצע חיוב אמיתי. ההזמנה תישמר במערכת.</Alert>
  
     {store.loading && <Loader aria-label="טוען אפשרויות משלוח" />}
     {store.error && <Alert color="red" role="alert">{store.error}</Alert>}

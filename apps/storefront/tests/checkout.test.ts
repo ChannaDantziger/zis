@@ -53,6 +53,22 @@ test('store rejects an unexpected hosted payment domain', async () => {
   } finally { store.dispose(); }
 });
 
+test('an already paid response reloads the verified confirmation before showing order details', async () => {
+  let confirmationCalls = 0;
+  const store = setup({
+    startPayment: async () => ({ status: 'paid' }),
+    confirmation: async () => ({ ...created, paymentStatus: ++confirmationCalls > 1 ? 'paid' : 'pending',
+      isTest: false, deliveryDate: '2026-10-12' }),
+  });
+  try {
+    await ready(store); await store.submit(items);
+    assert.equal(store.confirmation?.paymentStatus, 'pending');
+    await store.startPayment();
+    assert.equal(store.confirmation?.paymentStatus, 'paid');
+    assert.equal(store.paymentUrl, '');
+  } finally { store.dispose(); }
+});
+
 test('nearest available delivery date is selected before a shipping zone is chosen', async () => {
   const store = setup({ dates: async () => ({ timezone: 'Asia/Jerusalem', today: '2026-10-12', maxDate: '2026-10-14', availableDates: ['2026-10-13', '2026-10-14'] }) });
   try {
