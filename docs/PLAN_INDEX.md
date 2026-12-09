@@ -120,6 +120,7 @@
 | [TEST_PAYMENT_EDGE_CASES_2026-11-18](TEST_PAYMENT_EDGE_CASES_2026-11-18.md) · [תצוגת HTML](TEST_PAYMENT_EDGE_CASES_2026-11-18.html) | מטריצת מקרי קצה להזמנת ניסוי, אישור מנהלת, תשלום מדומה ודשבורד; מסכים, לוגיקה עסקית ו־SQL, 18.11.2026 |
 | [IMPLEMENTATION_PROGRESS](IMPLEMENTATION_PROGRESS.md) | מצב עבודה מאומת ותוצאות אחרונות |
 | [ORDER_CREATION](ORDER_CREATION.md) | יצירה אטומית ועריכת פריטי pending עם Idempotency נפרד; 016 דורשת החלה ידנית, השינוי טרם אומת מול DB |
+| [ICREDIT_PAYMENT](ICREDIT_PAYMENT.md) | חיבור iCredit מקומי, אבטחה, תצורה, בדיקות והפערים לפני Sandbox/ייצור |
 | [STOREFRONT_CHECKOUT](STOREFRONT_CHECKOUT.md) | מסך הזמנה, מינימום, עריכת pending וטעינת פריטים מפורשת בהתנגשות גרסאות; 016 מוכנה בלבד, ללא ספק תשלום |
 | [ORDER_TEST_BROWSER_REPORT](ORDER_TEST_BROWSER_REPORT.md) | בדיקת הזמנת ניסוי בדפדפן 08.11: גם בבית שמש יצירה הצליחה, אישור תשלום מדומה נכשל, המשך תפעולי חסום |
 | [PAYMENTS_CODE_REVIEW](PAYMENTS_CODE_REVIEW.html) | סקירת תשלום ואישור ניסוי מקצה לקצה: Client, Server, Admin, ממצאים ומקרי קצה |
@@ -197,6 +198,7 @@
 | [019](../zis-db/migrations/019_sequential_order_numbers.sql) | רצף מספרי הזמנות מ־1000, תוך שמירת מספרים קיימים; הוכנה בלבד, דורשת בדיקת ledger והחלה ידנית |
 | [021](../zis-db/migrations/021_catalog_bundle_publication.sql) | הוספת מצב פרסום למארזים; הוכנה בלבד ודורשת בירור 020/ledger והחלה ידנית |
 | [022](../zis-db/migrations/022_order_bundles.sql) | שמירת מארזים ורכיבים בהזמנה; דווח שעברה במסד החנות, ללא אימות סכמה או ledger |
+| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; הוכנה בלבד, דורשת סקירה והחלה ידנית |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |

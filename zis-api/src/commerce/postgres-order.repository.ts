@@ -60,13 +60,6 @@ function transaction(client: SqlClient): OrderTransaction {
       const result = await client.query<{ version: string }>('select extract(epoch from updated_at)::text as version from public.orders where order_id=$1', [orderId]);
       return result.rows[0].version;
     },
-    async markTest(orderId,actor) {
-      const identity=await client.query(`select admin_user_id from public.admin_users where admin_user_id=$1 and status='active' and role='operations_manager' for share`,[actor]);
-      if(!identity.rows.length) throw new ApiError(403,'OPERATIONS_MANAGER_REQUIRED','Operations manager access required');
-      const row=await client.query<{version:string}>(`update public.orders set is_test=true,test_created_by=$2,updated_at=clock_timestamp() where order_id=$1 returning extract(epoch from updated_at)::text as version`,[orderId,actor]);
-      await client.query(`insert into public.admin_audit_log(admin_user_id,action,entity_type,entity_id,after_data) values($1,'test_order.created','orders',$2,'{"isTest":true}'::jsonb)`,[actor,orderId]);
-      return row.rows[0].version;
-    },
     getContext: (input) => readQuoteContext(client,input),
     async claimRequest(key,hash) {
       const inserted=await client.query(`insert into public.order_creation_requests(idempotency_key,request_hash) values($1,$2) on conflict(idempotency_key) do nothing`,[key,hash]);

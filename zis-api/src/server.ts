@@ -1,10 +1,11 @@
 import { createFaqService } from './faq/faq.service.js';
-import { createTestPaymentService } from './commerce/test-payment.service.js';
 import { createManualPaymentService } from './commerce/manual-payment.service.js';
 import { createApp } from './app.js';
 import { createOrderService } from './commerce/order.service.js';
 import { bundleOrderingEnabled } from './config/bundle-feature.js';
 import { createPostgresOrderRepository } from './commerce/postgres-order.repository.js';
+import { readIcreditConfig } from './payments/icredit-client.js';
+import { createIcreditService } from './payments/icredit.service.js';
 import { createNotificationsService } from './notifications/notifications.service.js';
 import { createPostgresNotificationsRepository } from './notifications/postgres-notifications.repository.js';
 import { createInventoryAdminService } from './inventory-admin/inventory-admin.service.js';
@@ -60,6 +61,7 @@ if (existsSync(envFilePath) && typeof process.loadEnvFile === 'function') {
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 const serverConfig = readServerConfig();
+const icreditConfig = readIcreditConfig(process['env']);
 const configurationErrors = validateServerConfig(serverConfig);
 if (configurationErrors.length > 0) {
   throw new Error(`Invalid server configuration: ${configurationErrors.join('; ')}`);
@@ -90,13 +92,13 @@ const app = hasServerDependencies
       );
       return createApp({
         faqService: createFaqService(createPostgresClientFactory(pool)),
-        testPaymentService: createTestPaymentService(createPostgresClientFactory(pool)),
         manualPaymentService: createManualPaymentService(createPostgresClientFactory(pool)),
         orderService: createOrderService(createPostgresOrderRepository(createPostgresClientFactory(pool)),
           serverConfig.orderConfirmationTokenTtlSeconds && serverConfig.orderConfirmationTokenSecret ? {
             confirmationTokenTtlSeconds: serverConfig.orderConfirmationTokenTtlSeconds,
             confirmationTokenSecret: serverConfig.orderConfirmationTokenSecret,
           } : undefined, { bundlesEnabled: bundleOrderingEnabled(serverConfig) }),
+        icreditService: icreditConfig ? createIcreditService(createPostgresClientFactory(pool), icreditConfig) : null,
         notificationsService: createNotificationsService(createPostgresNotificationsRepository(createPostgresClientFactory(pool))),
         inventoryAdminService: createInventoryAdminService(createPostgresInventoryAdminRepository(createPostgresClientFactory(pool))),
         operationsReportsService: createOperationsReportsService(createPostgresOperationsReportsRepository(createPostgresClientFactory(pool))),

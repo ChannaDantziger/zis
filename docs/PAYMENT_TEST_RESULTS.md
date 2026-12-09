@@ -7,7 +7,7 @@
 **הבאג שוחזר ותוקן בקוד; 24 בדיקות PostgreSQL ו־3 בדיקות SQL מדומה עברו אחרי התיקון.**
 לא נקראו קובצי סביבה, לא נשלחה בקשה לחברת אשראי, לא נוצרה הזמנה חיה ולא הורצה מיגרציה.
 
-בשורה 34 של [test-payment.service.ts](../zis-api/src/commerce/test-payment.service.ts), ה־INSERT לתשלומים משתמש ב־`$1` לעמודת `order_id` מסוג UUID וב־`$1::text` לאסמכתה הטקסטואלית.
+בשורה 34 של [test-payment.service.ts](ICREDIT_PAYMENT.md), ה־INSERT לתשלומים משתמש ב־`$1` לעמודת `order_id` מסוג UUID וב־`$1::text` לאסמכתה הטקסטואלית.
 PostgreSQL דוחה את השאילתה בשלב קביעת סוגי הפרמטרים:
 
 ```text

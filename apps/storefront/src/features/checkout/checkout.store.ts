@@ -1,5 +1,4 @@
 import { makeAutoObservable, runInAction } from 'mobx';
-import { apiRequest } from '../../shared/api/http-client';
 import { ApiError } from '../../shared/api/http-client';
 import { checkoutApi } from './checkout.api';
 import { customerErrors } from './customer-validation';
@@ -8,12 +7,9 @@ import { emptyCustomer, type CheckoutApi, type CheckoutBundle, type CheckoutItem
 import type { StoreStatus } from '../../shared/store-status';
 import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
 import { isQuantity, MAX_CART_LINES } from '../../stores/cart.persistence';
-import { checkoutErrorMessage, testPaymentError } from './checkout.errors';
+import { checkoutErrorMessage } from './checkout.errors';
 import { clearCheckoutRecovery, readCheckoutRecovery, writeCheckoutRecovery } from './checkout.recovery';
 import { BUNDLE_PURCHASE_ENABLED } from '../bundles/feature';
-
-const TEST_AUTHORIZATION_TTL_MS = 60_000;
-const TEST_AUTHORIZATION_EXPIRED_MESSAGE = 'הרשאת המנהלת כבר אינה פעילה כי עברו יותר מדי זמן. יש להתחבר שוב כדי לאשר את התשלום המדומה.';
 
 export class CheckoutStore {
   status: StoreStatus | null = null;
@@ -31,22 +27,20 @@ export class CheckoutStore {
   created: Omit<OrderCreated, 'confirmationToken'> | null = null;
   confirmation: Confirmation | null = null;
   busy = false;
+  quoteLoading = false;
+  private deliveryPhoneEdited = false;
   loading = false;
   error = '';
   confirmationError = '';
+  paymentUrl = '';
+  paymentLoading = false;
+  paymentError = '';
   private version = 0;
   private loadVersion = 0;
   private confirmationVersion = 0;
   private quotedInput = '';
   private attempt: { input: OrderInput; key: string } | null = null;
   private token = '';
-  private adminToken = '';
-  private adminTokenExpiresAt = 0;
-  private adminTokenTimer: ReturnType<typeof setTimeout> | null = null;
-  testAuthorizationExpired = false;
-  testOrderRequested = false;
-  private testOrderVersion = '';
-  simulatedPaid = false;
   pendingItems: CheckoutItem[] = [];
   pendingBundles: ConfirmationBundle[] = [];
   pendingCartKeys = new Set<string>();
@@ -63,7 +57,7 @@ export class CheckoutStore {
     this.deliveryDate = ''; this.shippingZoneId = '';
   }
   get pendingItemsChanged() { return JSON.stringify(this.pendingItems) !== this.savedPendingItems || JSON.stringify(this.pendingBundles) !== this.savedPendingBundles; }
-  get showPendingEditor() { return Boolean(this.created?.status === 'ordered' && this.created.paymentStatus === 'pending' && (!this.confirmation || this.confirmation.paymentStatus === 'pending') && !this.simulatedPaid); }
+  get showPendingEditor() { return Boolean(this.created?.status === 'ordered' && this.created.paymentStatus === 'pending' && !this.paymentUrl && (!this.confirmation || this.confirmation.paymentStatus === 'pending')); }
   get canEditPending() { return this.showPendingEditor && Boolean(this.token && this.created?.version) && (!this.confirmation?.bundles?.length || BUNDLE_PURCHASE_ENABLED) && !this.busy && !this.pendingUpdate && !this.pendingConflict; }
   setPendingQuantity(key: string, quantitySets: number) {
     if (!this.canEditPending || !isQuantity(quantitySets)) return;
@@ -94,7 +88,7 @@ export class CheckoutStore {
   }
   async savePendingItems() {
     if (!this.api.updatePending || !this.token || !this.created?.version || this.created.status !== 'ordered'
-      || this.created.paymentStatus !== 'pending' || (!this.pendingItems.length && !this.pendingBundles.length) || this.busy || this.simulatedPaid || this.pendingConflict) return;
+      || this.created.paymentStatus !== 'pending' || (!this.pendingItems.length && !this.pendingBundles.length) || this.busy || this.pendingConflict) return;
     if (!this.pendingUpdate) {
       if (!this.pendingItemsChanged) return;
       const bundles = this.pendingBundles.map(bundle => ({ orderBundleId: bundle.orderBundleId, bundleId: bundle.bundleId, quantity: bundle.quantity,
@@ -110,7 +104,7 @@ export class CheckoutStore {
       runInAction(() => {
         if (version !== this.version) return;
         const { confirmationToken, ...created } = response;
-        this.created = created; this.token = confirmationToken; this.testOrderVersion = response.version ?? '';
+        this.created = created; this.token = confirmationToken;
         this.savedPendingItems = JSON.stringify(this.pendingUpdate!.input.items);
         this.savedPendingBundles = JSON.stringify(this.pendingBundles); this.pendingUpdate = null;
         this.confirmation = null;
@@ -145,72 +139,14 @@ export class CheckoutStore {
         this.savedPendingItems = JSON.stringify(this.pendingItems);
         this.pendingItems.forEach(item => this.pendingCartKeys.add(cartKey(item))); this.removedPendingItems = [];
         this.created = { ...this.created, version: confirmation.version, total: confirmation.total, status: confirmation.status, paymentStatus: confirmation.paymentStatus };
-        this.testOrderVersion = confirmation.version!; this.confirmation = confirmation; this.pendingConflict = false; this.confirmationError = '';
+        this.confirmation = confirmation; this.pendingConflict = false; this.confirmationError = '';
       });
     } catch { runInAction(() => { if (version === this.version && request === this.confirmationVersion) this.confirmationError = 'לא ניתן לטעון את פרטי ההזמנה העדכניים. העריכה והתשלום חסומים; נסו שוב כאן.'; }); }
     finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
   }
-  get testAuthorized() { return Boolean(this.adminToken && Date.now() < this.adminTokenExpiresAt); }
-  async authorizeTest(email: string, password: string) {
-    const result = await apiRequest<{ accessToken: string; user: { role: string } }>('/auth/login', { method: 'POST', cache: 'no-store', body: JSON.stringify({ email, password }) });
-    if (result.user.role !== 'operations_manager') throw new Error('forbidden');
-    runInAction(() => {
-      this.clearTestAuthorizationTimer();
-      this.adminToken = result.accessToken;
-      this.adminTokenExpiresAt = Date.now() + TEST_AUTHORIZATION_TTL_MS;
-      this.testAuthorizationExpired = false;
-      this.testOrderRequested = true;
-      this.confirmationError = '';
-      this.adminTokenTimer = setTimeout(this.expireTestAuthorization, TEST_AUTHORIZATION_TTL_MS);
-    });
-    if (this.created && this.confirmation?.isTest) {
-      await this.refreshConfirmation();
-      if (this.confirmation?.paymentStatus !== 'pending') return;
-    }
-  }
-  private clearTestAuthorizationTimer() {
-    if (this.adminTokenTimer) clearTimeout(this.adminTokenTimer);
-    this.adminTokenTimer = null;
-  }
-  private expireTestAuthorization() {
-    runInAction(() => {
-      this.adminToken = '';
-      this.adminTokenExpiresAt = 0;
-      this.adminTokenTimer = null;
-      this.testAuthorizationExpired = true;
-    });
-  }
-  async approveTestPayment() {
-    if (!this.testAuthorized) {
-      this.expireTestAuthorization();
-      return;
-    }
-    if (!this.created || !this.confirmation?.isTest || !this.testOrderVersion || this.simulatedPaid || this.busy || this.pendingItemsChanged || this.pendingUpdate || this.pendingConflict) return;
-    this.busy = true; this.confirmationError = '';
-    try {
-      const refreshed = await this.refreshConfirmation();
-      if (!refreshed || this.pendingConflict || this.simulatedPaid || this.confirmation?.paymentStatus !== 'pending' || !this.confirmation.isTest) return;
-      const approval = await apiRequest<{ paymentStatus: string; version: string }>('/admin/test-orders/' + encodeURIComponent(this.created.orderId) + '/approve-payment', {
-        method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + this.adminToken },
-        body: JSON.stringify({ reason: 'אישור הזמנת ניסוי מהחנות — ללא חיוב אשראי', expectedVersion: this.testOrderVersion }),
-      });
-      runInAction(() => {
-        this.simulatedPaid = approval.paymentStatus === 'paid';
-        this.testOrderVersion = approval.version;
-        if (this.created) {
-          this.created.paymentStatus = approval.paymentStatus;
-          this.created.version = approval.version;
-        }
-      });
-      await this.refreshConfirmation();
-      } catch (error) { runInAction(() => {
-      this.confirmationError = testPaymentError(error);
-    }); }
-    finally { runInAction(() => { this.busy = false; }); }
-  }
   constructor(private api: CheckoutApi = checkoutApi, private makeKey = () => crypto.randomUUID()) {
-    makeAutoObservable<this, 'api' | 'makeKey' | 'adminTokenTimer' | 'adminTokenExpiresAt'>(this, {
-      api: false, makeKey: false, adminTokenTimer: false, adminTokenExpiresAt: false,
+    makeAutoObservable<this, 'api' | 'makeKey'>(this, {
+      api: false, makeKey: false,
     }, { autoBind: true });
   }
   get hasPrivateConfirmation() { return Boolean(this.token); }
@@ -223,7 +159,12 @@ export class CheckoutStore {
   get retryPending() { return Boolean(this.attempt) && !this.created; }
   get validationErrors() { return customerErrors(this.customer); }
   get validCustomer() { return Object.values(this.validationErrors).every((error) => !error); }
-  setCustomer(field: keyof CustomerForm, value: string) { if (!this.locked) this.customer[field] = value; }
+  setCustomer(field: keyof CustomerForm, value: string) {
+    if (this.locked) return;
+    this.customer[field] = value;
+    if (field === 'deliveryPhone') this.deliveryPhoneEdited = true;
+    if (field === 'customerPhone' && !this.deliveryPhoneEdited) this.customer.deliveryPhone = value;
+  }
   setDelivery(field: 'deliveryDate' | 'shippingZoneId', value: string) {
     if (this.locked) return;
     this[field] = value;
@@ -245,7 +186,7 @@ export class CheckoutStore {
     } catch { runInAction(() => { if (version === this.datesVersion) this.datesError = 'לא ניתן לטעון תאריכי משלוח. נסו שוב.'; }); }
     finally { runInAction(() => { if (version === this.datesVersion) this.datesLoading = false; }); }
   }
-  invalidateQuote() { this.version++; this.busy = false; this.quote = null; this.quotedInput = ''; this.error = ''; }
+  invalidateQuote() { this.version++; this.quoteLoading = false; this.quote = null; this.quotedInput = ''; this.error = ''; }
   async load() {
     const version = ++this.loadVersion;
     this.loading = true; this.error = ''; this.quote = null;
@@ -274,7 +215,7 @@ export class CheckoutStore {
     if (!this.canQuote || (!items.length && !cartStore.bundles.length)) return;
     const version = ++this.version;
     const input = this.quoteInput(items);
-    this.busy = true; this.quote = null; this.error = '';
+    this.quoteLoading = true; this.quote = null; this.error = '';
     try {
       const availability = await this.api.availability({ deliveryDate: input.deliveryDate, items: input.items, ...(input.bundles?.length ? { bundles: input.bundles } : {}) });
       if (!availability.available) {
@@ -288,15 +229,10 @@ export class CheckoutStore {
         this.quote = quote; this.quotedInput = JSON.stringify(input);
       });
     } catch (error) { runInAction(() => { if (version === this.version) this.error = checkoutErrorMessage(error, false); }); }
-    finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
+    finally { runInAction(() => { if (version === this.version) this.quoteLoading = false; }); }
   }
   async submit(items: CheckoutItem[]) {
     if (this.busy || this.created) return;
-    if (this.testOrderRequested && !this.testAuthorized) {
-      this.expireTestAuthorization();
-      runInAction(() => { this.error = TEST_AUTHORIZATION_EXPIRED_MESSAGE; });
-      return;
-    }
     if (!this.attempt) {
       if (!this.canCreate || JSON.stringify(this.quoteInput(items)) !== this.quotedInput) {
         this.invalidateQuote(); this.error = 'פרטי ההזמנה השתנו. המתינו לחישוב הסכום המעודכן לפני ההמשך.'; return;
@@ -313,10 +249,7 @@ export class CheckoutStore {
     const version = this.version;
     this.busy = true; this.error = '';
     try {
-      const response = this.adminToken ? await apiRequest<OrderCreated & { version: string }>('/admin/test-orders', {
-        method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + this.adminToken, 'Idempotency-Key': this.attempt.key },
-        body: JSON.stringify(this.attempt.input),
-      }) : await this.api.create(this.attempt.input, this.attempt.key);
+      const response = await this.api.create(this.attempt.input, this.attempt.key);
       runInAction(() => {
         if (version !== this.version) return;
         const { confirmationToken, ...created } = response;
@@ -328,7 +261,7 @@ export class CheckoutStore {
         writeCheckoutRecovery(confirmationToken, created);
         if (JSON.stringify(cartStore.items) === JSON.stringify(this.attempt!.input.items)
           && JSON.stringify(cartStore.bundles) === JSON.stringify(this.attempt!.input.bundles ?? [])) cartStore.clear();
-        if ('version' in response) { this.testOrderVersion = String(response.version); this.simulatedPaid = response.paymentStatus === 'paid'; } this.customer = emptyCustomer();
+        this.customer = emptyCustomer();
         this.attempt = null; this.quote = null;
       });
       if (version === this.version) await this.refreshConfirmation();
@@ -363,14 +296,12 @@ export class CheckoutStore {
           this.pendingItems.forEach(item => this.pendingCartKeys.add(cartKey(item)));
         }
         if (this.created) this.created.status = confirmation.status;
-        if (this.created?.paymentStatus === 'pending' && confirmation.paymentStatus === 'pending' && !this.simulatedPaid
+        if (this.created?.paymentStatus === 'pending' && confirmation.paymentStatus === 'pending'
           && this.created.version && confirmation.version && confirmation.version !== this.created.version) {
           this.pendingConflict = true; this.confirmationError = 'ההזמנה השתנתה במקביל. טענו את פרטי ההזמנה העדכניים לפני עריכה או תשלום.'; return;
         }
-        if (this.created && confirmation.version) { this.created.version = confirmation.version; this.testOrderVersion = confirmation.version; }
+        if (this.created && confirmation.version) this.created.version = confirmation.version;
         if (this.created && confirmation.paymentStatus === 'paid') this.created.paymentStatus = 'paid';
-        if (confirmation.isTest) this.testOrderRequested = true;
-        if (confirmation.isTest && confirmation.paymentStatus === 'paid') this.simulatedPaid = true;
         if (this.created) writeCheckoutRecovery(this.token, this.created);
         refreshed = true;
       });
@@ -380,12 +311,37 @@ export class CheckoutStore {
       return false;
     }
   }
-  leave() { if (this.retryPending || this.pendingUpdate || (this.created?.paymentStatus === 'pending' && !this.simulatedPaid)) return; this.clearTestAuthorizationTimer(); this.adminToken = ''; this.adminTokenExpiresAt = 0; this.token = ''; clearCheckoutRecovery(); this.customer = emptyCustomer(); if (!this.created) this.dispose(); }
+  async startPayment() {
+    if (!this.created || !this.token || !this.api.startPayment || this.paymentLoading || this.pendingItemsChanged
+      || this.pendingUpdate || this.pendingConflict || this.confirmation?.paymentStatus === 'paid') return;
+    this.paymentLoading = true; this.paymentError = '';
+    try {
+      const result = await this.api.startPayment(this.token);
+      runInAction(() => {
+        if (result.status === 'paid') {
+          this.created!.paymentStatus = 'paid';
+          this.paymentUrl = '';
+          return;
+        }
+        const url = result.url && new URL(result.url);
+        if (!url || url.protocol !== 'https:' || url.port || url.username || url.password
+          || !url.pathname.startsWith('/payment/')
+          || !['testicredit.rivhit.co.il', 'icredit.rivhit.co.il'].includes(url.hostname)) {
+          throw new Error('Invalid payment URL');
+        }
+        this.paymentUrl = url.href;
+      });
+      if (result.status === 'paid') await this.refreshConfirmation();
+    } catch {
+      runInAction(() => { this.paymentError = 'לא ניתן לפתוח כרגע את דף התשלום. נסו שוב בעוד כמה דקות.'; });
+    } finally { runInAction(() => { this.paymentLoading = false; }); }
+  }
+  leave() { if (this.retryPending || this.pendingUpdate || this.created?.paymentStatus === 'pending') return; this.token = ''; clearCheckoutRecovery(); this.customer = emptyCustomer(); if (!this.created) this.dispose(); }
   dispose() {
     clearCheckoutRecovery();
-    this.clearTestAuthorizationTimer();
-    this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesLoading = false; this.customer = emptyCustomer(); this.attempt = null; this.token = '';
-    this.adminToken = ''; this.adminTokenExpiresAt = 0; this.testAuthorizationExpired = false; this.testOrderRequested = false; this.testOrderVersion = ''; this.simulatedPaid = false; this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false;
+    this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesLoading = false; this.customer = emptyCustomer(); this.deliveryPhoneEdited = false; this.quoteLoading = false; this.attempt = null; this.token = '';
+    this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false;
+    this.paymentUrl = ''; this.paymentLoading = false; this.paymentError = '';
     this.pendingItems = []; this.savedPendingItems = ''; this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false; this.pendingUpdate = null;
     this.pendingCartKeys.clear(); this.removedPendingItems = [];
     this.pendingConflict = false;

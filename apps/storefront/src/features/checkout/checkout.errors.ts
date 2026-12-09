@@ -1,22 +1,6 @@
 import { ApiError } from '../../shared/api/http-client';
 import { OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
 
-export function testPaymentError(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'לא ניתן לאמת את אישור הניסוי. אפשר לנסות שוב את אותה פעולה.';
-  const messages: Record<string, string> = {
-    ORDER_ITEM_UNITS_MISSING: 'בהזמנה הישנה חסר מספר היחידות בכל סט. יש לבדוק או ליצור מחדש את הזמנת הניסוי.',
-    ORDER_PRODUCT_CHANGED: 'מספר היחידות בסט השתנה מאז שמירת ההזמנה. יש לבדוק או ליצור מחדש את הזמנת הניסוי.',
-    ORDER_CHANGED: 'ההזמנה השתנתה. רעננו את האישור הפרטי לפני ניסיון נוסף.',
-    ORDER_PRICE_CHANGED: 'מחיר ההזמנה השתנה. יש לבדוק או ליצור מחדש את הזמנת הניסוי.',
-    STOCK_UNAVAILABLE: 'המלאי אינו מספיק לאישור הזמנת הניסוי. בדקו את הפריטים והכמויות.',
-    BUSINESS_RULE_VIOLATION: 'תאריך האספקה או מחיר המשלוח אינם זמינים עוד. בדקו את ההזמנה.',
-    INVALID_PAYMENT_STATE: 'מצב ההזמנה השתנה. רעננו את האישור הפרטי.',
-    OPERATIONS_MANAGER_REQUIRED: 'הרשאת המנהלת אינה תקפה. יש להתחבר שוב למצב ניסוי.',
-  };
-  const reference = error.requestId ? ` מזהה פנייה: ${error.requestId}.` : '';
-  return (messages[error.code] ?? 'לא ניתן לאמת את אישור הניסוי. אפשר לנסות שוב את אותה פעולה.') + reference;
-}
-
 export function checkoutErrorMessage(error: unknown, uncertain: boolean) {
   const reference = error instanceof ApiError && error.requestId ? ` מזהה פנייה: ${error.requestId}.` : '';
   if (error instanceof ApiError && error.code === 'ORIGIN_NOT_ALLOWED') {

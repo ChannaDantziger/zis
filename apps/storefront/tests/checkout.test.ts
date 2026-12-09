@@ -29,6 +29,46 @@ async function ready(store: CheckoutStore) {
   await store.preview(items);
 }
 
+test('payment opens only after the order is saved and accepts the official hosted page', async () => {
+  let calls = 0;
+  const store = setup({ startPayment: async (token) => {
+    calls++; assert.equal(token, 'private-token');
+    return { status: 'pending', url: 'https://testicredit.rivhit.co.il/payment/PaymentItems.aspx?Token=synthetic' };
+  } });
+  try {
+    await store.startPayment(); assert.equal(calls, 0);
+    await ready(store); await store.submit(items); await store.startPayment();
+    assert.equal(calls, 1);
+    assert.match(store.paymentUrl, /^https:\/\/testicredit\.rivhit\.co\.il\//);
+    assert.equal(store.showPendingEditor, false);
+  } finally { store.dispose(); }
+});
+
+test('store rejects an unexpected hosted payment domain', async () => {
+  const store = setup({ startPayment: async () => ({ status: 'pending', url: 'https://evil.example.invalid/pay' }) });
+  try {
+    await ready(store); await store.submit(items); await store.startPayment();
+    assert.equal(store.paymentUrl, '');
+    assert.match(store.paymentError, /לא ניתן לפתוח/);
+  } finally { store.dispose(); }
+});
+
+test('an already paid response reloads the verified confirmation before showing order details', async () => {
+  let confirmationCalls = 0;
+  const store = setup({
+    startPayment: async () => ({ status: 'paid' }),
+    confirmation: async () => ({ ...created, paymentStatus: ++confirmationCalls > 1 ? 'paid' : 'pending',
+      isTest: false, deliveryDate: '2026-10-12' }),
+  });
+  try {
+    await ready(store); await store.submit(items);
+    assert.equal(store.confirmation?.paymentStatus, 'pending');
+    await store.startPayment();
+    assert.equal(store.confirmation?.paymentStatus, 'paid');
+    assert.equal(store.paymentUrl, '');
+  } finally { store.dispose(); }
+});
+
 test('nearest available delivery date is selected before a shipping zone is chosen', async () => {
   const store = setup({ dates: async () => ({ timezone: 'Asia/Jerusalem', today: '2026-10-12', maxDate: '2026-10-14', availableDates: ['2026-10-13', '2026-10-14'] }) });
   try {
@@ -267,48 +307,39 @@ test('contact validation accepts requested separators and rejects malformed numb
   store.setCustomer('customerEmail', 'bad@email'); assert.equal(store.validCustomer, false);
 });
 
-
-test('admin test mode never uses public creation and retries simulated approval without creating again', async () => {
-  const originalFetch = globalThis.fetch;
-  const requests: Array<{ path: string; body: Record<string, unknown>; authorization: string | null }> = [];
-  let approveCalls = 0;
-  globalThis.fetch = async (input, init) => {
-    const path = String(input);
-    const body = JSON.parse(String(init?.body ?? '{}'));
-    requests.push({ path, body, authorization: new Headers(init?.headers).get('Authorization') });
-    if (path.endsWith('/auth/login')) return Response.json({ accessToken: 'admin-memory-token', user: { role: 'operations_manager' } });
-    if (path.endsWith('/orders/confirmation')) return Response.json({
-      isTest: true, orderNumber: created.orderNumber, status: 'ordered', paymentStatus: approveCalls > 1 ? 'paid' : 'pending',
-      deliveryDate: '2026-10-12', total: created.total, currency: 'ILS', version: approveCalls > 1 ? '2' : '1', items,
-    });
-    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer admin-memory-token');
-    if (path.endsWith('/admin/test-orders')) {
-      assert.equal(new Headers(init?.headers).get('Idempotency-Key'), 'stable-key');
-      assert.equal('cardNumber' in body, false); assert.equal('cvv' in body, false);
-      assert.equal(body.deliveryPhone, '02-1234567');
-      return Response.json({ ...created, isTest: true, version: '1' });
-    }
-    if (path.endsWith('/approve-payment')) {
-      approveCalls++; if (approveCalls === 1) throw new Error('unknown result');
-      return Response.json({ orderId: created.orderId, paymentStatus: 'paid', isTest: true, simulated: true, charged: false, version: '2' });
-    }
-    throw new Error('unexpected request');
-  };
-  let store: CheckoutStore | undefined;
+test('delivery phone follows customer phone until edited and resets for a new checkout', () => {
+  const store = setup();
   try {
-    store = setup({
-      create: async () => { throw new Error('public creation must not be used'); },
-      confirmation: async () => ({ isTest: true, orderNumber: created.orderNumber, status: 'ordered', paymentStatus: 'pending',
-        deliveryDate: '2026-10-12', total: created.total, currency: 'ILS', version: '1', items }),
-    });
-    await ready(store); await store.authorizeTest('admin@example.invalid', 'synthetic-password');
-    await store.submit(items); assert.equal(store.confirmation?.isTest, true);
-    await store.approveTestPayment(); assert.equal(store.simulatedPaid, false);
-    await store.approveTestPayment(); assert.equal(store.simulatedPaid, true);
-    assert.equal(requests.filter((request) => request.path.endsWith('/admin/test-orders')).length, 1);
-    const approvalRequests = requests.filter((request) => request.path.endsWith('/approve-payment'));
-    assert.equal(approvalRequests.length, 2);
-    assert.deepEqual(approvalRequests[0].body, approvalRequests[1].body);
-    store.leave(); assert.equal(store.testAuthorized, false);
-  } finally { store?.dispose(); globalThis.fetch = originalFetch; }
+    store.setCustomer('customerPhone', '0501234567');
+    assert.equal(store.customer.deliveryPhone, '0501234567');
+    store.setCustomer('customerPhone', '0501234568');
+    assert.equal(store.customer.deliveryPhone, '0501234568');
+    store.setCustomer('deliveryPhone', '021234567');
+    store.setCustomer('customerPhone', '0501234569');
+    assert.equal(store.customer.deliveryPhone, '021234567');
+    store.dispose();
+    store.setCustomer('customerPhone', '0501234560');
+    assert.equal(store.customer.deliveryPhone, '0501234560');
+  } finally { store.dispose(); }
+});
+
+test('delivery fields remain editable while a quote is pending and stale quotes are ignored', async () => {
+  let finish!: (value: Quote) => void;
+  const store = setup({ quote: () => new Promise<Quote>(resolve => { finish = resolve; }) });
+  try {
+    await store.load();
+    store.setDelivery('deliveryDate', '2026-10-12');
+    store.setDelivery('shippingZoneId', 'zone-a');
+    const pending = store.preview(items);
+    await Promise.resolve();
+    assert.equal(store.quoteLoading, true);
+    assert.equal(store.locked, false);
+    store.setCustomer('street', 'רחוב חדש');
+    assert.equal(store.customer.street, 'רחוב חדש');
+    store.setDelivery('shippingZoneId', '');
+    finish(quote);
+    await pending;
+    assert.equal(store.quote, null);
+    assert.equal(store.quoteLoading, false);
+  } finally { store.dispose(); }
 });

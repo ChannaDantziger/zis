@@ -8,7 +8,6 @@ import { OrderStatusBadge, statusColors, statusIcons, statusLabels } from '../..
 import type { BulkStatusResponse, OrderDetails, OrderStatus } from '../../entities/admin.types.js';
 import type { HomeItem } from './home.types.js';
 import { PackageCountDialog } from './PackageCountDialog.js';
-import { TestPaymentButton } from './TestPaymentButton.js';
 import { ManualPaymentControl } from './ManualPaymentControl.js';
 import { BundleContents } from './BundleContents.js';
 import { minimumPackageCount, needsPackageResetChoice, packageCountError } from './package-count.js';
@@ -42,7 +41,6 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
     {!selectedOrderId && <Button component={Link} to="/orders" variant="subtle" w="fit-content">חזרה להזמנות</Button>}
     <Group justify="space-between"><Title order={1}>פרטים · {order.orderNumber}</Title><OrderStatusBadge order={order} /></Group>
     {order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
-    <TestPaymentButton order={order} />
     <ManualPaymentControl order={order} />
     <Card withBorder radius="lg"><Title order={2} mb="sm">מידע חשוב לשלב הזה</Title>{stageSummary(order)}</Card>
     {advance.isError && <Alert color="zisBrown">{advance.error.message}</Alert>}

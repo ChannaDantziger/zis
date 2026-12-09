@@ -7,7 +7,6 @@ import { OrderStatusBadge, statusLabels } from '../shared/components/OrderStatus
 import type { BulkStatusResponse, OrderDetails, OrderStatus } from '../entities/admin.types.js';
 import { useState } from 'react';
 import { PackageCountDialog } from '../features/home/PackageCountDialog.js';
-import { TestPaymentButton } from '../features/home/TestPaymentButton.js';
 import { ManualPaymentControl } from '../features/home/ManualPaymentControl.js';
 import { BundleContents } from '../features/home/BundleContents.js';
 import { minimumPackageCount, packageCountError } from '../features/home/package-count.js';
@@ -35,7 +34,6 @@ export function OrderDetailsPage({ selectedOrderId }: { selectedOrderId?: string
   return <Stack gap="lg" maw={900} mx="auto">
     <Group justify="space-between">{!selectedOrderId && <Button component={Link} to="/orders" variant="subtle">חזרה להזמנות</Button>}<OrderStatusBadge order={order} /></Group>
     <Title order={1}>הזמנה {order.orderNumber}</Title>{order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
-    <TestPaymentButton order={order} />
     <ManualPaymentControl order={order} />
     <Group><Text fw={700}>₪ {order.total}</Text><Text>אספקה: {order.deliveryDate}</Text><Text>{paymentLabels[order.paymentStatus] ?? order.paymentStatus}</Text></Group>
     {mutation.isError && <Alert color="zisBrown" title="השינוי נכשל">{mutation.error.message}</Alert>}

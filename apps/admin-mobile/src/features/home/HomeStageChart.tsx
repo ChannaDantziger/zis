@@ -9,7 +9,6 @@ import { PackageCountDialog } from './PackageCountDialog.js';
 import { Link } from 'react-router-dom';
 import { IconSearch } from '@tabler/icons-react';
 import { displayStage, type DisplayStage } from './order-stage.js';
-import { TestPaymentButton } from './TestPaymentButton.js';
 import { ManualPaymentControl } from './ManualPaymentControl.js';
 import { BundleCount } from './BundleCount.js';
 import { minimumPackageCount, packageCountError } from './package-count.js';
@@ -74,7 +73,6 @@ export function HomeStageChart({ orders, date, selected, onSelect, onOpen }: {
               <Button size="sm" color={statusColors[NEXT[order.status]![0]]} loading={mutation.isPending}
                 onClick={() => order.status === 'packed' ? (setPackageOrder(order), mutation.reset()) : window.confirm(`לאשר העברה של הזמנה ${order.orderNumber} לסטטוס "${statusLabels[NEXT[order.status]![0]]}"?`) && mutation.mutate({ order })}>{NEXT[order.status]![1]}</Button>}
             {order.status === 'ordered' && order.paymentStatus !== 'paid' && <Text size="xs" c="dimmed">הכנה לאחר תשלום</Text>}</Group>
-          <TestPaymentButton order={order} />
           <ManualPaymentControl order={order} />
         </Card>)}</SimpleGrid>}
     </div>

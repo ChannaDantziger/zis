@@ -1,11 +1,11 @@
 import { createFaqRouter } from './routes/faq.routes.js';
 import type { FaqService } from './faq/faq.service.js';
-import { createAdminTestOrdersRouter } from './routes/admin-test-orders.routes.js';
-import type { TestPaymentService } from './commerce/test-payment.service.js';
 import { createAdminManualPaymentRouter } from './routes/admin-manual-payment.routes.js';
 import type { ManualPaymentService } from './commerce/manual-payment.service.js';
 import express from 'express';
 import { createOrderRouter } from './routes/order.routes.js';
+import { createIcreditRouter } from './payments/icredit.routes.js';
+import type { createIcreditService } from './payments/icredit.service.js';
 import type { OrderService } from './commerce/order.types.js';
 import { createAdminNotificationsRouter } from './routes/admin-notifications.routes.js';
 import type { NotificationsService } from './notifications/notifications.types.js';
@@ -59,9 +59,9 @@ export interface AppDependencies {
   bundlePreviewService?: BundlePreviewService;
   bundlesRepository?: BundlesRepository;
   faqService?: FaqService;
-  testPaymentService?: TestPaymentService;
   manualPaymentService?: ManualPaymentService;
   orderService?: OrderService;
+  icreditService?: ReturnType<typeof createIcreditService> | null;
   notificationsService?: NotificationsService;
   inventoryAdminService?: InventoryAdminService;
   operationsReportsService?: OperationsReportsService;
@@ -160,8 +160,8 @@ export function createApp(dependencies: AppDependencies = {}) {
     app.use(createAdminInventoryReadRouter(dependencies.inventoryAdminService, dependencies.resolveAdminUserId));
   }
   if (dependencies.orderService) app.use(createOrderRouter(dependencies.orderService));
+  app.use(createIcreditRouter(dependencies.icreditService ?? null));
   if(dependencies.faqService && dependencies.resolveAdminUserId) app.use(createFaqRouter(dependencies.faqService,dependencies.resolveAdminUserId));
-  if(dependencies.orderService?.createTest && dependencies.testPaymentService && dependencies.resolveAdminUserId) app.use(createAdminTestOrdersRouter(dependencies.orderService,dependencies.testPaymentService,dependencies.resolveAdminUserId));
   app.use(notFoundHandler);
   app.use(errorHandler);
 
