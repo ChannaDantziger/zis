@@ -54,6 +54,7 @@ export function createIcreditClient(config: IcreditConfig, request: typeof fetch
         Items: [{ UnitPrice: Number(order.amount), Quantity: 1, Description: `הזמנה ${order.orderNumber}` }],
         CustomerLastName: order.name.slice(0, 30),
         EmailAddress: order.email,
+        RedirectURL: `${new URL(config.publicApiUrl).origin}/payment/return`,
         IPNURL: ipnUrl, IPNFailureURL: ipnUrl.replace('/ipn?', '/failed?'), IPNMethod: 2,
         PriceIncludeVAT: true, Currency: 1, SaleType: 1,
         RequestReference: order.orderId,

@@ -343,3 +343,9 @@ test('delivery fields remain editable while a quote is pending and stale quotes 
     assert.equal(store.quoteLoading, false);
   } finally { store.dispose(); }
 });
+
+test('house number is optional in the customer form', async () => {
+  const store = setup();
+  try { await ready(store); store.setCustomer('houseNumber', ''); assert.equal(store.validCustomer, true); }
+  finally { store.dispose(); }
+});

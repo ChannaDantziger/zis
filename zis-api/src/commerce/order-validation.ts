@@ -31,7 +31,7 @@ export function readOrderInput(value: unknown, allowBundles = false): CreateOrde
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i.test(customerEmail)) invalid('customerEmail');
   const customerPhone = phone(body.customerPhone, 'customerPhone');
   const deliveryPhone = phone(body.deliveryPhone ?? body.customerPhone, 'deliveryPhone');
-  const deliveryAddress: DeliveryAddress = {city:text(address.city,'city',100),street:text(address.street,'street',200),houseNumber:text(address.houseNumber,'houseNumber',30)};
+  const deliveryAddress: DeliveryAddress = {city:text(address.city,'city',100),street:text(address.street,'street',200),houseNumber:optional(address.houseNumber,'houseNumber',30) ?? ''};
   for (const field of ['neighborhood','apartment','postalCode','venueName'] as const) deliveryAddress[field] = optional(address[field],field,200);
   return { customerName:text(body.customerName,'customerName',150), customerEmail, customerPhone, deliveryPhone, deliveryAddress, deliveryDate,
     shippingZoneId:uuid(body.shippingZoneId,'shippingZoneId'), items:lines, ...(bundles.length ? {bundles} : {}),

@@ -76,3 +76,11 @@ test('bundle-only creation and pending edits both use shipping based on package 
  const updated=await service.updatePending!('a'.repeat(43),{expectedVersion:'1',items:[],bundles:[{...line,orderBundleId:lineId,quantity:2}]},'abcdefghijklmnop',now);
  assert.equal(shipping,'10.00');assert.equal(updated.total,'50.00');
 });
+
+test('order validation accepts a missing house number and rejects an excessive one',()=>{
+ const base={...input,deliveryAddress:{...input.deliveryAddress,houseNumber:''}};
+ assert.equal(readOrderInput(base).deliveryAddress.houseNumber,'');
+ const {houseNumber: _ignored,...address}=base.deliveryAddress;
+ assert.equal(readOrderInput({...base,deliveryAddress:address}).deliveryAddress.houseNumber,'');
+ assert.throws(()=>readOrderInput({...base,deliveryAddress:{...address,houseNumber:'1'.repeat(31)}}));
+});
