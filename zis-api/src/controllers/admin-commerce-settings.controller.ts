@@ -3,6 +3,7 @@ import { ApiError } from '../http/api-error.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { CommerceSettingsService } from '../operations/commerce-settings.types.js';
 import { MAX_DELIVERY_ADVANCE_DAYS } from '../operations/delivery-horizon.js';
+import { isOrderSupportEmail, isOrderSupportPhone, isOrderSupportWhatsapp } from '../commerce/order-support.js';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 const LOCK_MODES = ['open', 'closed', 'scheduled'] as const;
@@ -16,6 +17,9 @@ export function createAdminCommerceSettingsController(service: CommerceSettingsS
         storeOpen: optionalBoolean(body.storeOpen, 'storeOpen'),
         lockMode: optionalEnum(body.lockMode, LOCK_MODES, 'lockMode'),
         lockMessage: optionalNullableText(body.lockMessage, 'lockMessage'),
+        orderSupportPhone: optionalOrderSupport(body.orderSupportPhone, isOrderSupportPhone, 'יש להזין מספר טלפון תקין לתמיכה בהזמנות'),
+        orderSupportEmail: optionalOrderSupport(body.orderSupportEmail, isOrderSupportEmail, 'יש להזין כתובת מייל תקינה לתמיכה בהזמנות'),
+        orderSupportWhatsapp: optionalOrderSupport(body.orderSupportWhatsapp, isOrderSupportWhatsapp, 'יש להזין מספר וואטסאפ עם קידומת מדינה'),
         minimumProductSubtotal: optionalMoney(body.minimumProductSubtotal, 'minimumProductSubtotal'),
         maxAdvanceDays: optionalDeliveryHorizon(body.maxAdvanceDays),
         dispatchTime: optionalTime(body.dispatchTime, 'dispatchTime'),
@@ -91,6 +95,13 @@ function withManager(resolve: AdminUserResolver, handler: (request: Request, res
 
 function asRecord(value: unknown): Record<string, unknown> { if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid('JSON object body is required'); return value as Record<string, unknown>; }
 function invalid(message: string): ApiError { return new ApiError(400, 'VALIDATION_ERROR', message); }
+function optionalOrderSupport(value: unknown, validate: (input: unknown) => input is string, message: string) {
+  if (value === undefined || value === null) return value;
+  const trimmed = typeof value === 'string' ? value.trim() : value;
+  if (trimmed === '') return null;
+  if (!validate(trimmed)) throw invalid(message);
+  return trimmed;
+}
 function requiredText(value: unknown, field: string): string { const result = optionalText(value, field); if (!result) throw invalid(`${field} is required`); return result; }
 function optionalText(value: unknown, field: string): string | undefined { if (value === undefined) return undefined; if (typeof value !== 'string' || !value.trim()) throw invalid(`${field} must be a non-empty string`); return value.trim(); }
 function nullableText(value: unknown, field: string): string | null { if (value === null || value === undefined) return null; return requiredText(value, field); }

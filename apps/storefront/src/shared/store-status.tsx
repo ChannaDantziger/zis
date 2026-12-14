@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from './api/http-client';
 
 export interface StoreStatus {
+  orderSupportPhone?: string | null;
+  orderSupportEmail?: string | null;
+  orderSupportWhatsapp?: string | null;
   storeOpen: boolean;
   minimumProductSubtotal?: string;
   lockMessage: string | null;

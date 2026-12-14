@@ -70,7 +70,13 @@ export const CheckoutPage = observer(function CheckoutPage() {
     {step === 2 && <CheckoutForm store={store} />}
     {step === 3 && <Textarea label="הקדשה (רשות)" maxLength={1000} value={store.customer.dedicationText}
       onChange={(event) => store.setCustomer('dedicationText', event.currentTarget.value)} />}
-    {step === FINAL_STEP && <Text>בדקו את הסכום והמשיכו לתשלום. ההזמנה תישמר כממתינה, ודף התשלום המאובטח ייפתח כאן.</Text>}
+    {step === FINAL_STEP && (store.busy ? <Stack align="center" gap="sm" role="status">
+      <Loader aria-label="שומרים את ההזמנה ומתחברים לתשלום" />
+      <Text>שומרים את ההזמנה ומתחברים לדף התשלום המאובטח…</Text>
+    </Stack> : store.error ? <Button onClick={() => {
+      if (store.retryPending) void store.submit(cartStore.items);
+      else { setStep(FINAL_STEP - 1); void store.preview(cartStore.items); }
+    }}>{store.retryPending ? 'בדיקת ההזמנה מחדש' : 'חזרה להקדשה'}</Button> : null)}
     {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
     <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
     {store.quote && <Stack gap="xs">

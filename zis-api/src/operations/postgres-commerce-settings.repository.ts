@@ -1,4 +1,5 @@
 import { ApiError } from '../http/api-error.js';
+import { ORDER_SUPPORT_EMAIL_KEY, ORDER_SUPPORT_PHONE_KEY, ORDER_SUPPORT_WHATSAPP_KEY, readOrderSupport } from '../commerce/order-support.js';
 import { configuredDeliveryHorizon } from './delivery-horizon.js';
 import type { SqlClient, SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import type {
@@ -24,6 +25,7 @@ interface RuleRow { [key: string]: unknown; shipping_rule_id: string; shipping_z
 interface ClosureRow { [key: string]: unknown; store_closure_id: string; starts_at: string; ends_at: string; reason: string | null; is_active: boolean; }
 
 const SETTING_KEYS = [
+  ORDER_SUPPORT_PHONE_KEY, ORDER_SUPPORT_EMAIL_KEY, ORDER_SUPPORT_WHATSAPP_KEY,
   'dispatch_time', 'same_day_cutoff_time', 'max_advance_days', 'working_days',
   'business_timezone', 'block_holiday_eves', 'delivery_calendar_country', 'order_preparation_status',
 ] as const;
@@ -57,6 +59,7 @@ async function getSettings(factory: SqlClientFactory): Promise<AdminCommerceSett
     const values = new Map(defaults.rows.map((row) => [row.default_key, row.default_value]));
     return {
       business: {
+        ...readOrderSupport(values),
         storeOpen: storeRow.store_open,
         lockMode: storeRow.lock_mode,
         lockMessage: storeRow.lock_message,
@@ -185,6 +188,7 @@ async function getBusinessSettings(client: SqlClient): Promise<AdminBusinessSett
   const values = new Map(defaults.rows.map((item) => [item.default_key, item.default_value]));
   return {
     storeOpen: row.store_open, lockMode: row.lock_mode, lockMessage: row.lock_message, minimumProductSubtotal: row.minimum_product_subtotal,
+    ...readOrderSupport(values),
     maxAdvanceDays: configuredDeliveryHorizon(values), dispatchTime: readNullableDefault(values, 'dispatch_time'),
     sameDayCutoffTime: readDefault(values, 'same_day_cutoff_time', '09:00'), workingDays: readDefault(values, 'working_days', []),
     businessTimezone: readDefault(values, 'business_timezone', 'Asia/Jerusalem'), blockHolidayEves: readDefault(values, 'block_holiday_eves', true),
@@ -194,6 +198,8 @@ async function getBusinessSettings(client: SqlClient): Promise<AdminBusinessSett
 
 function toDefaultUpdates(input: UpdateBusinessSettingsInput): Record<string, unknown> {
   return Object.fromEntries([
+    [ORDER_SUPPORT_PHONE_KEY, input.orderSupportPhone], [ORDER_SUPPORT_EMAIL_KEY, input.orderSupportEmail],
+    [ORDER_SUPPORT_WHATSAPP_KEY, input.orderSupportWhatsapp],
     ['dispatch_time', input.dispatchTime], ['same_day_cutoff_time', input.sameDayCutoffTime], ['max_advance_days', input.maxAdvanceDays],
     ['working_days', input.workingDays], ['business_timezone', input.businessTimezone], ['block_holiday_eves', input.blockHolidayEves],
     ['delivery_calendar_country', input.deliveryCalendarCountry], ['order_preparation_status', input.orderPreparationStatus],

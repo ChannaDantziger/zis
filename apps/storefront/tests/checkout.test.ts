@@ -29,18 +29,26 @@ async function ready(store: CheckoutStore) {
   await store.preview(items);
 }
 
-test('payment opens only after the order is saved and accepts the official hosted page', async () => {
+test('saved order can open the official hosted page when confirmation returns 404', async () => {
   let calls = 0;
   const store = setup({ startPayment: async (token) => {
     calls++; assert.equal(token, 'private-token');
     return { status: 'pending', url: 'https://testicredit.rivhit.co.il/payment/PaymentItems.aspx?Token=synthetic' };
-  } });
+  }, confirmation: async () => { throw new ApiError('Unavailable', 404, 'NOT_FOUND'); } });
   try {
+    assert.equal(store.canStartPayment, false);
     await store.startPayment(); assert.equal(calls, 0);
-    await ready(store); await store.submit(items); await store.startPayment();
+    await ready(store); await store.submit(items);
+    assert.equal(store.confirmation, null);
+    assert.equal(store.canStartPayment, true);
+    await store.startPayment();
     assert.equal(calls, 1);
     assert.match(store.paymentUrl, /^https:\/\/testicredit\.rivhit\.co\.il\//);
     assert.equal(store.showPendingEditor, false);
+    await store.refreshConfirmation();
+    assert.equal(store.paymentAccessUnavailable, true);
+    await store.startPayment();
+    assert.equal(calls, 1);
   } finally { store.dispose(); }
 });
 

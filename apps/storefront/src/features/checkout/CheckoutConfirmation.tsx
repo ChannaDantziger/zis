@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BundleCount } from '../bundles/BundleCount';
 import { checkoutStore } from './checkout.store';
 import { IcreditPayment } from './IcreditPayment';
+import { OrderSupportContacts } from './OrderSupportContacts';
 
 export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
   const store = checkoutStore;
@@ -11,7 +12,11 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
   const details = store.confirmation;
   if (details?.paymentStatus !== 'paid') return <Container size="sm" py="xl"><Stack gap="lg">
     <Title order={1}>{store.created.paymentStatus === 'paid' ? 'מאמתים את אישור ההזמנה' : 'תשלום ההזמנה'}</Title>
-    {store.created.paymentStatus === 'paid'
+    {store.paymentAccessUnavailable ? <Alert color="orange" role="alert" title="הגישה להזמנה אינה זמינה כרגע">
+      ייתכן שקישור התשלום פג. נסו לבדוק שוב את מצב ההזמנה. אם כבר לחצתם על חיוב, פנו אלינו לבירור לפני ניסיון נוסף.
+      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>בדיקת מצב ההזמנה מחדש</Button>
+      <OrderSupportContacts />
+    </Alert> : store.created.paymentStatus === 'paid'
       ? <Alert color="blue">התשלום אומת. פרטי ההזמנה יוצגו לאחר טעינת האישור מהשרת.
         <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>טעינת האישור</Button></Alert>
       : <><Alert color="blue">ההזמנה נשמרה וממתינה לתשלום. פרטי ההזמנה יוצגו לאחר שהתשלום יאומת.</Alert>
@@ -21,8 +26,8 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
           <Text fw={700}>סך הכול לתשלום: {store.created.total} ₪</Text>
         </Stack>
         <IcreditPayment /></>}
-    {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
-      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}
+    {!store.paymentAccessUnavailable && store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
+      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button><OrderSupportContacts /></Alert>}
   </Stack></Container>;
   const result = details;
   const address = details?.deliveryAddress;
@@ -30,6 +35,7 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
     <Text>תודה שהזמנתם זיס<br />ושנפגש בשמחות</Text><Text>צוות זיס</Text>
     <Button component={Link} to="/" onClick={() => store.dispose()}>להזמנות נוספות</Button>
     <Title order={1}>ההזמנה אושרה · מספר {result.orderNumber}</Title>
+    <OrderSupportContacts />
     <Paper withBorder radius="md" p="md"><Stack gap="sm"><Title order={2} size="h4">פרטי ההזמנה</Title>
       {details?.bundles?.map(bundle => <Stack key={bundle.orderBundleId} gap={2}>
         <Group justify="space-between"><div><Text fw={700}>{bundle.bundleName}</Text><BundleCount quantity={bundle.quantity} /></div><Text>{bundle.lineTotal} ₪</Text></Group>

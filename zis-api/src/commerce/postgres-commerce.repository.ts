@@ -6,6 +6,7 @@ import type {
   StoreStatusResponse,
 } from '../contracts/commerce.contracts.js';
 import { readDeliveryDates } from './delivery-dates.js';
+import { ORDER_SUPPORT_EMAIL_KEY, ORDER_SUPPORT_PHONE_KEY, ORDER_SUPPORT_WHATSAPP_KEY, readOrderSupport } from './order-support.js';
 import { ApiError } from '../http/api-error.js';
 import { readDeliveryHorizon } from '../operations/delivery-horizon.js';
 import type { SqlClient, SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
@@ -42,6 +43,9 @@ async function getStoreStatus(factory: SqlClientFactory): Promise<StoreStatusRes
       timezone: settings.timezone,
       sameDayCutoffTime: settings.sameDayCutoffTime,
       dispatchTime: settings.dispatchTime,
+      orderSupportPhone: settings.orderSupportPhone,
+      orderSupportEmail: settings.orderSupportEmail,
+      orderSupportWhatsapp: settings.orderSupportWhatsapp,
     };
   } finally {
     client.release?.();
@@ -147,13 +151,15 @@ export async function readSettings(client: SqlClient) {
   );
   const defaults = await client.query<DefaultRow>(
       `select default_key, default_value from public.system_defaults
-      where default_key in ('business_timezone', 'same_day_cutoff_time', 'max_advance_days', 'working_days', 'dispatch_time', 'block_holiday_eves') for share`,
+      where default_key in ('business_timezone', 'same_day_cutoff_time', 'max_advance_days', 'working_days', 'dispatch_time', 'block_holiday_eves', $1, $2, $3) for share`,
+      [ORDER_SUPPORT_PHONE_KEY, ORDER_SUPPORT_EMAIL_KEY, ORDER_SUPPORT_WHATSAPP_KEY],
   );
   const row = store.rows[0];
   if (!row) throw new ApiError(500, 'INTERNAL_ERROR', 'Store settings are not configured');
   // node-postgres already decodes JSONB; preserve scalar strings such as "09:00".
   const values = new Map(defaults.rows.map((item) => [item.default_key, item.default_value]));
   return {
+    ...readOrderSupport(values),
     storeOpen: row.store_open,
     lockMode: row.lock_mode,
     lockMessage: row.lock_message,

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createPostgresCommerceSettingsRepository } from './postgres-commerce-settings.repository.js';
 import type { SqlClient } from '../inventory/postgres-inventory.repository.js';
 import { ApiError } from '../http/api-error.js';
-import { readSettings } from '../commerce/postgres-commerce.repository.js';
+import { createPostgresCommerceRepository, readSettings } from '../commerce/postgres-commerce.repository.js';
 import { readDeliveryDates } from '../commerce/delivery-dates.js';
 import { assertDeliveryDateAllowed } from '../commerce/delivery-policy.js';
 
@@ -66,4 +66,26 @@ test('saving an admin horizon drives the customer calendar and quote policy, inc
     workingDays: context.workingDays, holidayDates: new Set<string>(), storeOpen: true };
   assert.doesNotThrow(() => assertDeliveryDateAllowed('2026-10-29', new Date('2026-10-26T06:00:00Z'), policy));
   assert.throws(() => assertDeliveryDateAllowed('2026-11-01', new Date('2026-10-26T06:00:00Z'), policy));
+});
+
+test('order support settings can be saved, published, and cleared independently', async () => {
+  const defaults = new Map<string, unknown>([['max_advance_days', 7]]);
+  const client = { async query(sql: string, params: readonly unknown[] = []) {
+    if (sql.includes('insert into public.system_defaults')) defaults.set(String(params[0]), JSON.parse(String(params[1])));
+    if (sql.includes('from public.system_defaults')) return { rows: [...defaults].map(([default_key, default_value]) => ({ default_key, default_value })) };
+    if (sql.includes('public.store_settings')) return { rows: [{ store_open: true, lock_mode: 'open', lock_message: null, minimum_product_subtotal: '0.00' }] };
+    return { rows: [] };
+  } } as unknown as SqlClient;
+  const factory = async () => client;
+  const admin = createPostgresCommerceSettingsRepository(factory);
+  const storefront = createPostgresCommerceRepository(factory);
+  const saved = await admin.updateBusinessSettings({ orderSupportPhone: '02-5555555', orderSupportEmail: 'support@example.invalid', orderSupportWhatsapp: '+972 50-0000000' }, 'manager');
+  assert.equal(saved.orderSupportPhone, '02-5555555');
+  assert.equal((await storefront.getStoreStatus()).orderSupportEmail, 'support@example.invalid');
+  assert.equal((await storefront.getStoreStatus()).orderSupportWhatsapp, '+972 50-0000000');
+  await admin.updateBusinessSettings({ orderSupportEmail: null, orderSupportWhatsapp: null }, 'manager');
+  const status = await storefront.getStoreStatus();
+  assert.equal(status.orderSupportPhone, '02-5555555');
+  assert.equal(status.orderSupportEmail, null);
+  assert.equal(status.orderSupportWhatsapp, null);
 });

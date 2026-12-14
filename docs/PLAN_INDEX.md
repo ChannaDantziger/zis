@@ -22,7 +22,7 @@
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
 | ניהול, הכנה, אריזה ומשלוח | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P7 |
-| Docker, פריסה וגיבויים | [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
+| Docker, פריסה וגיבויים | [מדריך GitHub באתר](GITHUB_WEB_DEPLOYMENT.md), [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
 | פתיחת שיחת עבודה | [START_NEW_CHAT](START_NEW_CHAT.md) |
 
 ## כללי מקור אמת
@@ -77,7 +77,8 @@
 | [HOSTINGER_REMOTE_ACCESS](HOSTINGER_REMOTE_ACCESS.md) | גישת HTTPS לעובדים מרחוק, Traefik, טיוטת Compose ודרישות לפני חיבור | טיוטה 22.11; תצורת VPS, כתובות ופריסה טרם אומתו |
 | [HOSTINGER_EMPLOYEE_RELEASE](HOSTINGER_EMPLOYEE_RELEASE.md) | שלבי העלאת ניסוי העובדים: GHCR, digests, Hostinger ו־HTTPS | הכנה מקומית 23.11; DNS, החלטת ניסוי ופריסה ממתינים |
 | [HOSTINGER_NEXT_STEPS](HOSTINGER_NEXT_STEPS.md) | החלטת נתונים חיים, גיבויים, Git, חיבור Hostinger ובדיקת תפעול | החלטה ודיווח בעלת האתר 19.11; תשתית ובדיקות תפעול פתוחות |
-| [PRODUCTION_GIT_BRANCHES](PRODUCTION_GIT_BRANCHES.md) | החלטת ענף production, מסלול PR ופקודות לקראת Hostinger Docker VPS | ענף מקומי ומרוחק קיים לפי בדיקה 18.11; CI/Hosting טרם הוגדרו |
+| [PRODUCTION_GIT_BRANCHES](PRODUCTION_GIT_BRANCHES.md) | החלטת ענף production ורקע היסטורי על מסלול PR ו־Hostinger | תכנון 18–19.11; למסלול העדכני ראו GITHUB_WEB_DEPLOYMENT |
+| [GITHUB_WEB_DEPLOYMENT](GITHUB_WEB_DEPLOYMENT.md) | מדריך לבעלת האתר לפתיחת PR, בדיקות, מיזוג ומעקב אחרי Docker/Hostinger דרך אתר GitHub | הוראות לפי workflow במאגר, 14.12; אינן אישור לפריסה |
 | [PRODUCTION_READINESS_PHASE_0](PRODUCTION_READINESS_PHASE_0.md) | תוצר שלב 0: חסמי השקת חנות בנפרד מחסמי Staging/CI/Docker, ראיות, אחראים ותנאי סגירה | סקירת תיעוד וקבצים מ־17.11.2026; לא בדיקת שירות חי |
 | [START_NEW_CHAT](START_NEW_CHAT.md) · [גרסה ישנה ב־OLD](OLD/START_NEW_CHAT_2026-10.md) | סדר קריאה והוראת המשך; הגרסה הישנה אינה בשימוש כהוראות פעילות | עזר עבודה |
 

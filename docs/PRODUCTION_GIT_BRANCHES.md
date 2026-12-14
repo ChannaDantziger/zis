@@ -1,5 +1,7 @@
 # מבנה Git ו־PR לפריסת Hostinger
 
+**מדריך הפעולות העדכני, 14.12.2026:** [PR מענף העבודה ישירות אל production, בדיקות, מיזוג ומעקב אחרי Docker ו־Hostinger](GITHUB_WEB_DEPLOYMENT.md). פקודת `gh pr create --base production --head (git branch --show-current) --fill` פותחת PR בלבד; המיזוג אל `production` מפעיל את [workflow הפריסה](../.github/workflows/deploy.yml). גם [CI](../.github/workflows/ci.yml) קיים כעת. מסלול `master` המתואר להלן הוא תכנון היסטורי מ־18–19.11, ואינו סדר הפעולות של המדריך העדכני.
+
 [README](../README.md) · [תוכנית פריסה](PRODUCTION_DEPLOYMENT_PLAN.md) · [מוכנות שלב 0](PRODUCTION_READINESS_PHASE_0.md).
 
 **החלטת בעלת האתר, 18.11.2026:** `production` יהיה ענף הגרסה החיה. שינוי נכנס אליו דרך Pull Request מאושר; לאחר הקמת Docker ו־CI, מיזוג אליו יפעיל פריסה ל־Hostinger. החלטת הענפים התקבלה, אך החיבור לאירוח עדיין לא הוגדר.

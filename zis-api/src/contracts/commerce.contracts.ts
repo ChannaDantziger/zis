@@ -125,6 +125,9 @@ export interface AvailabilityResponse {
 }
 
 export interface StoreStatusResponse {
+  orderSupportPhone?: string | null;
+  orderSupportEmail?: string | null;
+  orderSupportWhatsapp?: string | null;
   storeOpen: boolean;
   minimumProductSubtotal?: string;
   lockMode: 'open' | 'closed' | 'scheduled';
