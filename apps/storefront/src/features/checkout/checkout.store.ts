@@ -57,6 +57,13 @@ export class CheckoutStore {
     this.dispose();
     this.deliveryDate = ''; this.shippingZoneId = '';
   }
+  resetForNewOrder() {
+    if (this.busy || this.retryPending || this.pendingUpdatePending || this.paymentLoading) return false;
+    this.dispose();
+    this.deliveryDate = ''; this.shippingZoneId = '';
+    cartStore.clear();
+    return true;
+  }
   get pendingItemsChanged() { return JSON.stringify(this.pendingItems) !== this.savedPendingItems || JSON.stringify(this.pendingBundles) !== this.savedPendingBundles; }
   get showPendingEditor() { return Boolean(this.created?.status === 'ordered' && this.created.paymentStatus === 'pending' && !this.paymentUrl && (!this.confirmation || this.confirmation.paymentStatus === 'pending')); }
   get canEditPending() { return this.showPendingEditor && Boolean(this.token && this.created?.version) && !this.busy && !this.pendingUpdate && !this.pendingConflict; }

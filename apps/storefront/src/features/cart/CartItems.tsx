@@ -53,7 +53,7 @@ export const CartItems = observer(function CartItems() {
                   w={130}
                   onChange={(value) => { if (typeof value === 'number') cartStore.setQuantity(key, value); }}
                 />
-                <Button variant="subtle" color="red" onClick={() => cartStore.removeItem(key)} aria-label={`הסרת ${details?.product.name ?? 'מוצר'} מהעגלה`}>הסרה</Button>
+                <Button variant="subtle" onClick={() => cartStore.removeItem(key)} aria-label={`הסרת ${details?.product.name ?? 'מוצר'} מהעגלה`}>הסרה</Button>
               </Group>
             </Stack>
           </Card>

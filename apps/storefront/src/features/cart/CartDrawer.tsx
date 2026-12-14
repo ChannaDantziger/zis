@@ -1,13 +1,15 @@
-import { useEffect } from 'react';
-import { Alert, Button, Drawer, Stack } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Drawer, Group, Modal, Stack, Text } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cartStore } from '../../stores/cart.store';
 import { CartItems } from './CartItems';
 import { checkoutStore } from '../checkout/checkout.store';
 
 export const CartDrawer = observer(function CartDrawer() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [resetMode, setResetMode] = useState<'clear' | 'new' | null>(null);
   useEffect(() => { if (cartStore.isOpen) void cartStore.refresh(); }, [cartStore.isOpen]);
   return (
     <Drawer opened={cartStore.isOpen} onClose={cartStore.close} title="העגלה שלך" position="left" size="md" className="cart-drawer">
@@ -18,7 +20,24 @@ export const CartDrawer = observer(function CartDrawer() {
           if (location.pathname !== '/checkout') checkoutStore.startNewCheckout();
           cartStore.close();
         }}>{checkoutStore.hasPendingOrder ? 'חזרה להזמנה הממתינה' : 'מעבר להזמנה'}</Button>}
+        {checkoutStore.hasPendingOrder && <Button variant="light" disabled={checkoutStore.busy || checkoutStore.paymentLoading || checkoutStore.retryPending || checkoutStore.pendingUpdatePending} onClick={() => setResetMode('new')}>התחלת הזמנה חדשה</Button>}
+        {cartStore.totalSets > 0 && <Button variant="subtle" disabled={checkoutStore.busy || checkoutStore.paymentLoading || checkoutStore.retryPending || checkoutStore.pendingUpdatePending} onClick={() => setResetMode('clear')}>ניקוי הסל</Button>}
       </Stack>
+      <Modal opened={resetMode !== null} onClose={() => setResetMode(null)} title={resetMode === 'new' ? 'התחלת הזמנה חדשה' : 'ניקוי הסל'} centered>
+        <Stack>
+          <Text>הפריטים יוסרו מהסל ותוכלו להתחיל מחדש.</Text>
+          {checkoutStore.hasPendingOrder && <Text>לא ניתן יהיה לחזור להזמנה הממתינה.</Text>}
+          <Group justify="end">
+            <Button variant="subtle" onClick={() => setResetMode(null)}>חזרה</Button>
+            <Button onClick={() => {
+              const mode = resetMode;
+              if (!checkoutStore.resetForNewOrder()) return;
+              setResetMode(null);
+              if (mode === 'new' || location.pathname === '/checkout') { cartStore.close(); navigate('/catalog'); }
+            }}>{resetMode === 'new' ? 'ניקוי והתחלת הזמנה חדשה' : 'ניקוי הסל'}</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Drawer>
   );
 });
