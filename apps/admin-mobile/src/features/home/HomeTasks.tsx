@@ -25,14 +25,14 @@ export function HomeTasks({ tasks, error }: { tasks: HomeTask[]; error?: string 
     onSuccess: async () => { setNote(''); await refresh(); } });
   return <Card withBorder radius="lg" className="home-panel" id="home-tasks">
     <Group justify="space-between" mb="md"><div><Title order={2}>דורש טיפול · משימות</Title><Text size="sm" c="dimmed">לרשום, להעביר שלב ולקרוא את כל ההערות</Text></div><Text fw={700}>{tasks.filter(task => task.status !== 'closed').length} פעילות</Text></Group>
-    {error && <Alert color="red" mb="md" title="לא ניתן לטעון משימות">{error}</Alert>}
+    {error && <Alert color="zisBrown" mb="md" title="לא ניתן לטעון משימות">{error}</Alert>}
     <form onSubmit={event => { event.preventDefault(); if (title.trim()) create.mutate(); }}>
       <SimpleGrid cols={{ base: 1, sm: 3 }}><TextInput label="מה צריך לעשות?" required maxLength={200} value={title} onChange={event => setTitle(event.currentTarget.value)} />
         <Textarea label="פרטים נוספים" maxLength={5000} value={description} onChange={event => setDescription(event.currentTarget.value)} />
         <Select label="מצב התחלתי" value={initial} data={STAGES} onChange={value => setInitial(value as TaskStage)} /></SimpleGrid>
       <Button type="submit" mt="sm" loading={create.isPending} disabled={!title.trim() || Boolean(error)}>הוספת משימה</Button>
     </form>
-    {create.isError && <Alert color="red" mt="sm">{create.error.message}</Alert>}
+    {create.isError && <Alert color="zisBrown" mt="sm">{create.error.message}</Alert>}
     <SimpleGrid cols={{ base: 1, sm: 3 }} mt="xl" spacing="sm">{STAGES.map(stage => <div className="home-task-column" data-task-stage={stage.value} key={stage.value}>
       <Group gap="xs"><TaskIcon status={stage.value} /><Title order={3}>{stage.label} · {tasks.filter(task => task.status === stage.value).length}</Title></Group>
       {tasks.filter(task => task.status === stage.value).map(task => <button type="button" key={task.taskId} className="home-task-card" onClick={() => { setSelectedId(task.taskId); setNext(task.status); setNote(''); update.reset(); }}>
@@ -47,7 +47,7 @@ export function HomeTasks({ tasks, error }: { tasks: HomeTask[]; error?: string 
         <Select label="מצב חדש" value={next} data={STAGES} onChange={value => setNext(value as TaskStage)} />
         <Textarea label="הערה למעבר או למצב הנוכחי" value={note} maxLength={5000} onChange={event => setNote(event.currentTarget.value)} />
         <Button loading={update.isPending} disabled={next === selected.status && !note.trim()} onClick={() => update.mutate()}>שמירת מצב והערה</Button>
-        {update.isError && <Alert color="red">{update.error.message}</Alert>}
+        {update.isError && <Alert color="zisBrown">{update.error.message}</Alert>}
       </Stack>}
     </Modal>
   </Card>;

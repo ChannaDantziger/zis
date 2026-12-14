@@ -1,8 +1,9 @@
-import type { SqlClient, SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
+import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import type { AdminOrderRow, AdminOrdersQuery, DashboardData, DashboardRepository, ProductionSummary } from './dashboard.types.js';
 import { readOrderDetails } from './postgres-order-details.js';
 import { listOrdersWithClient } from './postgres-order-list.js';
 import { readOrderPage } from './postgres-order-page.js';
+import { readProduction } from './postgres-production.js';
 
 interface CountRow { [key: string]: unknown; status: AdminOrderRow['status']; count: number; }
 interface TaskRow { [key: string]: unknown; task_id: string; title: string; priority: string; order_id: string | null; }
@@ -31,7 +32,7 @@ async function getDashboard(factory: SqlClientFactory, date: string, adminUserId
       client.query<TaskRow>(`select admin_task_id as task_id, title, priority, order_id from public.admin_tasks where status = 'open' order by case priority when 'critical' then 0 when 'high' then 1 else 2 end, created_at limit 20`),
       client.query<{ count: number }>(`select count(*)::int as count from public.admin_tasks where status = 'open'`),
       listOrdersWithClient(client, { deliveryDate: date, sortBy: 'status', sortDirection: 'asc' }, 5),
-      getProductionWithClient(client, date),
+      readProduction(client, date),
     ]);
     return {
       date,
@@ -54,18 +55,5 @@ async function listOrders(factory: SqlClientFactory, query: AdminOrdersQuery): P
 
 async function getProduction(factory: SqlClientFactory, date: string): Promise<ProductionSummary[]> {
   const client = await factory();
-  try { return await getProductionWithClient(client, date); } finally { client.release?.(); }
-}
-
-async function getProductionWithClient(client: SqlClient, date: string): Promise<ProductionSummary[]> {
-  const result = await client.query<ProductionSummary & { [key: string]: unknown }>(
-    `select oi.product_variant_id as "productVariantId", oi.product_name_snapshot as "productName",
-            oi.variant_name_snapshot as "variantName", null::text as "imagePath",
-            sum(oi.quantity_sets)::int as "requiredSets", count(distinct o.order_id)::int as "orderCount",
-            bool_or(exists (select 1 from public.admin_tasks task where task.order_id = o.order_id and task.status = 'open')) as "hasOpenTask"
-       from public.orders o join public.order_items oi on oi.order_id = o.order_id
-      where o.delivery_date = $1 and o.payment_status = 'paid' and o.status in ('ordered', 'in_preparation')
-      group by oi.product_variant_id, oi.product_name_snapshot, oi.variant_name_snapshot
-      order by oi.product_name_snapshot, oi.variant_name_snapshot`, [date]);
-  return result.rows;
+  try { return await readProduction(client, date); } finally { client.release?.(); }
 }

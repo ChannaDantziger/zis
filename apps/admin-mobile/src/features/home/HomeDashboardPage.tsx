@@ -59,7 +59,7 @@ export function HomeDashboardPage() {
     <Modal opened={Boolean(openOrderId)} onClose={() => setOpenOrderId(null)} title="פרטי הזמנה" size="xl" fullScreen={Boolean(mobile)}>
       {openOrderId && <DetailedOrderPage selectedOrderId={openOrderId} itemImages={todayOrders.find(order => order.orderId === openOrderId)?.items ?? productionQuery.data?.orders.find(order => order.orderId === openOrderId)?.items ?? cityQuery.data?.orders.find(order => order.orderId === openOrderId)?.items ?? []} />}
     </Modal>
-    {summaryQuery.isError && <Alert color="orange">מונה ההתראות אינו זמין כרגע.</Alert>}
+    {summaryQuery.isError && <Alert color="zisBrown">מונה ההתראות אינו זמין כרגע.</Alert>}
   </Stack>;
 }
 

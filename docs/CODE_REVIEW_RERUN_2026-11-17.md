@@ -38,7 +38,7 @@
 
 ### 4. חוסם השקה ידוע — תשלום אמיתי עדיין אינו ממומש
 
-כפי שנמצא בדוח הקודם, [`order.service.ts`](../zis-api/src/commerce/order.service.ts) יוצר הזמנה `pending`, ו־[`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts) מאשר רק `is_test`. [P6](IMPLEMENTATION_PLAN.md) עדיין פתוח. זהו פער מתוכנן ולא רגרסיה מהדיפ החדש. יש להשלים ספק, אימות Webhook, מלאי ומסמכים לפני השקה.
+כפי שנמצא בדוח הקודם, [`order.service.ts`](../zis-api/src/commerce/order.service.ts) יוצר הזמנה `pending`, ו־[`test-payment.service.ts`](ICREDIT_PAYMENT.md) מאשר רק `is_test`. [P6](IMPLEMENTATION_PLAN.md) עדיין פתוח. זהו פער מתוכנן ולא רגרסיה מהדיפ החדש. יש להשלים ספק, אימות Webhook, מלאי ומסמכים לפני השקה.
 
 ## עדכון שני הממצאים שעליהם דיברנו
 

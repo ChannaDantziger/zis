@@ -4,12 +4,14 @@ import type { ManagedCatalog, ManagedProduct } from './catalog.types.js';
 import type { ManagedCategory } from './catalog.types.js';
 
 const EMPTY_PRODUCT = { productId: '', categoryId: '', name: '', description: null as string | null, setSize: 1, pricePerUnit: '0.00', availableItems: 0, displayOrder: 10, status: 'active' as const, version: '', isVisible: false, visibilityReasons: ['המוצר טרם נשמר'], images: [] };
+const IMAGE_RETRY_COOLDOWN_MS = 60_000;
 
 export class CatalogStore {
   private generation = 0;
   private loadSequence = 0;
   private savedProductId = '';
   private productSnapshot = '';
+  private lastImageRefresh = 0;
   catalog: ManagedCatalog | null = null;
   product: ManagedProduct | null = null;
   page = 1;
@@ -27,6 +29,12 @@ export class CatalogStore {
   setEditorMode(mode: 'basic' | 'advanced') { if (!this.saving) this.editorMode = mode; }
   selectCategory(categoryId: string) { if (this.saving || !this.close()) return; this.selectedCategoryId = categoryId; this.page = 1; this.success = ''; void this.load(1); }
   get productNeedsRefresh() { return !!this.savedProductId; }
+  refreshFailedImages() {
+    const now = Date.now();
+    if (this.loading || now - this.lastImageRefresh < IMAGE_RETRY_COOLDOWN_MS) return;
+    this.lastImageRefresh = now;
+    void this.load();
+  }
   reset() { this.savedProductId = ''; this.generation++; this.loadSequence++; this.catalog = null; this.product = null; this.category = null; this.selectedCategoryId = ''; this.editorMode = 'basic'; this.page = 1; this.loading = false; this.saving = false; this.error = this.success = ''; }
   async load(page = this.page) {
     const generation = this.generation, sequence = ++this.loadSequence;
@@ -54,7 +62,7 @@ export class CatalogStore {
       const result = await request<{ categoryId: string }>(isEdit ? `/admin/categories/${form.categoryId}` : '/admin/categories', { method: isEdit ? 'PATCH' : 'POST', body: JSON.stringify({ name: form.name, sortOrder: form.sortOrder, status: form.status }) });
       if (generation !== this.generation) return;
       this.category = null;
-      if (!isEdit) { this.selectedCategoryId = result.categoryId; this.page = 1; }
+      if (!isEdit && !this.product && !this.selectedCategoryId) { this.selectedCategoryId = result.categoryId; this.page = 1; }
       await this.load();
       if (generation === this.generation) this.success = isEdit ? 'הקטגוריה עודכנה' : 'הקטגוריה נוצרה';
     } catch (error) { runInAction(() => { if (generation === this.generation) this.error = message(error); }); }

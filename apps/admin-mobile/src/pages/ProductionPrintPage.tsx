@@ -27,12 +27,7 @@ export function ProductionPrintPage() {
     return () => { document.title = previousTitle; };
   }, [date]);
   const report = query.data;
-  const production = report?.production.reduce((groups, item) => {
-    const existing = groups.get(item.productName);
-    if (existing) { existing.requiredSets += item.requiredSets; existing.hasOpenTask ||= item.hasOpenTask; }
-    else groups.set(item.productName, { productName: item.productName, requiredSets: item.requiredSets, hasOpenTask: item.hasOpenTask });
-    return groups;
-  }, new Map<string, { productName: string; requiredSets: number; hasOpenTask: boolean }>());
+  const production = report?.production;
   const generatedAt = query.dataUpdatedAt ? new Intl.DateTimeFormat('he-IL', {
     timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short',
   }).format(new Date(query.dataUpdatedAt)) : '';
@@ -53,15 +48,15 @@ export function ProductionPrintPage() {
           <Text size="sm">נשלף: {generatedAt} · שעון ישראל</Text>
           <Group gap="xl">
             <Text>הזמנות פעילות ליום: {report.todayOrderCount}</Text>
-            <Text>מוצרים להכנה: {production?.size ?? 0}</Text>
-            <Text>סך Sets להכנה: {Array.from(production?.values() ?? []).reduce((total, item) => total + item.requiredSets, 0)}</Text>
+            <Text>מוצרים / וריאציות להכנה: {production?.length ?? 0}</Text>
+            <Text>סך יחידות להכנה: {(production ?? []).reduce((total, item) => total + item.requiredUnits, 0)}</Text>
           </Group>
-          <Text size="sm" c="dimmed">סך ההזמנות כולל את כל ההזמנות הפעילות ליום. הרשימה מטה כוללת רק פריטים שנדרשים להכנה לפי המצב הנוכחי.</Text>
-          {production?.size ? <Table.ScrollContainer minWidth={500} className="production-print-table">
+          <Text size="sm" c="dimmed">סך ההזמנות כולל את כל ההזמנות הפעילות ליום. רשימת הייצור כוללת יחידות ממוצרים בודדים ומרכיבי מארזים בהזמנות ששולמו וממתינות או בהכנה. מספר ההזמנות נספר בנפרד לכל מוצר; אין לחבר את העמודה לסך ההזמנות.</Text>
+          {production?.length ? <Table.ScrollContainer minWidth={500} className="production-print-table">
             <Table withTableBorder withColumnBorders striped>
-              <Table.Thead><Table.Tr><Table.Th>מוצר</Table.Th><Table.Th>Sets להכנה</Table.Th><Table.Th>דורש טיפול</Table.Th></Table.Tr></Table.Thead>
-              <Table.Tbody>{[...production.values()].map((item) => <Table.Tr key={item.productName}>
-                <Table.Td>{item.productName}</Table.Td><Table.Td>{item.requiredSets}</Table.Td>
+              <Table.Thead><Table.Tr><Table.Th>מוצר</Table.Th><Table.Th>יחידות להכנה</Table.Th><Table.Th>הזמנות</Table.Th><Table.Th>דורש טיפול</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>{production.map((item) => <Table.Tr key={item.key}>
+                <Table.Td>{item.productName}{item.variantName && <Text size="sm" c="dimmed">{item.variantName}</Text>}</Table.Td><Table.Td>{item.requiredUnits}</Table.Td><Table.Td>{item.orderCount}</Table.Td>
                 <Table.Td>{item.hasOpenTask ? 'משימה פתוחה' : '—'}</Table.Td>
               </Table.Tr>)}</Table.Tbody>
             </Table>

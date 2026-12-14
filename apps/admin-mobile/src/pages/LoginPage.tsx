@@ -34,8 +34,8 @@ export function LoginPage() {
 
   return <Center mih="100vh" p="md" className="login-page"><Card component="form" onSubmit={submit} withBorder radius="xl" p={{ base: 'lg', sm: 36 }} maw={440} w="100%" shadow="sm">
     <Stack gap="lg">
-      <Stack align="center" gap="xs"><ThemeIcon size={54} radius="xl" color="orange"><IconTruck size={28} /></ThemeIcon><Title order={1}>כניסה לניהול ZIS</Title><Text c="dimmed" ta="center">ניהול הזמנות, ייצור ומשלוחים במקום אחד</Text></Stack>
-      {error && <Alert color="red" icon={<IconLock size={18} />} title="לא הצלחנו להתחבר">{error}</Alert>}
+      <Stack align="center" gap="xs"><ThemeIcon size={54} radius="xl" color="zisBrown"><IconTruck size={28} /></ThemeIcon><Title order={1}>כניסה לניהול ZIS</Title><Text c="dimmed" ta="center">ניהול הזמנות, ייצור ומשלוחים במקום אחד</Text></Stack>
+      {error && <Alert color="zisBrown" icon={<IconLock size={18} />} title="לא הצלחנו להתחבר">{error}</Alert>}
       <TextInput label="אימייל" type="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.currentTarget.value)} required autoComplete="email" />
       <PasswordInput label="סיסמה" placeholder="הסיסמה שלך" value={password} onChange={(event) => setPassword(event.currentTarget.value)} required autoComplete="current-password" />
       <Button type="submit" size="md" loading={isSubmitting} fullWidth>כניסה לדשבורד</Button>

@@ -13,7 +13,7 @@ export function ClosuresSettings({ closures, onSave, saving }: { closures: Admin
     {!closures.length && <Text>אין כרגע תאריכים חסומים.</Text>}
     <Accordion variant="separated">
       {closures.map((closure) => <Accordion.Item key={closure.storeClosureId} value={closure.storeClosureId}>
-        <Accordion.Control><Group><Text>{closure.reason || 'סגירה מתוזמנת'}</Text><Badge color={closure.isActive ? 'orange' : 'gray'}>{closure.isActive ? 'פעילה' : 'לא פעילה'}</Badge></Group>
+        <Accordion.Control><Group><Text>{closure.reason || 'סגירה מתוזמנת'}</Text><Badge color={closure.isActive ? 'zisBrown' : 'gray'}>{closure.isActive ? 'פעילה' : 'לא פעילה'}</Badge></Group>
           <Text size="sm" c="dimmed">{new Date(closure.startsAt).toLocaleString('he-IL')} — {new Date(closure.endsAt).toLocaleString('he-IL')}</Text>
         </Accordion.Control>
         <Accordion.Panel><ClosureForm closure={closure} onSave={onSave} saving={saving} /></Accordion.Panel>
@@ -42,7 +42,7 @@ function ClosureForm({ closure, onSave, saving }: { closure?: AdminStoreClosure;
     </SimpleGrid>
     <TextInput label="סיבה לסגירה" disabled={saving} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.currentTarget.value })} />
     <Switch label="התאריך חסום להזמנות" disabled={saving} checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.currentTarget.checked })} />
-    {form.startsAt && form.endsAt && !valid && <Alert color="red">תאריך הסיום צריך להיות אחרי תאריך ההתחלה.</Alert>}
+    {form.startsAt && form.endsAt && !valid && <Alert color="zisBrown">תאריך הסיום צריך להיות אחרי תאריך ההתחלה.</Alert>}
     <Group><Button type="submit" loading={saving} disabled={!valid}>{closure ? 'שמירת השינוי' : 'הוספת תאריך חסום'}</Button></Group>
   </Stack></form>;
 }

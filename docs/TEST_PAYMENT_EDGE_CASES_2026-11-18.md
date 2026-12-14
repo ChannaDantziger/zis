@@ -21,7 +21,7 @@
 | מקרה / טריגר | התוצאה הרצויה | ראיה ומצב | השלמה נדרשת |
 |---|---|---|---|
 | 1. כניסת מנהלת תקינה ויצירת ניסוי | הזמנה אחת `is_test`, שם/רחוב מסומנים | [`order.service.ts`](../zis-api/src/commerce/order.service.ts), בדיקת API ממוקדת עברה | HTTP ודפדפן מול סביבה מבודדת |
-| 2. תפקיד חסר, נהג או חשבון לא פעיל | 401/403 בלי כתיבת הזמנה/תשלום | [`admin-test-orders.controller.ts`](../zis-api/src/controllers/admin-test-orders.controller.ts); בדיקות HTTP קיימות, לא רצו כאן עקב מגבלת localhost קודמת | הרצת HTTP בסביבה שמאפשרת socket |
+| 2. תפקיד חסר, נהג או חשבון לא פעיל | 401/403 בלי כתיבת הזמנה/תשלום | [`admin-test-orders.controller.ts`](ICREDIT_PAYMENT.md); בדיקות HTTP קיימות, לא רצו כאן עקב מגבלת localhost קודמת | הרצת HTTP בסביבה שמאפשרת socket |
 | 3. גוף לקוח מנסה לקבוע `isTest`, סכום או סטטוס | דחייה; השרת מקור האמת | [`order-validation.ts`](../zis-api/src/commerce/order-validation.ts); בדיקת API עברה | אין לבדיקת קבלה זו תלות חיה |
 | 4. יצירה חוזרת באותו Idempotency-Key | אותה הזמנה, ללא כפילות | [`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts); בדיקות שירות קיימות | ניסיון HTTP עם אובדן תשובה |
 | 5. אותו מפתח עם תוכן אחר | 409, אין הזמנה נוספת | repository ו־[`order.service.test.ts`](../zis-api/src/commerce/order.service.test.ts) | אימות DB משולב |
@@ -30,7 +30,7 @@
 | 8. רענון דף לפני אישור מנהלת | לשחזר הזמנה, לדרוש כניסה חוזרת, לא לשמור סיסמה | קוד `load` ו־`TestCheckoutAccess`; בדיקת מסלול ניסוי עוברת, אך אינה מבצעת רענון דף | בדיקה עם Store חדש, `sessionStorage` וכניסה חוזרת |
 | 9. הרשאת מנהלת פגה לפני יצירה/אישור | לחסום פעולה ולבקש כניסה חוזרת | `checkout.store.ts` מגביל חלון מקומי ל־60 שניות; השרת מאמת מנהלת שוב | בדיקות זמן ופקיעת token בפועל |
 | 10. אסימון אישור אורח פג/בוטל | 404, בלי חשיפת הזמנה | [`postgres-order.repository.ts`](../zis-api/src/commerce/postgres-order.repository.ts) בודק תפוגה וביטול; בדיקת שירות עברה | החלטה על דרך התאוששות ללקוחה אחרי תפוגה |
-| 11. ניסיון לאשר הזמנה רגילה במסלול ניסוי | 403, ללא חיוב או שינוי מלאי | [`test-payment.service.ts`](../zis-api/src/commerce/test-payment.service.ts); בדיקה ממוקדת עברה | בדיקת הרשאה מחוברת |
+| 11. ניסיון לאשר הזמנה רגילה במסלול ניסוי | 403, ללא חיוב או שינוי מלאי | [`test-payment.service.ts`](ICREDIT_PAYMENT.md); בדיקה ממוקדת עברה | בדיקת הרשאה מחוברת |
 | 12. הזמנה/פריטים השתנו במקביל | עצירה, רענון גרסה ורשימת פריטים | `expectedVersion`, `ORDER_CHANGED` ב־`checkout.store.ts` ובשירות; בדיקות API חלקיות | בדיקת שתי בקשות מתחרות מול DB מבודד |
 | 13. מחיר/תאריך/כלל משלוח השתנו לפני אישור | אין מעבר ל־paid אם החישוב אינו תקף | השירות מחשב Quote מחדש; בדיקות מבודדות קודמות ב־[`PAYMENT_TEST_RESULTS.md`](PAYMENT_TEST_RESULTS.md) | לאמת מול נתוני staging |
 | 14. מלאי אזל או גודל סט השתנה | rollback מלא; אין תשלום או הפחתת מלאי חלקית | השירות נועל מלאי; בדיקות ממוקדות ו־PGlite עברו | תחרות DB אמיתית עם שני מאשרים |

@@ -12,4 +12,6 @@ export const checkoutApi: CheckoutApi = {
   create: (input, key) => apiRequest('/orders', { ...json(input), headers: { 'Idempotency-Key': key } }),
   confirmation: (token) => apiRequest('/orders/confirmation',
     { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }),
+  startPayment: (token) => apiRequest('/orders/payment',
+    { method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }),
 };

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiRequest, ApiError } from '../../shared/api/http-client';
 import type { CatalogCategory, CatalogProduct, CatalogQuery, CatalogResponse } from './types';
 
@@ -25,7 +25,7 @@ export function useProductQuery(productId: string | undefined) {
 }
 
 export function useProductsQuery(query: CatalogQuery) {
-  return useQuery({ queryKey: ['catalog', query], queryFn: ({ signal }) => getProducts(query, signal) });
+  return useQuery({ queryKey: ['catalog', query], queryFn: ({ signal }) => getProducts(query, signal), placeholderData: keepPreviousData });
 }
 
 export function useCategoriesQuery() {

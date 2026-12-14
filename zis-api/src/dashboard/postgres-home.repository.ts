@@ -1,11 +1,12 @@
 import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import type { HomeOrder, HomeOrderRepository } from './home.types.js';
+import type { OrderBundleSnapshot } from '../contracts/commerce.contracts.js';
 
 interface HomeRow {
   orderId: string; orderNumber: string; status: HomeOrder['status']; paymentStatus: string; isTest: boolean;
   deliveryDate: string; city: string; address: string; zoneName: string | null; version: string; packageCount: number | null;
   orderItemId: string | null; productName: string | null; variantName: string | null;
-  quantitySets: number | null; categoryName: string | null; productId: string | null;
+  quantitySets: number | null; setSize: number | null; categoryName: string | null; productId: string | null;
   productVariantId: string | null; imagePath: string | null;
   [key: string]: unknown;
 }
@@ -25,7 +26,7 @@ async function listHomeOrders(factory: SqlClientFactory, from: string, to: strin
              z.name as "zoneName", o.package_count as "packageCount", extract(epoch from o.updated_at)::text as version,
              oi.order_item_id as "orderItemId",
              oi.product_name_snapshot as "productName", oi.variant_name_snapshot as "variantName",
-             oi.quantity_sets as "quantitySets", coalesce(c.name, 'ללא קטגוריה') as "categoryName",
+             oi.quantity_sets as "quantitySets", oi.set_size_snapshot as "setSize", coalesce(c.name, 'ללא קטגוריה') as "categoryName",
              oi.product_id as "productId", oi.product_variant_id as "productVariantId",
              image.storage_path as "imagePath"
         from public.orders o
@@ -53,9 +54,24 @@ async function listHomeOrders(factory: SqlClientFactory, from: string, to: strin
         orders.set(row.orderId, order);
       }
       if (row.orderItemId) order.items.push({ orderItemId: row.orderItemId, productName: row.productName ?? '',
-        variantName: row.variantName ?? '', quantitySets: Number(row.quantitySets ?? 0),
+        variantName: row.variantName ?? '', quantitySets: Number(row.quantitySets ?? 0), setSize: row.setSize,
         categoryName: row.categoryName ?? 'ללא קטגוריה', productId: row.productId,
         productVariantId: row.productVariantId, imagePath: row.imagePath, imageUrl: null });
+    }
+    const schema = await client.query<{ present: boolean }>(`select to_regclass('public.order_bundles') is not null as present`);
+    if (schema.rows[0]?.present && orders.size) {
+      const bundles = await client.query<{ order_id: string; bundle: OrderBundleSnapshot }>(`select b.order_id,jsonb_build_object(
+          'orderBundleId',b.order_bundle_id,'bundleId',b.bundle_id,'categoryId',b.category_id,
+          'bundleName',b.bundle_name_snapshot,'categoryName',b.category_name_snapshot,'unitCount',b.unit_count_snapshot,'imagePath',b.image_path_snapshot,
+          'quantity',b.quantity,'unitPrice',b.unit_price_snapshot::text,'lineTotal',b.line_total::text,
+          'components',coalesce((select jsonb_agg(jsonb_build_object('productId',c.product_id,'productName',c.product_name_snapshot,
+            'quantity',c.quantity_per_bundle,'unitPrice',c.unit_price_snapshot::text,'imagePath',c.image_path_snapshot) order by c.product_id)
+            from public.order_bundle_components c where c.order_bundle_id=b.order_bundle_id),'[]'::jsonb)) as bundle
+        from public.order_bundles b where b.order_id=any($1::uuid[]) order by b.order_id,b.created_at,b.order_bundle_id`, [[...orders.keys()]]);
+      for (const row of bundles.rows) {
+        const order = orders.get(row.order_id);
+        if (order) (order.bundles ??= []).push(row.bundle);
+      }
     }
     return [...orders.values()];
   } finally { client.release?.(); }

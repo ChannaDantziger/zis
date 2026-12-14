@@ -40,18 +40,18 @@ export const NotificationsPage = observer(function NotificationsPage() {
         <Switch label="הודעה על מצב הדורש פעולה" checked={ui.draft.pushActionRequiredEnabled ?? preferences.data.pushActionRequiredEnabled} disabled={save.isPending} onChange={(event) => ui.setActionRequired(event.currentTarget.checked)} />
         <Group><Button loading={save.isPending} disabled={!Object.keys(ui.draft).length} onClick={() => save.mutate({ ...ui.draft })}>שמירת העדפות</Button>
           <Button variant="subtle" disabled={save.isPending || !Object.keys(ui.draft).length} onClick={() => ui.clearDraft()}>ביטול שינויים</Button></Group>
-        {save.isError && <Alert color="red">{save.error.message}</Alert>}
+        {save.isError && <Alert color="zisBrown">{save.error.message}</Alert>}
         {save.isSuccess && !Object.keys(ui.draft).length && <Text c="teal">ההעדפות נשמרו. שליחת Push עדיין אינה מחוברת.</Text>}
       </>}
     </Stack></Card>
     <Group justify="space-between"><Select label="מצב קריאה" value={filter} data={FILTER_OPTIONS} allowDeselect={false} disabled={markRead.isPending} onChange={(value) => { if (value) ui.setFilter(value as NotificationFilter); }} />
       <Text>{query.data?.unreadCount ?? 0} התראות שלא נקראו</Text></Group>
-    {markRead.isError && <Alert color="red">{markRead.error.message}</Alert>}
+    {markRead.isError && <Alert color="zisBrown">{markRead.error.message}</Alert>}
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState message={query.error.message} /> : <>
       <Text c="dimmed">{query.data.page.totalItems} התראות במסנן הנוכחי</Text>
       {query.data.data.length ? query.data.data.map((notification) => <Card key={notification.notificationId} withBorder>
         <Stack gap="xs"><Group justify="space-between"><Text fw={700}>{notification.title}</Text>
-          <Group><Badge variant="light">{TYPE_LABELS[notification.notificationType] ?? 'התראה'}</Badge><Badge color={notification.readAt ? 'gray' : 'orange'}>{notification.readAt ? 'נקראה' : 'חדשה'}</Badge></Group></Group>
+          <Group><Badge variant="light">{TYPE_LABELS[notification.notificationType] ?? 'התראה'}</Badge><Badge color={notification.readAt ? 'gray' : 'zisBrown'}>{notification.readAt ? 'נקראה' : 'חדשה'}</Badge></Group></Group>
           <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{notification.body}</Text>
           <Text size="xs" c="dimmed">{formatTime(notification.createdAt)} · שעון ישראל</Text>
           <Group>{notification.orderId && <Button component={Link} to={`/orders/${notification.orderId}`} variant="subtle">פתיחת הזמנה</Button>}

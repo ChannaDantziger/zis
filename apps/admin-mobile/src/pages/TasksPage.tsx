@@ -27,11 +27,11 @@ export const TasksPage = observer(function TasksPage() {
     <ManualTaskForm />
     <Select label="מצב משימות" data={statusOptions} value={status} disabled={mutation.isPending} onChange={(value) => { if (value) { adminUiStore.setTaskStatus(value as TaskStatus); mutation.reset(); } }} />
     {mutation.isSuccess && <Alert color="teal">מצב המשימה נשמר.</Alert>}
-    {mutation.isError && <Alert color="red" title="לא ניתן לסגור את המשימה">{mutation.error.message}</Alert>}
+    {mutation.isError && <Alert color="zisBrown" title="לא ניתן לסגור את המשימה">{mutation.error.message}</Alert>}
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState message={query.error.message} /> : <>
       <Text>{query.data.page.totalItems} משימות במסנן זה</Text>
       {!query.data.data.length ? <EmptyState>אין משימות במסנן זה</EmptyState> : query.data.data.map((task) => <Card key={task.taskId} withBorder radius="lg"><Stack gap="sm">
-        <Group justify="space-between"><Text fw={700}>{task.title}</Text><Group gap="xs"><Badge variant="light">{task.source === 'manual' ? 'ידנית' : 'מערכת'}</Badge><Badge color={task.priority === 'critical' ? 'red' : task.priority === 'high' ? 'orange' : 'gray'}>{priorityLabels[task.priority]}</Badge></Group></Group>
+        <Group justify="space-between"><Text fw={700}>{task.title}</Text><Group gap="xs"><Badge variant="light">{task.source === 'manual' ? 'ידנית' : 'מערכת'}</Badge><Badge color={task.priority === 'critical' ? 'zisBrown' : task.priority === 'high' ? 'zisBrown' : 'gray'}>{priorityLabels[task.priority]}</Badge></Group></Group>
         {task.description && <Text style={{ whiteSpace: 'pre-wrap' }}>{task.description}</Text>}
         <Text size="sm" c="dimmed">נוצרה: {new Date(task.createdAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</Text>
         {task.resolvedAt && <Text size="sm" c="dimmed">נסגרה: {new Date(task.resolvedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</Text>}

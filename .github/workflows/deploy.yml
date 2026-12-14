@@ -91,6 +91,9 @@ jobs:
             SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
             ORDER_CONFIRMATION_TOKEN_SECRET=${{ secrets.ORDER_CONFIRMATION_TOKEN_SECRET }}
             ORDER_CONFIRMATION_TOKEN_TTL_SECONDS=${{ vars.ORDER_CONFIRMATION_TOKEN_TTL_SECONDS }}
+            ICREDIT_MODE=${{ vars.ICREDIT_MODE }}
+            ICREDIT_GROUP_PRIVATE_TOKEN=${{ secrets.ICREDIT_GROUP_PRIVATE_TOKEN }}
+            ICREDIT_IPN_SECRET=${{ secrets.ICREDIT_IPN_SECRET }}
       - name: Wait for HTTPS readiness
         env:
           STORE_HOST: ${{ vars.ZIS_STORE_HOST }}

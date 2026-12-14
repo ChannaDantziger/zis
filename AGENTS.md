@@ -10,6 +10,8 @@
 
 - Start with [docs/PLAN_INDEX.md](docs/PLAN_INDEX.md), then read the current work plan and relevant topic documents.
 - Follow [docs/GUIDELINES.md](docs/GUIDELINES.md), the local copy of the user's development guidelines.
+- For every change, check whether existing specifications, implementation, operational documents, plans, status, decisions, or indexes are affected. Update the relevant existing documents as part of the same work, without waiting for the user to request documentation. If no update is needed, do not invent one.
+- Prefer updating the original relevant documents in place; create a new document only when needed for the existing documentation structure or the line-limit rules. Apply all documentation, splitting, linking, index, verification, and status rules below to each update.
 - Every maintained Markdown file must contain at most 320 lines. Aim for 300; split by responsibility before exceeding 320.
 - When splitting a document, keep its entry file, link to each part, fix incoming links, and list every part in docs/PLAN_INDEX.md.
 - docs/PLAN_INDEX.md is the single full index. docs/DOCS_INDEX.md indexes implemented behavior only; archived plans are not execution instructions.
