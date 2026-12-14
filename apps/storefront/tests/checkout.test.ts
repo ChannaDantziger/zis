@@ -215,7 +215,32 @@ test('starting a checkout preserves an unresolved creation attempt for safe retr
     assert.equal(store.retryPending, true);
     store.startNewCheckout();
     assert.equal(store.retryPending, true);
+    assert.equal(store.resetForNewOrder(), false);
+    assert.equal(store.retryPending, true);
   } finally { store.dispose(); }
+});
+
+test('starting a new order clears the cart and detaches the pending order', async () => {
+  const originalStorage = globalThis.sessionStorage;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key),
+  } });
+  const store = setup(); const fresh = setup();
+  cartStore.items = items.map(item => ({ ...item }));
+  try {
+    await ready(store); await store.submit(items);
+    assert.equal(store.hasPendingOrder, true);
+    assert.equal(store.resetForNewOrder(), true);
+    assert.deepEqual(cartStore.items, []);
+    assert.equal(store.created, null);
+    await fresh.load();
+    assert.equal(fresh.created, null);
+    assert.equal(storage.size, 0);
+  } finally {
+    cartStore.clear(); store.dispose(); fresh.dispose();
+    Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: originalStorage });
+  }
 });
 test('closed store never quotes or creates', async () => {
   let calls = 0;
