@@ -41,7 +41,7 @@ export const IcreditPayment = observer(function IcreditPayment() {
       <Loader aria-label="מתחברים לדף התשלום" />
       <Text>מתחברים לדף התשלום המאובטח…</Text>
     </Stack>}
-    {!paymentUrl && store.paymentError && <Button onClick={() => void store.startPayment()}>ניסיון נוסף לפתיחת התשלום</Button>}
+    {!paymentUrl && store.paymentError && <Button onClick={() => void store.startPayment()}>לנסות לפתוח את התשלום שוב</Button>}
     {store.paymentError && <Alert color="red" role="alert">{store.paymentError}<OrderSupportContacts /></Alert>}
     {paymentUrl && <>
       <Box pos="relative" mih={700}>

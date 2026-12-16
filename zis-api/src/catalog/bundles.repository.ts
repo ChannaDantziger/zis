@@ -68,17 +68,27 @@ export function createBundlesRepository(factory: SqlClientFactory) {
         return { imageId };
       });
     },
-    async updateImage(id: string, version: string, altText: string, sortOrder: number, actor: string) {
+    async updateImage(id: string, version: string, altText: string | undefined, sortOrder: number | undefined, isPrimary: boolean | undefined, actor: string) {
       return withTransaction(factory, async client => {
-        const before = await client.query<Record<string, unknown>>('select *,extract(epoch from updated_at)::text as version from public.catalog_bundle_images where image_id=$1 and not is_deleted for update', [id]);
+        const owner = await client.query<{ bundle_id: string }>('select bundle_id from public.catalog_bundle_images where image_id=$1 and not is_deleted', [id]);
+        if (!owner.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
+        await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
+        const before = await client.query<Record<string, unknown> & { bundle_id: string; is_primary: boolean }>('select *,extract(epoch from updated_at)::text as version from public.catalog_bundle_images where image_id=$1 and not is_deleted for update', [id]);
         if (!before.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
         if (before.rows[0].version !== version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'התמונה השתנתה. יש לרענן');
-        await client.query('update public.catalog_bundle_images set alt_text=$2,sort_order=$3 where image_id=$1', [id,altText,sortOrder]);
-        await insertAudit(client, actor, 'bundle_image.updated', 'catalog_bundle_images', id, before.rows[0], { altText, sortOrder });
+        if (isPrimary === true && !before.rows[0].is_primary) {
+          await client.query('update public.catalog_bundle_images set is_primary=false where bundle_id=$1 and is_primary and not is_deleted', [before.rows[0].bundle_id]);
+        }
+        await client.query(`update public.catalog_bundle_images set alt_text=coalesce($2,alt_text),sort_order=coalesce($3,sort_order),
+          is_primary=case when $4::boolean then true else is_primary end where image_id=$1`, [id,altText ?? null,sortOrder ?? null,isPrimary === true]);
+        await insertAudit(client, actor, 'bundle_image.updated', 'catalog_bundle_images', id, before.rows[0], { altText, sortOrder, isPrimary });
       });
     },
     async markImageDeleted(id: string, actor: string) {
       return withTransaction(factory, async client => {
+        const owner = await client.query<{ bundle_id: string }>('select bundle_id from public.catalog_bundle_images where image_id=$1', [id]);
+        if (!owner.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
+        await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
         const result = await client.query<{ storage_path: string; bundle_id: string; is_deleted: boolean }>('select storage_path,bundle_id,is_deleted from public.catalog_bundle_images where image_id=$1 for update', [id]);
         const row = result.rows[0];
         if (!row) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');

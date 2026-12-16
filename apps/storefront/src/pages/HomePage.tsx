@@ -15,8 +15,8 @@ export function HomePage() {
         <Text className="eyebrow">זיס</Text>
         <Title id="hero-title" order={1}>משהו מתוק.<br />לאירוע שלך</Title>
         {/* <Text size="lg" className="hero-description">מגלים את המוצרים, בוחרים את הכמויות המתאימות ומרכיבים עגלה בדרך שלכם.</Text> */}
-        <Group><Button component={Link} to="/#catalog" rightSection={<IconArrowLeft size={18} />}>לקטלוג המלא</Button>
-          <Button component="a" href="#gallery" variant="outline">לגלריה</Button></Group>
+        <Group><Button component={Link} to="/#catalog" rightSection={<IconArrowLeft size={18} />}>לבחירת מוצרים</Button>
+          <Button component="a" href="#gallery" variant="outline">לגלריית התמונות</Button></Group>
         <Text size="sm" c="dimmed">בחירת אפשרות וכמות יחידות קנייה בכל מוצר</Text>
       </Stack>
       {gallery.isPending ? <Skeleton className="hero-image" /> : image ?

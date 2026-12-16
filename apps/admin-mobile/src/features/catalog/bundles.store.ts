@@ -84,6 +84,15 @@ export class BundlesStore {
     } catch (e) { runInAction(() => { this.error = errorMessage(e); }); }
     finally { runInAction(() => { this.saving = false; }); }
   }
+  async makePrimary(image: BundleImage) {
+    if (!this.form || image.isPrimary || image.isDeleted || this.changed || this.saving) return;
+    this.saving = true; this.error = '';
+    try {
+      await request(`/admin/bundle-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, isPrimary: true }) });
+      await this.refreshForm();
+    } catch (e) { runInAction(() => { this.error = errorMessage(e); }); }
+    finally { runInAction(() => { this.saving = false; }); }
+  }
   async refreshForm() {
     const form = this.form; if (!form) return;
     if (!await this.load(form.categoryId)) throw new Error('טעינת המארז מהשרת נכשלה');

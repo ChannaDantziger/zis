@@ -91,6 +91,7 @@ const app = hasServerDependencies
         (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
       );
       return createApp({
+        chatDatabase: createPostgresClientFactory(pool),
         faqService: createFaqService(createPostgresClientFactory(pool)),
         manualPaymentService: createManualPaymentService(createPostgresClientFactory(pool)),
         orderService: createOrderService(createPostgresOrderRepository(createPostgresClientFactory(pool)),

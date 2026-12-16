@@ -43,6 +43,7 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
       <Group><Button type="submit" loading={store.saving} disabled={!form.categoryId || !form.name.trim()}>
         {store.productNeedsRefresh ? 'רענון המוצר שנשמר' : form.productId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'}
       </Button></Group>
+      <Button type="button" variant="light" loading={store.saving} disabled={store.productNeedsRefresh || !form.categoryId || !form.name.trim()} onClick={() => void store.saveProduct(true)}>שמירה והוספת מוצר נוסף</Button>
     </Stack></Card>
     {form.productId && <CatalogMediaEditor />}
   </Stack>;

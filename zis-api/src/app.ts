@@ -54,7 +54,11 @@ import type { TasksService } from './tasks/tasks.types.js';
 import type { EventGalleryService } from './event-gallery/event-gallery.types.js';
 import { createEventGalleryRouter } from './routes/event-gallery.routes.js';
 
+import { adminChatRouter } from './admin-chat/chat.routes.js';
+import type { SqlClientFactory } from './inventory/postgres-inventory.repository.js';
+
 export interface AppDependencies {
+  chatDatabase?: SqlClientFactory;
   bundleOrderingEnabled?: boolean;
   bundlePreviewService?: BundlePreviewService;
   bundlesRepository?: BundlesRepository;
@@ -96,6 +100,9 @@ export function createApp(dependencies: AppDependencies = {}) {
     maxRequests: DEFAULT_RATE_LIMIT_MAX_REQUESTS,
   }));
   app.use(express.json());
+  if (dependencies.chatDatabase && dependencies.resolveAdminUserId) {
+    app.use('/admin/chat', adminChatRouter(dependencies.resolveAdminUserId, dependencies.chatDatabase));
+  }
   if (dependencies.supabase && dependencies.authSupabase) {
     app.use(createAuthRouter(dependencies.authSupabase, dependencies.supabase));
   }

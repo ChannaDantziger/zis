@@ -11,9 +11,9 @@ export const SiteHeader = observer(function SiteHeader() {
   const location = useLocation();
   const navigation = <>
     <Button component={NavLink} to="/" end variant="subtle">דף הבית</Button>
-    <Button component={NavLink} to="/#catalog" variant="subtle">קטלוג</Button>
-    <Button component={Link} to="/#gallery" variant="subtle">גלריה</Button>
-    <Button component={Link} to="/#faq" variant="subtle">שאלות ותשובות</Button>
+    <Button component={NavLink} to="/#catalog" variant="subtle">לצפייה בקטלוג</Button>
+    <Button component={Link} to="/#gallery" variant="subtle">לצפייה בגלריה</Button>
+    <Button component={Link} to="/#faq" variant="subtle">לשאלות נפוצות</Button>
     <Button component={Link} to="/checkout" variant="subtle" onClick={() => {
       if (location.pathname !== '/checkout' && cartStore.totalSets > 0) checkoutStore.startNewCheckout();
       cartStore.close();

@@ -84,9 +84,9 @@ export function CatalogSection() {
         {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} h={320} />)}
       </SimpleGrid>}
       {products.isError && <Alert color="red" title="לא ניתן לטעון את הקטלוג" role="alert">
-        <Text>בדקו את החיבור ונסו שוב.</Text><Button mt="sm" onClick={() => void products.refetch()}>ניסיון נוסף</Button>
+        <Text>בדקו את החיבור ונסו שוב.</Text><Button mt="sm" onClick={() => void products.refetch()}>לנסות שוב</Button>
       </Alert>}
-      {bundles.isError && <Alert color="orange" title="לא ניתן לטעון את המארזים"><Button variant="subtle" onClick={() => void bundles.refetch()}>ניסיון נוסף</Button></Alert>}
+      {bundles.isError && <Alert color="orange" title="לא ניתן לטעון את המארזים"><Button variant="subtle" onClick={() => void bundles.refetch()}>לנסות שוב</Button></Alert>}
       {products.data && !bundles.isPending && <>
           <Stack gap="xl">
             <Stack component="section" aria-labelledby="catalog-bundles-title" gap="xs">
@@ -116,7 +116,7 @@ export function CatalogSection() {
           </Stack>
       </>}
       {selected && <BundleModal key={selected.bundle.bundleId} bundle={selected.bundle} products={selected.items} initial={selected.initial} onClose={() => setSelected(null)}
-        saveLabel="הוספה לסל" onSave={(selection: Record<string, number>, quantity: number) => {
+        saveLabel="הוספת המארז לאירוע" onSave={(selection: Record<string, number>, quantity: number) => {
           if (storeStatus.data?.storeOpen !== true || !bundles.data) return 'החנות סגורה להזמנות או שפרטי המארז אינם זמינים.';
           const components = Object.entries(selection).filter(([, amount]) => amount > 0).map(([productId, amount]) => ({ productId, quantity: amount }));
           if (!cartStore.addBundle({ bundleId: selected.bundle.bundleId, quantity, components }, bundles.data)) return cartStore.bundleError || 'לא ניתן להוסיף את המארז לסל.';
@@ -131,7 +131,7 @@ function CategoryFilter({ label, categories, selected, onSelect }: {
 }) {
   return <Group component="div" role="group" aria-label={`סינון ${label} לפי קטגוריה`} gap="sm" className="catalog-category-filter">
     <Button type="button" className="catalog-category-button" variant="outline" aria-pressed={!selected}
-      onClick={() => onSelect(undefined)}>הכל</Button>
+      onClick={() => onSelect(undefined)}>{label === 'מארזים' ? 'כל המארזים' : 'כל המוצרים'}</Button>
     {categories.map((category) => <Button key={category.categoryId} type="button" className="catalog-category-button"
       variant="outline" aria-pressed={selected === category.slug} onClick={() => onSelect(category.slug)}>{category.name}</Button>)}
   </Group>;

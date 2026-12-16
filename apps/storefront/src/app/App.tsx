@@ -32,7 +32,7 @@ export function App() {
         <Route path="/cart" element={<Navigate to="/checkout" replace />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/payment/return" element={<PaymentReturnPage />} />
-        <Route path="*" element={<Stack className="content-width" py="xl"><Title>העמוד לא נמצא</Title><Text>אפשר לחזור לקטלוג ולהמשיך משם.</Text><Button component={Link} to="/#catalog">לקטלוג</Button></Stack>} />
+        <Route path="*" element={<Stack className="content-width" py="xl"><Title>העמוד לא נמצא</Title><Text>אפשר לחזור לקטלוג ולהמשיך משם.</Text><Button component={Link} to="/#catalog">לצפייה בקטלוג</Button></Stack>} />
       </Routes>
     </main>
     <SiteFooter />

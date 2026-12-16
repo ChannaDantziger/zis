@@ -13,7 +13,7 @@ import { CheckoutDeliveryDate } from '../features/checkout/CheckoutDeliveryDate'
 import { CheckoutConfirmation } from '../features/checkout/CheckoutConfirmation';
 const QUOTE_DELAY_MS = 400;
 const checkoutSteps = ['מוצרים', 'תאריך', 'משלוח', 'הקדשה', 'תשלום'];
-const nextStepLabels = ['לבחירת תאריך אספקה', 'להזנת פרטי משלוח', 'להוספת הקדשה', 'להמשך לתשלום'];
+const nextStepLabels = ['לבחירת מועד אספקה', 'להזנת פרטי המשלוח', 'להוספת הקדשה', 'לתשלום מאובטח'];
 const FINAL_STEP = checkoutSteps.length - 1;
 
 export const CheckoutPage = observer(function CheckoutPage() {
@@ -55,7 +55,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
  
     {store.loading && <Loader aria-label="טוען אפשרויות משלוח" />}
     {store.error && <Alert color="red" role="alert">{store.error}</Alert>}
-    {!store.status && !store.loading && <Button onClick={() => void store.load()}>טעינת אפשרויות מחדש</Button>}
+    {!store.status && !store.loading && <Button onClick={() => void store.load()}>לטעון אפשרויות משלוח</Button>}
     {store.status && !store.status.storeOpen && <Alert color="orange" title="החנות סגורה להזמנות">
       {store.status.lockMessage || 'לא ניתן ליצור הזמנה כרגע.'}
     </Alert>}
@@ -76,7 +76,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
     </Stack> : store.error ? <Button onClick={() => {
       if (store.retryPending) void store.submit(cartStore.items);
       else { setStep(FINAL_STEP - 1); void store.preview(cartStore.items); }
-    }}>{store.retryPending ? 'בדיקת ההזמנה מחדש' : 'חזרה להקדשה'}</Button> : null)}
+    }}>{store.retryPending ? 'ניסיון אישור נוסף' : 'חזרה לשלב ההקדשה'}</Button> : null)}
     {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
     <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
     {store.quote && <Stack gap="xs">
@@ -88,15 +88,15 @@ export const CheckoutPage = observer(function CheckoutPage() {
     {store.retryPending && <Alert color="orange">בקשת ההזמנה נעולה לניסיון חוזר עם אותם פרטים.
       הישארו בדף עד קבלת תשובה; רענון או יציאה יבטלו את האפשרות לניסיון חוזר בטוח כאן.</Alert>}
     {step !== FINAL_STEP && <><div ref={scrollEnd} aria-hidden="true" className="checkout-scroll-end" /><div className="checkout-actions">
-      {hasMoreContent && <button type="button" className="checkout-scroll-hint" onClick={() => scrollEnd.current?.scrollIntoView({ block: 'end' })}><IconArrowDown size={16} aria-hidden="true" /> יש עוד למטה</button>}
+      {hasMoreContent && <button type="button" className="checkout-scroll-hint" onClick={() => scrollEnd.current?.scrollIntoView({ block: 'end' })}><IconArrowDown size={16} aria-hidden="true" /> להמשך הטופס</button>}
       <Group grow>
-      <Button component={Link} to="/catalog" variant="light" disabled={store.locked}>המשך קנייה</Button>
+      <Button component={Link} to="/catalog" variant="light" disabled={store.locked}>להוספת מוצרים</Button>
       <Button rightSection={<IconArrowLeft size={18} aria-hidden="true" />} disabled={!minimumOrder.isMet || (step === 0 ? !cartStore.canContinue : step === 1 ? !store.hasValidDeliveryDate || !cartStore.canContinue : !store.canContinueDelivery(cartStore.items) || !cartStore.canContinue)}
         loading={store.busy && store.retryPending} onClick={() => {
           if (step === FINAL_STEP - 1) { setStep(FINAL_STEP); void store.submit(cartStore.items); }
           else setStep((value) => value + 1);
         }}>
-        {store.retryPending ? 'בדיקת ההזמנה מחדש' : step === FINAL_STEP ? 'פתיחת התשלום' : nextStepLabels[step]}
+        {store.retryPending ? 'ניסיון אישור נוסף' : step === FINAL_STEP ? 'לתשלום מאובטח' : nextStepLabels[step]}
       </Button>
       </Group>
     </div></>}

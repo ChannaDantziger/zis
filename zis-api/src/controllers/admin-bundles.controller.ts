@@ -42,8 +42,10 @@ export function createAdminBundlesController(repo: BundlesRepository, resolve: A
     }),
     updateImage: guard(async (req, res, actor) => {
       const order = req.body?.sortOrder;
-      if (!Number.isSafeInteger(order) || order < 0 || order > 2147483647) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid sort order');
-      await repo.updateImage(uuid(req.params.imageId), text(req.body?.version), text(req.body?.altText), order, actor);
+      if (order !== undefined && (!Number.isSafeInteger(order) || order < 0 || order > 2147483647)) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid sort order');
+      if (req.body?.isPrimary !== undefined && typeof req.body.isPrimary !== 'boolean') throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid primary image selection');
+      await repo.updateImage(uuid(req.params.imageId), text(req.body?.version), req.body?.altText === undefined ? undefined : text(req.body.altText),
+        order === undefined ? undefined : Number(order), req.body?.isPrimary as boolean | undefined, actor);
       res.status(204).end();
     }),
     deleteImage: guard(async (req, res, actor) => {

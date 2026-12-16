@@ -24,7 +24,7 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
     </Alert>}
     {store.confirmationError === OUT_OF_STOCK_MESSAGE && categories.length > 0 && <Group>
       {categories.map(category => <Button key={category.slug} component={Link} to={`/catalog?categorySlug=${encodeURIComponent(category.slug)}`}
-        variant="light" disabled={!store.canEditPending}>לבחירת חלופה מתוך {category.name}</Button>)}
+        variant="light" aria-label={`לבחירת מוצר חלופי מתוך ${category.name}`} disabled={!store.canEditPending}>לבחירת מוצר חלופי</Button>)}
     </Group>}
     {store.pendingItems.map(item => {
       const key = cartKey(item);
@@ -53,7 +53,7 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
         </Group>;
       })}
     </Stack>}
-    <Button component={Link} to="/catalog" variant="light" disabled={!store.canEditPending}>לבחירת מוצרים נוספים מהקטלוג</Button>
+    <Button component={Link} to="/catalog" variant="light" disabled={!store.canEditPending}>לבחירת מוצרים נוספים</Button>
     <Text size="sm">הוסיפו מוצרים לסל וחזרו למסך ההזמנה. כאן בוחרים אילו פריטים להעביר להזמנה; הסל המקומי אינו משנה אותה אוטומטית.</Text>
     {additions.length > 0 && <Stack gap="xs">
       <Title order={3} size="h5">פריטים מהעגלה שאינם בהזמנה</Title>
@@ -63,7 +63,7 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
         return <Group key={key} justify="space-between">
           <Text size="sm">{details?.product.name ?? 'מוצר בעגלה'} ({item.quantitySets} יחידות)</Text>
           <Button variant="light" disabled={!store.canEditPending || !details || cartStore.missing.has(key) || store.pendingItems.length >= MAX_CART_LINES}
-            onClick={() => store.addPendingItem(item)}>הוספה להזמנה</Button>
+            onClick={() => store.addPendingItem(item)}>להוסיף להזמנה</Button>
         </Group>;
       })}
     </Stack>}
@@ -72,7 +72,7 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
     </Alert>}
     <Group>
       <Button loading={store.busy} disabled={store.busy || store.pendingConflict || (!store.pendingItemsChanged && !store.pendingUpdatePending)} onClick={() => void store.savePendingItems()}>
-        {store.pendingUpdatePending ? 'ניסיון נוסף לשמירת אותה בקשה' : 'שמירת המוצרים המעודכנים'}
+        {store.pendingUpdatePending ? 'לנסות שוב לשמור את אותה בקשה' : 'שמירת השינויים בהזמנה'}
       </Button>
     </Group>
   </Stack>;

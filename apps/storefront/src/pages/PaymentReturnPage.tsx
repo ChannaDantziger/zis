@@ -13,6 +13,6 @@ export function PaymentReturnPage() {
       אם האישור מתעכב, אפשר לחזור להזמנה ולבדוק את מצבה. אם כבר לחצתם על חיוב, פנו אלינו לבירור לפני ניסיון נוסף.
       <OrderSupportContacts />
     </Alert>
-    <Button component="a" href="/checkout" target="_top">חזרה להזמנה</Button>
+    <Button component="a" href="/checkout" target="_top">למעבר להזמנה</Button>
   </Stack></Container>;
 }

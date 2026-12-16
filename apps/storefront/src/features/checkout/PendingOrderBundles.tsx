@@ -59,7 +59,7 @@ export const PendingOrderBundles = observer(function PendingOrderBundles() {
         <Group align="end"><NumberInput label="מספר מארזים זהים" value={line.quantity} min={1} max={MAX_QUANTITY_SETS} allowDecimal={false}
           disabled={!store.canEditPending || !catalog.data} onChange={value => { if (typeof value !== 'number') return;
             const next = { ...line, quantity: value }; const error = check(next); if (error) setNotice(error); else { setNotice(''); store.setPendingBundle(next); } }} />
-          <Button variant="light" disabled={!store.canEditPending || !bundle} onClick={() => setEditing(line.orderBundleId)}>עריכת הרכב</Button>
+          <Button variant="light" disabled={!store.canEditPending || !bundle} onClick={() => setEditing(line.orderBundleId)}>לעריכת הרכב המארז</Button>
           <Button variant="subtle" color="red" disabled={!store.canEditPending || store.pendingItems.length + store.pendingBundles.length <= 1}
             onClick={() => store.removePendingBundle(line.orderBundleId)}>הסרה</Button></Group>
         {editing === line.orderBundleId && bundle && <BundleModal bundle={bundle} products={products} initialCount={line.quantity}
@@ -75,6 +75,6 @@ export const PendingOrderBundles = observer(function PendingOrderBundles() {
           }} />}
       </Stack></Card>;
     })}
-    {!store.pendingItems.length && <Button disabled={!store.canEditPending || !store.pendingItemsChanged} loading={store.busy} onClick={() => void store.savePendingItems()}>שמירת השינויים</Button>}
+    {!store.pendingItems.length && <Button disabled={!store.canEditPending || !store.pendingItemsChanged} loading={store.busy} onClick={() => void store.savePendingItems()}>עדכון ההזמנה</Button>}
   </Stack>;
 });

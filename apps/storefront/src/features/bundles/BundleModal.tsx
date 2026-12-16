@@ -90,8 +90,8 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
     <Modal opened={correctionOpen} onClose={() => setCorrectionOpen(false)} title="יש לתקן את תכולת המארז" centered>
       <Stack><Text>{delta > 0 ? `חסרות ${delta} יחידות במארז.` : `יש ${-delta} יחידות עודפות במארז.`}</Text>
         <Text>אפשר להתאים את הכמויות אוטומטית או לחזור ולתקן אותן בעצמך לפני שמירה מחדש.</Text>
-        <Group><Button onClick={() => { adjust(); setCorrectionOpen(false); }}>התאמה אוטומטית</Button>
-          <Button variant="outline" onClick={() => { setCorrectionOpen(false); setNotice('יש לתקן את הכמויות ולשמור מחדש.'); }}>תיקון ידני</Button></Group>
+        <Group><Button onClick={() => { adjust(); setCorrectionOpen(false); }}>מלאו את המארז עבורי</Button>
+          <Button variant="outline" onClick={() => { setCorrectionOpen(false); setNotice('יש לתקן את הכמויות ולשמור מחדש.'); }}>לעריכת הכמויות</Button></Group>
       </Stack>
     </Modal>
   </Modal>;

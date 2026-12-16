@@ -51,7 +51,10 @@ export class CatalogStore {
   close(confirmUnsaved = true) {
     if (this.saving) return false;
     if (confirmUnsaved && this.productHasChanges && typeof window !== 'undefined' && !window.confirm('יש שינויים שלא נשמרו במוצר. לצאת בלי לשמור?')) return false;
-    this.product = null; this.category = null; return true;
+    const wasEditingProduct = !!this.product;
+    this.product = null; this.category = null;
+    if (wasEditingProduct && confirmUnsaved && this.selectedCategoryId) void this.load();
+    return true;
   }
   closeCategory() { if (!this.saving) this.category = null; }
   async saveCategory() {
@@ -69,7 +72,7 @@ export class CatalogStore {
     finally { runInAction(() => { if (generation === this.generation) this.saving = false; }); }
   }
   setProduct<K extends keyof ManagedProduct>(key: K, value: ManagedProduct[K]) { if (this.product && !this.productNeedsRefresh) this.product[key] = value; }
-  async saveProduct() {
+  async saveProduct(addAnother = false) {
     if (!this.product || this.saving) return;
     const generation = this.generation;
     const form = { ...this.product }; this.saving = true; this.error = ''; this.success = '';
@@ -82,7 +85,14 @@ export class CatalogStore {
       runInAction(() => { if (this.selectedCategoryId !== saved.categoryId) this.page = 1; this.selectedCategoryId = saved.categoryId; });
       await this.load();
       if (generation !== this.generation) return;
-      runInAction(() => { this.acceptProduct(saved); this.savedProductId = ''; this.success = 'המוצר נשמר'; });
+      runInAction(() => {
+        this.savedProductId = '';
+        this.success = 'המוצר נשמר';
+        if (addAnother) {
+          this.acceptProduct({ ...EMPTY_PRODUCT, categoryId: saved.categoryId, images: [] });
+          this.editorMode = 'basic';
+        } else this.acceptProduct(saved);
+      });
     } catch (error) { runInAction(() => { if (generation === this.generation) this.error = (this.savedProductId ? 'הנתונים נשמרו; יש לנסות שוב לרענון בלבד. ' : '') + message(error); }); }
     finally { runInAction(() => { if (generation === this.generation) this.saving = false; }); }
   }

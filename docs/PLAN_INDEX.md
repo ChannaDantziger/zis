@@ -1,7 +1,9 @@
 # אינדקס מרכזי — ZIS
 
-עודכן ב־04.11.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
+עודכן ב־16.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
 כל קישור מציין מה קוראים ולשם מה; תיקיות שטרם קיימות מסומנות כתכנון בלבד.
+
+[צ׳אט ניהול — הפעלה, פעולות ובדיקות](ADMIN_CHAT.md)
 
 ## מתחילים כאן
 
@@ -161,6 +163,7 @@
 |---|---|
 | [product-photo-studio](../product-photo-studio/SKILL.md) | עיבוד תמונות מוצר באופן נאמן ועדין |
 | [product-photo-studio README](../product-photo-studio/README.md) | סקירה ותפעול של מיומנות עיבוד תמונות מוצר |
+| [החלטות מוצרי ליס](../product-photo-studio/references/lis-product-decisions.md) | קבצי תמונות שנשמרו והחלטות עריכה מאומתות לפי קבוצת מוצרים |
 | [פרומפט יצירת סט 4 במבנה 2x2](../תמונות מעוצבות/פרומפט יצירת סט 4 במבנה 2x2.md) | פרומפט עיצובי שמור ליצירת סט תמונות |
 | [product-description-from-photo](../product-description-from-photo/SKILL.md) | כתיבת תיאור מוצר בשפה פשוטה מתוך תמונה ופרטים מאומתים |
 | [product-description-from-photo README](../product-description-from-photo/README.md) | סקירה ותפעול של מיומנות כתיבת תיאור מוצר |
@@ -189,6 +192,7 @@
 | [source-standalone.html](../prototypes/zis-review/source-standalone.html) | עותק במאגר של מקור התצוגה היחיד שנבחר ב־24.09; קובץ המקור החיצוני לא נערך |
 | [ADMIN_DASHBOARD_OPTIONS.html](planning/ADMIN_DASHBOARD_OPTIONS.html) | הצעה אינטראקטיבית ל־14 רכיבי דשבורד ניהולי, עם מקורות ציבוריים וסימון תלות בנתונים |
 | [ADMIN_DASHBOARD_CHARTS.html](planning/ADMIN_DASHBOARD_CHARTS.html) | המחשת ארבעת הגרפים שנבחרו; לחיצה על מקטע מציגה מתחתיו פירוט רשומות להמחשה |
+| [STORE_BUTTON_COPY_OPTIONS.html](planning/STORE_BUTTON_COPY_OPTIONS.html) | בחירת נוסחים לכפתורי אתר הלקוחות; שמירת V בדפדפן והעתקת סיכום הבחירות |
 | [001](../zis-db/migrations/001_initial_zis_schema.sql), [002](../zis-db/migrations/002_seed_base_data.sql), [003](../zis-db/migrations/003_business_decisions.sql), [004](../zis-db/migrations/004_inventory_history_without_delta.sql), [005](../zis-db/migrations/005_event_gallery_images.sql), [006](../zis-db/migrations/006_operations_delivery_and_admin.sql), [007](../zis-db/migrations/007_p1_storage_and_confirmation.sql), [008](../zis-db/migrations/008_admin_commerce_settings.sql), [009](../zis-db/migrations/009_initialize_store_settings.sql), [010](../zis-db/migrations/010_order_creation_idempotency.sql), [011](../zis-db/migrations/011_simple_products_catalog_media.sql), [012](../zis-db/migrations/012_minimum_product_subtotal.sql), [013](../zis-db/migrations/013_event_gallery_featured_image.sql) | SQL; דורש אימות ledger ב־Production ושינוי מאושר לפני הרצה |
 | [010](../zis-db/migrations/010_order_creation_idempotency.sql) | Idempotency ביצירת הזמנה; נוסף למאגר בלבד, טרם הורץ |
 | [014](../zis-db/migrations/014_single_shipping_method.sql) | הסרת ישות שיטת משלוח; הוכנה בלבד ודורשת בדיקת preflight ידנית |

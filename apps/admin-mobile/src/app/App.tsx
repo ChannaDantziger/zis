@@ -1,3 +1,4 @@
+import { AdminChat } from '../features/admin-chat/AdminChat.js';
 import { Alert, AppShell, Badge, Burger, Button, Divider, Group, NavLink, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useQueryClient } from '@tanstack/react-query';
@@ -68,7 +69,7 @@ export function App() {
       <AppShell.Header className="app-header">
         <Group justify="space-between" h="100%" px="md">
           <Group gap="xs"><Burger hiddenFrom="sm" opened={navigationOpened} onClick={toggle} aria-label="תפריט ניווט" /><ThemeIcon color="zisBrown" variant="light" radius="xl"><IconTruck size={18} /></ThemeIcon><Title order={3}>ZIS תפעול</Title></Group>
-          <Group gap="sm"><Badge color="teal" variant="light">ניהול</Badge><LogoutButton /></Group>
+          <Group gap="xs" wrap="nowrap"><Badge visibleFrom="sm" color="teal" variant="light">ניהול</Badge><AdminChat /><LogoutButton /></Group>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="sm"><Stack gap="sm">{navigationGroups.map((group, index) => <Stack key={group.label} gap={4}>{index > 0 && <Divider my="xs" />}<Text px="sm" pt="xs" size="xs" fw={700} c="dimmed">{group.label}</Text>{group.items.map(({ label, to, icon: Icon }) => <NavLink key={to} component={Link} to={to} onClick={close} label={label} leftSection={<Icon size={18} />} active={to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`)} variant="light" />)}{index > 0 && <NavLink label="ניהול החנות" leftSection={<IconSettings size={18} />} defaultOpened={["/notifications", "/settings"].includes(location.pathname)}><NavLink component={Link} to="/settings" onClick={close} label="הגדרות חנות ומשלוח" leftSection={<IconSettings size={18} />} active={location.pathname === "/settings"} /><NavLink component={Link} to="/notifications" onClick={close} label="ניהול התראות" leftSection={<IconBell size={18} />} active={location.pathname === "/notifications"} /></NavLink>}</Stack>)}</Stack></AppShell.Navbar>

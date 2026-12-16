@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Alert, Badge, Button, Card, FileInput, Group, Image, NumberInput, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
-import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { ActionIcon, Alert, Badge, Button, Card, FileInput, Group, Image, NumberInput, Select, Stack, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core';
+import { IconChevronDown, IconChevronUp, IconPencil, IconPlus, IconStar, IconTrash } from '@tabler/icons-react';
 import { bundlesStore as bundles } from './bundles.store.js';
 import type { BundleImage } from './bundles.store.js';
 
@@ -12,7 +12,7 @@ export const BundleSection = observer(function BundleSection({ categoryId }: { c
   return <Stack>
     <Group justify="space-between"><Group><Title order={2} size="h3">מארזים</Title>
       {bundles.items.length > INITIAL_ITEMS && <Button variant="subtle" onClick={() => setExpanded(!expanded)} rightSection={expanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}>{expanded ? 'הצג פחות' : 'הצג הכול'}</Button>}
-    </Group><Button disabled={bundles.saving} onClick={() => bundles.create(categoryId)}>הוספת מארז</Button></Group>
+    </Group><Tooltip label="הוספת מארז חדש"><ActionIcon aria-label="הוספת מארז חדש" size="lg" radius="xl" disabled={bundles.saving} onClick={() => bundles.create(categoryId)}><IconPlus size={20} /></ActionIcon></Tooltip></Group>
     {bundles.error && <Alert color="zisBrown">{bundles.error}</Alert>}
     {bundles.loading ? <Text>טוען מארזים...</Text> : !bundles.items.length ? <Text c="dimmed">עדיין אין מארזים בקטגוריה.</Text> :
       (expanded ? bundles.items : bundles.items.slice(0, INITIAL_ITEMS)).map(item => <Card withBorder radius="lg" key={item.bundleId}>
@@ -65,8 +65,9 @@ function publicationReady(bundle: { categoryActive?: boolean; images: BundleImag
 const BundleImageRow = observer(function BundleImageRow({ image }: { image: BundleImage }) {
   const [editing, setEditing] = useState(false), [altText, setAltText] = useState(image.altText), [order, setOrder] = useState(image.sortOrder);
   return <Card withBorder><Stack><Group justify="space-between"><Group>{image.url && <Image src={image.url} w={72} h={72} fit="contain" alt={image.altText} />}<Text>{image.isDeleted ? 'מחיקת התמונה ממתינה לניסיון חוזר' : image.isPrimary ? 'תמונה ראשית' : 'תמונת גלריה'}</Text></Group>
-    <Group>{!image.isDeleted && <Button variant="light" disabled={bundles.changed || bundles.saving} onClick={() => setEditing(!editing)}>עריכת תמונה</Button>}
-      <Button variant="light" color="zisBrown" disabled={bundles.changed || bundles.saving} onClick={() => void bundles.removeImage(image)}>{image.isDeleted ? 'נסה למחוק שוב' : 'מחיקת תמונה'}</Button></Group></Group>
+    <Group>{!image.isDeleted && <><Tooltip label={image.isPrimary ? 'התמונה הראשית' : 'בחירת תמונה ראשית'}><ActionIcon aria-label={image.isPrimary ? 'התמונה הראשית' : 'בחירת תמונה ראשית'} color="yellow" variant={image.isPrimary ? 'filled' : 'light'} disabled={image.isPrimary || bundles.changed || bundles.saving} onClick={() => void bundles.makePrimary(image)}><IconStar size={18} /></ActionIcon></Tooltip>
+      <Tooltip label="עריכת תמונה"><ActionIcon aria-label="עריכת תמונה" variant="light" disabled={bundles.changed || bundles.saving} onClick={() => setEditing(!editing)}><IconPencil size={18} /></ActionIcon></Tooltip></>}
+      <Tooltip label={image.isDeleted ? 'ניסיון מחיקה חוזר' : 'מחיקת תמונה'}><ActionIcon aria-label={image.isDeleted ? 'ניסיון מחיקה חוזר' : 'מחיקת תמונה'} variant="light" color="zisBrown" disabled={bundles.changed || bundles.saving} onClick={() => void bundles.removeImage(image)}><IconTrash size={18} /></ActionIcon></Tooltip></Group></Group>
     {editing && <><TextInput label="תיאור התמונה" value={altText} onChange={e => setAltText(e.currentTarget.value)} />
       <NumberInput label="סדר תצוגה" min={0} allowDecimal={false} value={order} onChange={v => setOrder(Number(v))} />
       <Button disabled={!altText.trim() || bundles.changed || bundles.saving} onClick={() => { void bundles.updateImage(image, altText, order); setEditing(false); }}>שמור תמונה</Button></>}

@@ -10,7 +10,7 @@ export function FaqSection() {
     <Title order={2} id="faq-title" className="faq-title" tabIndex={-1}>שאלות ותשובות</Title>
     {result.isPending && <Skeleton h={100} aria-label="טוען שאלות ותשובות" />}
     {result.isError && <Alert color="orange">לא ניתן לטעון שאלות ותשובות.
-      <Button variant="subtle" onClick={() => void result.refetch()}>ניסיון נוסף</Button></Alert>}
+      <Button variant="subtle" onClick={() => void result.refetch()}>לנסות שוב</Button></Alert>}
     {result.data && (result.data.items.length ? <Accordion>{result.data.items.map((entry) =>
       <Accordion.Item key={entry.faqEntryId} value={entry.faqEntryId}>
         <Accordion.Control><Text fw={700}>{entry.question}</Text></Accordion.Control>

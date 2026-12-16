@@ -15,7 +15,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
   if (productLayout) return <>
     <Stack gap="sm" className="product-gallery">
       <UnstyledButton onClick={() => setSelected(activeImage)} aria-label={`הגדלת ${images[activeImage].altText || title}`} className="product-gallery-main">
-        <AspectRatio ratio={4 / 3}><SafeImage src={images[activeImage].url} alt={images[activeImage].altText || title} fit="cover" /></AspectRatio>
+        <AspectRatio ratio={4 / 3}><SafeImage src={images[activeImage].url} alt={images[activeImage].altText || title} fit="contain" /></AspectRatio>
       </UnstyledButton>
       {images.length > 1 && <>
         <Group justify="space-between" align="center" className="product-gallery-controls">
@@ -27,7 +27,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
           {images.map((image, index) => <UnstyledButton key={image.imageId} onClick={() => setActiveImage(index)}
             aria-label={`הצגת ${image.altText || `תמונה ${index + 1}`}`} aria-pressed={index === activeImage}
             className={`product-gallery-thumbnail${index === activeImage ? ' is-active' : ''}`}>
-            <SafeImage src={image.url} alt="" w={86} h={64} fit="cover" />
+            <SafeImage src={image.url} alt="" w={86} h={64} fit="contain" />
           </UnstyledButton>)}
         </Group>
       </>}

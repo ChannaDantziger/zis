@@ -30,7 +30,7 @@ export const BundleCartItems = observer(function BundleCartItems() {
           </Stack></Group>
         <Group align="end" justify="space-between"><NumberInput label="מספר מארזים זהים" min={1} max={MAX_QUANTITY_SETS}
           value={line.quantity} allowDecimal={false} allowNegative={false} onChange={value => { if (typeof value === 'number') cartStore.setBundleQuantity(key, value); }} />
-          <Button variant="light" disabled={!bundle} onClick={() => setEditing(key)}>עריכת הרכב</Button>
+          <Button variant="light" disabled={!bundle} onClick={() => setEditing(key)}>לעריכת הרכב המארז</Button>
           <Button variant="subtle" color="red" onClick={() => cartStore.removeBundle(key)}>הסרה</Button></Group>
         {editing === key && bundle && <BundleModal bundle={bundle} products={products} initial={selection} initialCount={line.quantity}
           onClose={() => setEditing(null)} onSave={(values, quantity) => {
