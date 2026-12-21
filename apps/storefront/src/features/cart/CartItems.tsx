@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Link } from 'react-router-dom';
 import { cartStore } from '../../stores/cart.store';
 import { MAX_QUANTITY_SETS } from '../../stores/cart.persistence';
-import { cartKey, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { cartKey, OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 import { formatPurchasePrice } from '../../entities/product/format';
 import { MinimumOrderNotice } from './minimum-order';
 import { BundleCartItems } from './BundleCartItems';
@@ -24,7 +24,7 @@ export const CartItems = observer(function CartItems() {
         const key = cartKey(item);
         const details = cartStore.details.get(key);
         const missing = cartStore.missing.has(key);
-        const quantityInvalid = details && item.quantitySets > details.product.availableSets;
+        const quantityInvalid = cartStore.inventoryEnabled && details && item.quantitySets > details.product.availableSets;
         const image = details?.product.primaryImage;
         const purchasePrice = details ? formatPurchasePrice(details.product.pricePerUnit, details.product.setSize, item.quantitySets) : null;
         return (
@@ -38,7 +38,7 @@ export const CartItems = observer(function CartItems() {
                     <Text size="sm" c="dimmed">{item.quantitySets} יחידות קנייה × {details.product.setSize} יח׳ בכל יחידה</Text>
                     <Text size="sm">{purchasePrice?.setDetail}</Text>
                     <Text fw={700}>{purchasePrice?.total ?? 'ממתין למחיר'} <Text span size="sm" fw={400}>({purchasePrice?.detail})</Text></Text>
-                  </> : missing ? <Alert color="yellow" role="alert">{OUT_OF_STOCK_MESSAGE}
+                  </> : missing ? <Alert color="yellow" role="alert">{cartStore.inventoryEnabled ? OUT_OF_STOCK_MESSAGE : PRODUCT_UNAVAILABLE_MESSAGE}
                     <Button component={Link} to="/catalog" variant="subtle" onClick={cartStore.close}>לפתיחת הקטלוג</Button>
                   </Alert> : <Text>פרטי המוצר ממתינים לבדיקה</Text>}
                 </Stack>

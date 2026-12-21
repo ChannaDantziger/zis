@@ -21,21 +21,22 @@ interface ZoneRow { [key: string]: unknown; shipping_zone_id: string; name: stri
 interface VariantRow { [key: string]: unknown; product_variant_id: string | null; product_id: string; price_per_set: string; available_sets: number; set_size: number; }
 interface RuleRow { [key: string]: unknown; base_price: string; size_from_sets: number; size_to_sets: number | null; size_surcharge: string; time_surcharge: string; urgency_surcharge: string; }
 
-export function createPostgresCommerceRepository(factory: SqlClientFactory): CommerceRepository {
+export function createPostgresCommerceRepository(factory: SqlClientFactory, inventoryEnabled = true): CommerceRepository {
   return {
     getDeliveryDates: (now) => readDeliveryDates(factory,now),
-    getStoreStatus: () => getStoreStatus(factory),
+    getStoreStatus: () => getStoreStatus(factory, inventoryEnabled),
     listShippingZones: () => listShippingZones(factory),
-    getAvailability: (input) => getAvailability(factory, input),
-    getContext: (input) => getQuoteContext(factory, input),
+    getAvailability: (input) => getAvailability(factory, input, inventoryEnabled),
+    getContext: (input) => getQuoteContext(factory, input, inventoryEnabled),
   };
 }
 
-async function getStoreStatus(factory: SqlClientFactory): Promise<StoreStatusResponse> {
+async function getStoreStatus(factory: SqlClientFactory, inventoryEnabled: boolean): Promise<StoreStatusResponse> {
   const client = await factory();
   try {
     const settings = await readSettings(client);
     return {
+      inventoryEnabled,
       storeOpen: settings.storeOpen && settings.lockMode === 'open',
       minimumProductSubtotal: settings.minimumProductSubtotal,
       lockMode: settings.lockMode,
@@ -67,7 +68,7 @@ async function listShippingZones(factory: SqlClientFactory): Promise<ShippingZon
   }
 }
 
-async function getAvailability(factory: SqlClientFactory, input: AvailabilityRequest): Promise<AvailabilityResponse> {
+async function getAvailability(factory: SqlClientFactory, input: AvailabilityRequest, inventoryEnabled: boolean): Promise<AvailabilityResponse> {
   const client = await factory();
   try {
     const rows = await loadSellableItems(client, input.items);
@@ -75,7 +76,7 @@ async function getAvailability(factory: SqlClientFactory, input: AvailabilityReq
     const items = input.items.map((item) => {
       const row = byId.get(itemKey(item.productId, item.productVariantId ?? null));
       const availableSets = row?.available_sets ?? 0;
-      return { ...item, availableSets, requestedSets: item.quantitySets, shortageSets: Math.max(item.quantitySets - availableSets, 0) };
+      return { ...item, availableSets, requestedSets: item.quantitySets, shortageSets: !row ? item.quantitySets : inventoryEnabled ? Math.max(item.quantitySets - availableSets, 0) : 0 };
     });
     if (items.some(item => item.shortageSets > 0)) return { deliveryDate: input.deliveryDate, available: false, items };
     if (input.bundles?.length) {
@@ -83,7 +84,7 @@ async function getAvailability(factory: SqlClientFactory, input: AvailabilityReq
       try {
         calculateBundleOrder(input.bundles, context.bundles, context.products, input.items.filter(item => !item.productVariantId).map(item => ({
           productId: item.productId, quantitySets: item.quantitySets, setSize: byId.get(itemKey(item.productId, null))?.set_size ?? 0,
-        })));
+        })), [], inventoryEnabled);
       } catch (error) {
         if (error instanceof ApiError && error.code === 'STOCK_UNAVAILABLE') {
           return { deliveryDate: input.deliveryDate, available: false, items, shortages: Object.values(error.fields ?? {}) };
@@ -97,12 +98,12 @@ async function getAvailability(factory: SqlClientFactory, input: AvailabilityReq
   }
 }
 
-async function getQuoteContext(factory: SqlClientFactory, input: ShippingQuoteInput): Promise<QuoteContext> {
+async function getQuoteContext(factory: SqlClientFactory, input: ShippingQuoteInput, inventoryEnabled: boolean): Promise<QuoteContext> {
   const client = await factory();
-  try { return await readQuoteContext(client, input); } finally { client.release?.(); }
+  try { return await readQuoteContext(client, input, inventoryEnabled); } finally { client.release?.(); }
 }
 
-export async function readQuoteContext(client: SqlClient, input: ShippingQuoteInput): Promise<QuoteContext> {
+export async function readQuoteContext(client: SqlClient, input: ShippingQuoteInput, inventoryEnabled = true): Promise<QuoteContext> {
     const settings = await readSettings(client);
     const closureResult = await client.query<{ is_closed: boolean }>(
       `select exists (
@@ -135,6 +136,7 @@ export async function readQuoteContext(client: SqlClient, input: ShippingQuoteIn
       [input.shippingZoneId],
     );
     return {
+      inventoryEnabled,
       deliveryPolicy,
       minimumProductSubtotal: settings.minimumProductSubtotal,
       currency: 'ILS',

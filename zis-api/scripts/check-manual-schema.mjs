@@ -8,12 +8,14 @@ const tableNames = [
   'categories', 'products', 'product_variants', 'orders', 'store_settings', 'shipping_zones',
   'shipping_rules', 'system_defaults', 'event_gallery_images',
   'admin_tasks', 'admin_task_history', 'order_confirmation_tokens', 'order_creation_requests', 'order_pending_edit_requests', 'storage.buckets',
+  'catalog_bundles', 'catalog_bundle_default_components', 'order_bundles', 'order_bundle_components',
 ];
 const columnChecks = [
   ['products', 'product_code'], ['product_variants', 'product_code'], ['product_variants', 'available_sets'], ['product_variants', 'price_per_item'],
   ['orders', 'delivery_venue_name'], ['orders', 'payment_confirmed_at'], ['admin_users', 'role'],
   ['shipping_zones', 'dispatch_time'], ['store_settings', 'max_advance_days'], ['orders', 'shipping_method_snapshot'],
   ['orders', 'package_count'], ['admin_tasks', 'workflow_status'],
+  ['catalog_bundles', 'composition_mode'], ['catalog_bundle_default_components', 'quantity_per_bundle'], ['order_bundles', 'composition_mode_snapshot'],
 ];
 
 try {

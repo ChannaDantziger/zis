@@ -5,6 +5,7 @@ import { getProductImages } from '../src/features/product-gallery/images';
 import type { CatalogProduct } from '../src/entities/product/types';
 import type { BundleProduct } from '../src/features/bundles/types';
 import { adjustSelection, initialSelection, priceAgorot, selectionTotal } from '../src/features/bundles/allocation';
+import { configuredSelection, completeSelection } from '../src/features/bundles/composition';
 import { productWindow } from '../src/features/bundles/pagination';
 
 const primary = { imageId: 'primary', url: 'https://media.invalid/p', altText: 'Primary', imageType: 'primary' as const, sortOrder: 0 };
@@ -43,6 +44,23 @@ const bundleProducts: BundleProduct[] = Array.from({ length: 5 }, (_, index) => 
   productId: String(index), categoryId: 'category', name: String(index), pricePerUnit: index ? '15.15' : '10.10',
   availableItems: 20, image: null,
 }));
+test('preset and fixed default selection is deterministic and unavailable recipes are incomplete', () => {
+  const bundle = { bundleId: 'b', categoryId: 'category', categoryName: 'קטגוריה', categorySlug: 'c', name: 'מארז', description: null,
+    unitCount: 3, images: [], compositionMode: 'preset' as const, defaultComponents: [{ productId: '0', quantity: 2 }, { productId: '1', quantity: 1 }] };
+  assert.deepEqual(configuredSelection(bundle, bundleProducts, false), { '0': 2, '1': 1 });
+  assert.deepEqual(configuredSelection({ ...bundle, compositionMode: 'fixed' }, bundleProducts, true), { '0': 2, '1': 1 });
+  const partial = configuredSelection(bundle, bundleProducts.slice(0, 1), false);
+  assert.deepEqual(partial, { '0': 2 });
+  assert.equal(completeSelection(bundle, partial), false);
+});
+test('bundle selection and adjustment work with zero stock during inventory suspension', () => {
+  const zeroStock = bundleProducts.map(item => ({ ...item, availableItems: 0 }));
+  assert.equal(initialSelection(zeroStock, 11, () => 0.999), null);
+  const selection = initialSelection(zeroStock, 11, () => 0.999, 3, false)!;
+  assert.equal(selectionTotal(selection), 11);
+  assert.deepEqual(adjustSelection(zeroStock, { '0': 1 }, 11, 3, false), { '0': 11 });
+  assert.ok(zeroStock.every(item => item.availableItems === 0));
+});
 test('bundle initial amounts are balanced, within stock, and add extra products when needed', () => {
   const result = initialSelection(bundleProducts, 11, () => 0.999)!;
   assert.deepEqual(Object.values(result), [3, 3, 3, 2]);

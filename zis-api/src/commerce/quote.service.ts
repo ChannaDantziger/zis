@@ -3,6 +3,8 @@ import { ApiError } from '../http/api-error.js';
 import { assertDeliveryDateAllowed, type DeliveryPolicy } from './delivery-policy.js';
 import { calculateBundleOrder, type BundleForSale, type BundleProductForSale } from './bundle-calculation.js';
 
+const MAX_PHYSICAL_ITEMS = 2_147_483_647;
+
 export interface QuoteVariantContext {
   productId: string;
   productVariantId: string | null;
@@ -23,6 +25,7 @@ export interface ShippingRuleContext {
 }
 
 export interface QuoteContext {
+  inventoryEnabled?: boolean;
   deliveryPolicy: DeliveryPolicy;
   minimumProductSubtotal: string;
   currency: 'ILS';
@@ -47,10 +50,11 @@ export function createQuoteService(repository: QuoteRepository, options: { shipp
       const context = await repository.getContext(input);
       assertDeliveryDateAllowed(input.deliveryDate, now, context.deliveryPolicy);
       const bundleInputs = input.bundles ?? [];
-      const lines = validateItems(input.items, context.variants, bundleInputs.length > 0);
+      const inventoryEnabled = context.inventoryEnabled !== false;
+      const lines = validateItems(input.items, context.variants, bundleInputs.length > 0, inventoryEnabled);
       const bundleResult = bundleInputs.length ? calculateBundleOrder(bundleInputs, context.bundles ?? [], context.bundleProducts ?? [],
         lines.filter(line => !line.variant.productVariantId).map(line => ({ productId: line.item.productId,
-          quantitySets: line.quantitySets, setSize: line.variant.setSize ?? 0 })), context.bundleSnapshots) : null;
+          quantitySets: line.quantitySets, setSize: line.variant.setSize ?? 0 })), context.bundleSnapshots, inventoryEnabled) : null;
       const bundleCount = bundleInputs.reduce((sum, bundle) => sum + bundle.quantity, 0);
       // Preserve existing product-only tiers when bundle ordering is enabled.
       const shippingSize = options.shippingByPackages && bundleCount > 0 ? (lines.length ? 1 : 0) + bundleCount
@@ -80,7 +84,7 @@ export function createQuoteService(repository: QuoteRepository, options: { shipp
   };
 }
 
-function validateItems(items: CartItemInput[], variants: QuoteVariantContext[], hasBundles = false) {
+function validateItems(items: CartItemInput[], variants: QuoteVariantContext[], hasBundles = false, inventoryEnabled = true) {
   if (!Array.isArray(items) || (items.length === 0 && !hasBundles)) {
     throw new ApiError(400, 'VALIDATION_ERROR', 'At least one item is required');
   }
@@ -96,7 +100,10 @@ function validateItems(items: CartItemInput[], variants: QuoteVariantContext[], 
     if (!variant || !variant.active) {
       throw new ApiError(422, 'STOCK_UNAVAILABLE', 'Product variant is unavailable');
     }
-    if (item.quantitySets > variant.availableSets) {
+    if (!variant.productVariantId && variant.setSize !== undefined && (!Number.isSafeInteger(variant.setSize) || variant.setSize < 1 || item.quantitySets * variant.setSize > MAX_PHYSICAL_ITEMS)) {
+      throw new ApiError(422, 'BUSINESS_RULE_VIOLATION', 'Physical item quantity exceeds the supported range');
+    }
+    if (inventoryEnabled && item.quantitySets > variant.availableSets) {
       throw new ApiError(422, 'STOCK_UNAVAILABLE', 'Requested quantity is not available');
     }
     return { item, quantitySets: item.quantitySets, variant };

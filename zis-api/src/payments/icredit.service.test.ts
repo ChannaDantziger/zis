@@ -61,14 +61,16 @@ test('forged or unverified notifications cannot mark an order paid', async () =>
   assert.equal(queries.some(sql => sql.includes("set status='paid'")), false);
 });
 
-test('verified duplicate notification consumes stock and marks paid only once', async () => {
+for (const inventoryEnabled of [true, false]) test(`verified duplicate notification marks paid once with inventory ${inventoryEnabled ? 'enabled' : 'suspended'}`, async () => {
   const queries: string[] = [];
+  const parameters: Array<{ sql: string; values: unknown[] }> = [];
   let paid = false;
   let verifyCalls = 0;
   const payment = () => ({ payment_id: paymentId, order_id: order.order_id, amount: '52.00',
     status: paid ? 'paid' : 'pending', provider_transaction_id: paid ? saleId : null, provider_payload: { url } });
-  const factory = (async () => ({ release() {}, async query(sql: string) {
+  const factory = (async () => ({ release() {}, async query(sql: string, values: unknown[] = []) {
     queries.push(sql);
+    parameters.push({ sql, values });
     if (sql.includes('from public.payments where payment_id=$1')) return { rows: [payment()] };
     if (sql.includes('from public.orders where order_id=$1 for update')) return { rows: [order] };
     if (sql.includes('from public.order_items where order_id=$1')) return { rows: [{
@@ -85,13 +87,15 @@ test('verified duplicate notification consumes stock and marks paid only once', 
   const client = ({ async getUrl() { throw new Error('unexpected'); }, async verify() {
     verifyCalls++; return true;
   } }) as unknown as ReturnType<typeof createIcreditClient>;
-  const service = createIcreditService(factory, config, client);
+  const service = createIcreditService(factory, config, client, inventoryEnabled);
   const signature = createHmac('sha256', config.ipnSecret).update(paymentId).digest('hex');
   const notification = { paymentId, signature, SaleId: saleId };
   await service.receiveIpn(notification);
   await service.receiveIpn(notification);
   assert.equal(verifyCalls, 1);
-  assert.equal(queries.filter(sql => sql.includes('insert into public.inventory_movements')).length, 1);
+  assert.equal(queries.filter(sql => sql.includes('insert into public.inventory_movements')).length, inventoryEnabled ? 1 : 0);
   assert.equal(queries.filter(sql => sql.includes("update public.payments set status='paid'")).length, 1);
+  assert.equal(parameters.find(call => call.sql.includes("update public.payments set status='paid'"))?.values[2], inventoryEnabled);
+  assert.equal(parameters.find(call => call.sql.includes('insert into public.admin_notifications'))?.values[1], 'new_order');
   assert.equal(queries.filter(sql => sql.includes("update public.orders set payment_status='paid'")).length, 1);
 });

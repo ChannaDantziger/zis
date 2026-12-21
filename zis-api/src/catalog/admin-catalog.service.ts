@@ -13,6 +13,8 @@ export function createAdminCatalogService(repository: AdminCatalogRepository): A
     reorderGallery: (ids, actor) => repository.reorderGallery(ids, actor),
     saveCategory: (input, adminUserId) => repository.saveCategory(input, adminUserId),
     listProducts: (page, productId, categoryId) => repository.listProducts(page, productId, categoryId),
+    listBulkProducts: (categoryId) => repository.listBulkProducts(categoryId),
+    updateBulkProducts: (categoryId, updates, actor) => repository.updateBulkProducts(categoryId, updates, actor),
     updateProduct: (input, actor) => repository.updateProduct(input, actor),
     updateVariant: (input, actor) => repository.updateVariant(input, actor),
     createProduct: (input, adminUserId) => repository.createProduct(input, adminUserId),

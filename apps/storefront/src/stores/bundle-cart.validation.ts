@@ -1,11 +1,12 @@
 import type { BundleResponse } from '../features/bundles/types';
+import { sameComposition } from '../features/bundles/composition';
 import type { CatalogProduct } from '../entities/product/types';
 import { isQuantity, priceInAgorot, type BundleCartReference, type CartReference } from './cart.persistence';
 
 export interface BundleCartCheck { valid: boolean; error: string; subtotalAgorot: number }
 
 export function checkBundleCart(bundles: BundleCartReference[], catalog: BundleResponse | null,
-  loose: CartReference[], products: Map<string, CatalogProduct>): BundleCartCheck {
+  loose: CartReference[], products: Map<string, CatalogProduct>, inventoryEnabled = true): BundleCartCheck {
   if (!bundles.length) return { valid: true, error: '', subtotalAgorot: 0 };
   if (!catalog) return invalid('פרטי המארזים ממתינים לבדיקה.');
   const required = new Map<string, number>();
@@ -19,6 +20,9 @@ export function checkBundleCart(bundles: BundleCartReference[], catalog: BundleR
   for (const line of bundles) {
     const bundle = catalog.bundles.find(candidate => candidate.bundleId === line.bundleId);
     if (!bundle || !isQuantity(line.quantity)) return invalid('אחד המארזים אינו זמין עוד.');
+    if (bundle.compositionMode === 'fixed' && (bundle.compositionReady === false || !sameComposition(line.components, bundle.defaultComponents ?? []))) {
+      return invalid('יש לבחור בהרכב הקבוע העדכני של המארז או להסיר אותו מהעגלה.');
+    }
     let total = 0;
     const seen = new Set<string>();
     for (const component of line.components) {
@@ -39,7 +43,7 @@ export function checkBundleCart(bundles: BundleCartReference[], catalog: BundleR
   const shortages: string[] = [];
   for (const [id, quantity] of required) {
     const item = byProduct.get(id);
-    if (item && quantity > item.availableItems) shortages.push(`${item.name}: נדרשות ${quantity} יחידות, זמינות ${item.availableItems}`);
+    if (inventoryEnabled && item && quantity > item.availableItems) shortages.push(`${item.name}: נדרשות ${quantity} יחידות, זמינות ${item.availableItems}`);
   }
   return shortages.length ? invalid(`אין מספיק מלאי: ${shortages.join('; ')}.`) : { valid: true, error: '', subtotalAgorot };
 }

@@ -31,6 +31,33 @@ test('unpublished bundles and quantities exceeding supported limits are rejected
   assert.throws(() => calculateBundleOrder([{ ...selection, quantity: Number.MAX_SAFE_INTEGER }], bundles, products, []));
 });
 
+test('fixed composition rejects changed quantities even when the total matches; preset remains editable', () => {
+  const fixed = [{ ...bundles[0], compositionMode: 'fixed' as const, defaultComponents: selection.components }];
+  const changed = { ...selection, components: [{ productId: 'a', quantity: 1 }, { productId: 'b', quantity: 2 }] };
+  assert.equal(calculateBundleOrder([selection], fixed, products, [], [], false).subtotalAgorot, 5600);
+  assert.throws(() => calculateBundleOrder([changed], fixed, products, [], [], false), { code: 'BUNDLE_COMPOSITION_CHANGED' });
+  assert.equal(calculateBundleOrder([changed], fixed.map(bundle => ({ ...bundle, compositionMode: 'preset' as const })), products, [], [], false).subtotalAgorot, 5050);
+});
+
+test('a saved fixed bundle keeps its historical contents even after the catalog changes mode and recipe', () => {
+  const snapshot = { orderBundleId: 'old', bundleId: 'bundle', categoryId: 'category', bundleName: 'מארז', categoryName: 'קינוחים',
+    compositionMode: 'fixed' as const, unitCount: 3, quantity: 1, unitPrice: '28.00', lineTotal: '28.00', components: selection.components.map(component => ({ ...component, productName: component.productId, unitPrice: component.productId === 'a' ? '10.25' : '7.50' })) };
+  const current = [{ ...bundles[0], compositionMode: 'fixed' as const, defaultComponents: [{ productId: 'b', quantity: 3 }] }];
+  const input = { ...selection, orderBundleId: 'old' };
+  assert.equal(calculateBundleOrder([input], current, products, [], [snapshot], false).subtotalAgorot, 5600);
+  assert.throws(() => calculateBundleOrder([{ ...input, components: current[0].defaultComponents }], current, products, [], [snapshot], false), { code: 'BUNDLE_COMPOSITION_CHANGED' });
+  assert.equal(calculateBundleOrder([{ ...input, components: current[0].defaultComponents }], current, products, [], [{ ...snapshot, compositionMode:'automatic' }], false).subtotalAgorot, 4500);
+});
+
+test('suspended inventory prices zero-stock products and bundles but rejects inactive or malformed components', () => {
+  const zeroStock = products.map(product => ({ ...product, availableItems: 0 }));
+  const loose = [{ productId: 'a', quantitySets: 3, setSize: 2 }];
+  assert.equal(calculateBundleOrder([selection], bundles, zeroStock, loose, [], false).subtotalAgorot, 5600);
+  assert.throws(() => calculateBundleOrder([selection], bundles, zeroStock, loose, [], true), { code: 'STOCK_UNAVAILABLE' });
+  assert.throws(() => calculateBundleOrder([selection], bundles, zeroStock.map(product => ({ ...product, active: false })), loose, [], false), { code: 'BUNDLE_PRODUCT_UNAVAILABLE' });
+  assert.throws(() => calculateBundleOrder([{ ...selection, components: [{ productId: 'a', quantity: 1 }] }], bundles, zeroStock, [], [], false), { code: 'VALIDATION_ERROR' });
+});
+
 test('pending bundle edits preserve existing component prices while pricing newly added components at current price', () => {
   const snapshot = { orderBundleId: 'line', bundleId: 'bundle', categoryId: 'category', bundleName: 'מארז', categoryName: 'קינוחים',
     unitCount: 3, quantity: 1, unitPrice: '24.00', lineTotal: '24.00', components: [{ productId: 'a', productName: 'שוקולד', quantity: 3, unitPrice: '8.00' }] };

@@ -16,7 +16,7 @@ interface PaymentRow extends Record<string, unknown> {
 interface StockRow extends Record<string, unknown> { product_id: string; product_variant_id: string | null; quantity_sets: number; set_size_snapshot: number | null }
 interface StockTotal { product_id: string; product_variant_id: string | null; quantity: number }
 
-export function createIcreditService(factory: SqlClientFactory, config: IcreditConfig, client = createIcreditClient(config)) {
+export function createIcreditService(factory: SqlClientFactory, config: IcreditConfig, client = createIcreditClient(config), inventoryEnabled = true) {
   async function start(token: unknown) {
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ApiError(404, 'NOT_FOUND', 'Order unavailable');
     const db = await factory();
@@ -82,26 +82,28 @@ export function createIcreditService(factory: SqlClientFactory, config: IcreditC
         || current.status !== 'pending' || order.total !== current.amount) throw new ApiError(409, 'PAYMENT_REVIEW_REQUIRED', 'Payment requires review');
       let stock: StockTotal[] = [];
       let available = false;
-      try {
+      if (inventoryEnabled) try {
         stock = await readStock(db, order.order_id);
         available = await lockAndCheckStock(db, stock);
       } catch (error) {
         if (!(error instanceof ApiError && error.code === 'ORDER_ITEM_UNITS_MISSING')) throw error;
       }
       if (available) await consumeStock(db, stock, order.order_id);
-      await db.query(`update public.payments set status='paid',provider_transaction_id=$2,updated_at=now()
-        where payment_id=$1`, [paymentId, saleId]);
+      const ready = !inventoryEnabled || available;
+      await db.query(`update public.payments set status='paid',provider_transaction_id=$2,updated_at=now(),
+        provider_payload=coalesce(provider_payload,'{}'::jsonb)||jsonb_build_object('inventoryConsumed',$3::boolean)
+        where payment_id=$1`, [paymentId, saleId, available]);
       await db.query(`update public.orders set payment_status='paid',payment_confirmed_at=now(),updated_at=clock_timestamp()
         where order_id=$1`, [order.order_id]);
       await db.query(`insert into public.order_status_history(order_id,from_status,to_status,note)
         values($1,'ordered','ordered',$2)`, [order.order_id,
-        available ? 'תשלום iCredit אומת; המלאי הופחת' : 'תשלום iCredit אומת; נדרש טיפול מנהל בחוסר מלאי']);
+        !inventoryEnabled ? 'תשלום iCredit אומת; ניהול המלאי מושהה' : available ? 'תשלום iCredit אומת; המלאי הופחת' : 'תשלום iCredit אומת; נדרש טיפול מנהל בחוסר מלאי']);
       await db.query(`insert into public.admin_notifications(admin_user_id,notification_type,title,body,order_id)
         select admin_user_id,$2,$3,$4,$1
         from public.admin_users where status='active' and role='operations_manager'`,
-      [order.order_id, available ? 'new_order' : 'inventory_risk',
-        available ? 'הזמנה חדשה שולמה' : 'הזמנה שולמה — חוסר מלאי',
-        available ? 'התשלום אומת; אפשר להתחיל הכנה' : 'נדרש טיפול מנהל לפני הכנה']);
+      [order.order_id, ready ? 'new_order' : 'inventory_risk',
+        ready ? 'הזמנה חדשה שולמה' : 'הזמנה שולמה — חוסר מלאי',
+        ready ? 'התשלום אומת; אפשר להתחיל הכנה' : 'נדרש טיפול מנהל לפני הכנה']);
       await db.query('commit');
     } catch (error) { await db.query('rollback'); throw error; }
     finally { db.release?.(); }

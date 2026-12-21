@@ -10,7 +10,10 @@ const LOCK_MODES = ['open', 'closed', 'scheduled'] as const;
 
 export function createAdminCommerceSettingsController(service: CommerceSettingsService, resolveAdminUserId: AdminUserResolver) {
   return {
-    get: withAdmin(resolveAdminUserId, async (_request, response) => { response.status(200).json(await service.getSettings()); }),
+    get: withAdmin(resolveAdminUserId, async (_request, response) => {
+      response.setHeader('Cache-Control', 'no-store');
+      response.status(200).json(await service.getSettings());
+    }),
     updateBusiness: withManager(resolveAdminUserId, async (request, response, adminUserId) => {
       const body = asRecord(request.body);
       response.status(200).json(await service.updateBusinessSettings({

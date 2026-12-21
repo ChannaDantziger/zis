@@ -3,6 +3,7 @@ export interface ManagedProduct {
   productId: string; categoryId: string; name: string; description: string | null;
   setSize: number; pricePerUnit: string | null; availableItems: number; displayOrder: number; status: ProductStatus; version: string;
   isVisible: boolean; visibilityReasons: string[]; images: ManagedImage[];
+  variants?: Array<{ productVariantId: string }>;
 }
 export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
 export interface ManagedGalleryImage { imageId: string; storagePath: string; url?: string; isActive: boolean; isFeatured: boolean; sortOrder: number; }

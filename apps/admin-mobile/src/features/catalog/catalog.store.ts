@@ -47,14 +47,23 @@ export class CatalogStore {
   }
   newProduct() { if (this.saving) return; this.savedProductId = ''; this.acceptProduct({ ...EMPTY_PRODUCT, categoryId: this.selectedCategoryId, images: [] }); this.editorMode = 'basic'; this.success = ''; }
   editProduct(value: ManagedProduct) { if (this.saving) return; this.savedProductId = ''; this.acceptProduct({ ...value }); this.editorMode = 'basic'; this.success = ''; }
+  selectProduct(value: ManagedProduct) {
+    if (this.saving || this.productNeedsRefresh || !this.product || value.categoryId !== this.selectedCategoryId || value.productId === this.product.productId) return;
+    if (!this.confirmProductNavigation()) return;
+    this.error = '';
+    this.editProduct(value);
+  }
   editCategory(value?: ManagedCategory) { if (this.saving) return; this.category = value ? { ...value } : { categoryId: '', name: '', sortOrder: this.catalog?.categories.length ?? 0, status: 'active' }; this.error = ''; this.success = ''; }
   close(confirmUnsaved = true) {
     if (this.saving) return false;
-    if (confirmUnsaved && this.productHasChanges && typeof window !== 'undefined' && !window.confirm('יש שינויים שלא נשמרו במוצר. לצאת בלי לשמור?')) return false;
+    if (confirmUnsaved && !this.confirmProductNavigation()) return false;
     const wasEditingProduct = !!this.product;
     this.product = null; this.category = null;
     if (wasEditingProduct && confirmUnsaved && this.selectedCategoryId) void this.load();
     return true;
+  }
+  private confirmProductNavigation() {
+    return !this.productHasChanges || typeof window === 'undefined' || window.confirm('יש שינויים שלא נשמרו במוצר. לצאת בלי לשמור?');
   }
   closeCategory() { if (!this.saving) this.category = null; }
   async saveCategory() {

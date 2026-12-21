@@ -1,8 +1,9 @@
 import { ApiError } from '../http/api-error.js';
 import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import { insertAudit, withTransaction } from './postgres-admin-catalog.repository.js';
+import { bundleComponentsSql, readBundleComposition, saveBundleComposition, validateBundleComposition, type BundleComposition } from './bundle-composition.repository.js';
 
-export interface BundleInput { categoryId: string; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; version?: string }
+export interface BundleInput { categoryId: string; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; version?: string; composition?: BundleComposition }
 export type BundlesRepository = ReturnType<typeof createBundlesRepository>;
 export function createBundlesRepository(factory: SqlClientFactory) {
   return {
@@ -12,6 +13,7 @@ export function createBundlesRepository(factory: SqlClientFactory) {
         const result = await client.query<{ bundle: Record<string, unknown> }>(`select jsonb_build_object(
           'bundleId',b.bundle_id,'categoryId',b.category_id,'name',b.name,'description',b.description,
           'unitCount',b.unit_count,'status',b.status,'version',extract(epoch from b.updated_at)::text,
+          'compositionMode',b.composition_mode,'defaultComponents',${bundleComponentsSql},
           'categoryActive', exists(select 1 from public.categories c where c.category_id=b.category_id and c.status='active' and not c.is_deleted),
           'images',coalesce((select jsonb_agg(jsonb_build_object(
             'imageId',i.image_id,'storagePath',i.storage_path,'altText',i.alt_text,
@@ -28,23 +30,30 @@ export function createBundlesRepository(factory: SqlClientFactory) {
         if (!category.rows[0]) throw new ApiError(404, 'CATEGORY_NOT_FOUND', 'הקטגוריה לא נמצאה');
         if (!id) {
           if (input.status !== 'draft') throw new ApiError(422, 'BUNDLE_DRAFT_REQUIRED', 'יש ליצור מארז כטיוטה ולהוסיף תמונה לפני הפרסום');
-          const created = await client.query<{ bundle_id: string }>(`insert into public.catalog_bundles(category_id,name,description,unit_count,status)
-            values($1,$2,$3,$4,'draft') returning bundle_id`, [input.categoryId,input.name,input.description,input.unitCount]);
+          const composition: BundleComposition = input.composition ?? { compositionMode: 'automatic', defaultComponents: [] };
+          await validateBundleComposition(client, composition, input.categoryId, input.unitCount, false);
+          const created = await client.query<{ bundle_id: string }>(`insert into public.catalog_bundles(category_id,name,description,unit_count,status,composition_mode)
+            values($1,$2,$3,$4,'draft',$5) returning bundle_id`, [input.categoryId,input.name,input.description,input.unitCount,composition.compositionMode]);
           const bundleId = created.rows[0]!.bundle_id;
-          await insertAudit(client, actor, 'bundle.created', 'catalog_bundles', bundleId, null, input);
+          if (composition.defaultComponents.length) await saveBundleComposition(client, bundleId, composition);
+          await insertAudit(client, actor, 'bundle.created', 'catalog_bundles', bundleId, null, { ...input, ...composition });
           return { bundleId };
         }
         const before = await client.query<Record<string, unknown>>('select *,extract(epoch from updated_at)::text as version from public.catalog_bundles where bundle_id=$1 for update', [id]);
         if (!before.rows[0]) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
         if (before.rows[0].version !== input.version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'המארז השתנה. יש לרענן ולנסות שוב');
         if (before.rows[0].category_id !== input.categoryId) throw new ApiError(409, 'CATEGORY_CHANGE_NOT_ALLOWED', 'לא ניתן להעביר מארז לקטגוריה אחרת');
+        const previous = await readBundleComposition(client, id, (before.rows[0].composition_mode ?? 'automatic') as BundleComposition['compositionMode']);
+        const composition = input.composition ?? previous;
+        await validateBundleComposition(client, composition, input.categoryId, input.unitCount, input.status === 'active');
         if (input.status === 'active') {
           if (category.rows[0].status !== 'active') throw new ApiError(422, 'BUNDLE_CATEGORY_INACTIVE', 'לא ניתן לפרסם מארז בקטגוריה מוסתרת');
           const primary = await client.query('select image_id from public.catalog_bundle_images where bundle_id=$1 and is_primary and not is_deleted for share', [id]);
           if (!primary.rows[0]) throw new ApiError(422, 'BUNDLE_IMAGE_REQUIRED', 'יש להוסיף תמונה ראשית לפני פרסום המארז');
         }
-        await client.query('update public.catalog_bundles set category_id=$2,name=$3,description=$4,unit_count=$5,status=$6 where bundle_id=$1', [id,input.categoryId,input.name,input.description,input.unitCount,input.status]);
-        await insertAudit(client, actor, 'bundle.updated', 'catalog_bundles', id, before.rows[0], input);
+        await client.query('update public.catalog_bundles set category_id=$2,name=$3,description=$4,unit_count=$5,status=$6,composition_mode=$7 where bundle_id=$1', [id,input.categoryId,input.name,input.description,input.unitCount,input.status,composition.compositionMode]);
+        if (input.composition) await saveBundleComposition(client, id, composition);
+        await insertAudit(client, actor, 'bundle.updated', 'catalog_bundles', id, { ...before.rows[0], ...previous }, { ...input, ...composition });
         return { bundleId: id };
       });
     },

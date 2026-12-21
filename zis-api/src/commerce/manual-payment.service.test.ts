@@ -8,14 +8,14 @@ const actor = '00000000-0000-4000-8000-000000000002';
 const productId = '00000000-0000-4000-8000-000000000003';
 const paymentId = '00000000-0000-4000-8000-000000000004';
 
-function fixture(options: { paid?: boolean; denied?: boolean; stale?: boolean; noStock?: boolean; missingHistory?: boolean; otherPaid?: boolean; bundle?: boolean; icreditPending?: boolean } = {}) {
+function fixture(options: { paid?: boolean; denied?: boolean; stale?: boolean; noStock?: boolean; missingHistory?: boolean; otherPaid?: boolean; bundle?: boolean; icreditPending?: boolean; inventoryEnabled?: boolean; inventoryConsumed?: boolean; inventoryBaselineAt?: string } = {}) {
   const calls: Array<{ sql: string; values: readonly unknown[] }> = [];
   const client = { async query(sql: string, values: readonly unknown[] = []) {
     calls.push({ sql, values });
     let rows: Record<string, unknown>[] = [];
     if (sql.includes('as allowed')) rows = [{ allowed: !options.denied }];
     else if (sql.includes('select status,payment_status')) rows = [{ status: 'ordered', payment_status: options.paid ? 'paid' : 'pending', total: '40.00', version: options.stale ? '2' : '1' }];
-    else if (sql.includes("provider='manual_external'")) rows = [{ payment_id: paymentId }];
+    else if (sql.includes("provider='manual_external'")) rows = [{ payment_id: paymentId, created_at: new Date('2026-12-19T12:00:00Z'), provider_payload: { inventoryConsumed: options.inventoryConsumed } }];
     else if (sql.includes("provider='icredit'")) rows = options.icreditPending ? [{ payment_id: 'provider-attempt' }] : [];
     else if (sql.includes('payment_id<>')) rows = options.otherPaid ? [{ payment_id: 'other' }] : [];
     else if (sql.includes('select payment_id from public.payments')) rows = options.otherPaid ? [{ payment_id: 'other' }] : [];
@@ -27,7 +27,7 @@ function fixture(options: { paid?: boolean; denied?: boolean; stale?: boolean; n
     else if (sql.startsWith('update public.orders')) rows = [{ version: '3' }];
     return { rows, rowCount: rows.length };
   }, release() {} } as unknown as SqlClient;
-  return { calls, service: createManualPaymentService(async () => client) };
+  return { calls, service: createManualPaymentService(async () => client, options.inventoryEnabled, options.inventoryBaselineAt) };
 }
 
 test('external payment confirmation records the full amount and deducts snapshot units atomically', async () => {
@@ -77,4 +77,18 @@ test('manual payment and reversal combine bundle components with loose items exa
   const reverted = fixture({ paid: true, bundle: true });
   await reverted.service.change(orderId, '1', 'revert', 'ביטול אישור', actor);
   assert.deepEqual(reverted.calls.find(call => call.sql.startsWith('update public.products'))?.values.slice(0, 2), [productId, 10]);
+});
+
+test('suspended inventory permits payment and reversal without stock updates or history, including old orders', async () => {
+  const confirmed = fixture({ inventoryEnabled: false, noStock: true, bundle: true });
+  assert.equal((await confirmed.service.change(orderId, '1', 'confirm', 'התקבל', actor)).paymentStatus, 'paid');
+  const payment = confirmed.calls.find(call => call.sql.includes('insert into public.payments'))!;
+  assert.equal(JSON.parse(String(payment.values[3])).inventoryConsumed, false);
+  for (const options of [{ inventoryEnabled: false, inventoryConsumed: true }, { inventoryEnabled: false }, { inventoryEnabled: true, inventoryConsumed: false }, { inventoryEnabled: true, inventoryConsumed: true, inventoryBaselineAt: '2026-12-20T12:00:00Z' }]) {
+    const reverted = fixture({ ...options, paid: true, missingHistory: true });
+    assert.equal((await reverted.service.change(orderId, '1', 'revert', 'בוטל', actor)).paymentStatus, 'pending');
+    assert.equal(reverted.calls.some(call => /inventory_movements|update public.products/.test(call.sql)), false);
+    assert.equal(reverted.calls.find(call => call.sql.includes("set status='failed'"))?.values[3], false);
+  }
+  assert.equal(confirmed.calls.some(call => /inventory_movements|update public.products/.test(call.sql)), false);
 });

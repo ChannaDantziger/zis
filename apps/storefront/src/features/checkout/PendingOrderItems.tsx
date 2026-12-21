@@ -1,7 +1,7 @@
 import { Alert, Button, Card, Group, NumberInput, Stack, Text, Title } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
 import { Link } from 'react-router-dom';
-import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 import { MAX_CART_LINES, MAX_QUANTITY_SETS } from '../../stores/cart.persistence';
 import { checkoutStore } from './checkout.store';
 
@@ -16,13 +16,13 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
   })).values()];
   return <Stack gap="sm">
     <Title order={2} size="h4">עריכת המוצרים לפני תשלום</Title>
-    <Text size="sm">אפשר לשנות כמות, להסיר פריט או לבחור חלופה. הזמנה ממתינה אינה שומרת מלאי; הפריטים והזמינות ייבדקו בשמירת השינוי ושוב לפני התשלום.</Text>
+    <Text size="sm">אפשר לשנות כמות, להסיר פריט או לבחור חלופה. הפריטים ייבדקו בשמירת השינוי ושוב לפני התשלום.</Text>
     {store.pendingConflict && <Alert color="orange" role="alert">
       ההזמנה השתנתה במקביל. טעינת הפרטים העדכניים תחליף את השינויים המקומיים שלא נשמרו.
       <Button mt="sm" loading={store.busy} disabled={store.busy || store.pendingUpdatePending}
         onClick={() => void store.reloadPendingItems()}>טעינת פרטי ההזמנה העדכניים</Button>
     </Alert>}
-    {store.confirmationError === OUT_OF_STOCK_MESSAGE && categories.length > 0 && <Group>
+    {[OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE].includes(store.confirmationError) && categories.length > 0 && <Group>
       {categories.map(category => <Button key={category.slug} component={Link} to={`/catalog?categorySlug=${encodeURIComponent(category.slug)}`}
         variant="light" aria-label={`לבחירת מוצר חלופי מתוך ${category.name}`} disabled={!store.canEditPending}>לבחירת מוצר חלופי</Button>)}
     </Group>}
@@ -63,7 +63,7 @@ export const PendingOrderItems = observer(function PendingOrderItems() {
         return <Group key={key} justify="space-between">
           <Text size="sm">{details?.product.name ?? 'מוצר בעגלה'} ({item.quantitySets} יחידות)</Text>
           <Button variant="light" disabled={!store.canEditPending || !details || cartStore.missing.has(key) || store.pendingItems.length >= MAX_CART_LINES}
-            onClick={() => store.addPendingItem(item)}>להוסיף להזמנה</Button>
+            onClick={() => store.addPendingItem(item)}>הוסף להזמנה</Button>
         </Group>;
       })}
     </Stack>}

@@ -4,8 +4,10 @@ import { observer } from 'mobx-react-lite';
 import { Accordion, Anchor, Breadcrumbs, Button, Group, Menu, Modal, NumberInput, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { catalogStore as store } from './catalog.store.js';
 import { bundlesStore } from './bundles.store.js';
+import { catalogMediaStore } from './catalog-media.store.js';
+import type { ManagedProduct } from './catalog.types.js';
 
-export const CatalogBreadcrumbs = observer(function CatalogBreadcrumbs() {
+export const CatalogBreadcrumbs = observer(function CatalogBreadcrumbs({ products, productsReady, productsError }: { products: ManagedProduct[]; productsReady: boolean; productsError: string }) {
   const category = store.selectedCategory;
   const bundle = bundlesStore.form;
   const saving = store.saving || bundlesStore.saving;
@@ -15,7 +17,19 @@ export const CatalogBreadcrumbs = observer(function CatalogBreadcrumbs() {
       <Menu><Menu.Target><Button size="compact-sm" variant="subtle" disabled={store.saving}>{category.name} ▾</Button></Menu.Target>
         <Menu.Dropdown>{store.catalog?.categories.map((item) => <Menu.Item key={item.categoryId} onClick={() => store.selectCategory(item.categoryId)}>{item.name}</Menu.Item>)}</Menu.Dropdown>
       </Menu>)}
-    {store.product && <Text aria-current="page">{store.product.productId ? store.product.name : 'מוצר חדש'}</Text>}
+    {store.product && <Menu position="bottom-start" withinPortal>
+      <Menu.Target><Button size="compact-sm" variant="subtle" aria-current="page" aria-label={`מעבר בין מוצרים: ${store.product.productId ? store.product.name : 'מוצר חדש'}`} disabled={saving || store.productNeedsRefresh}>
+        {store.product.productId ? store.product.name : 'מוצר חדש'} ▾
+      </Button></Menu.Target>
+      <Menu.Dropdown mah={360} style={{ overflowY: 'auto' }}>
+        {products.map(product => <Menu.Item key={product.productId} disabled={product.productId === store.product?.productId} onClick={() => {
+          if ((catalogMediaStore.file || catalogMediaStore.imageId || catalogMediaStore.uploaded) && !window.confirm('יש עריכת תמונה פתוחה. לעבור למוצר אחר בלי לשמור אותה?')) return;
+          store.selectProduct(product);
+        }}>{product.name}</Menu.Item>)}
+        {!productsReady && (productsError ? <Menu.Item onClick={() => void store.load()}>טעינת המוצרים נכשלה — ניסיון נוסף</Menu.Item> : <Menu.Label>טוענים את יתר המוצרים…</Menu.Label>)}
+        {productsReady && !products.length && <Menu.Label>אין מוצרים נוספים בקטגוריה</Menu.Label>}
+      </Menu.Dropdown>
+    </Menu>}
     {bundle && <Text aria-current="page">{bundle.bundleId ? bundle.name : 'מארז חדש'}</Text>}
   </Breadcrumbs>;
 });

@@ -5,15 +5,17 @@ import { catalogStore as store } from '../features/catalog/catalog.store.js';
 import { CatalogProductEditor } from '../features/catalog/CatalogProductEditor.js';
 import { CatalogBreadcrumbs, CatalogCategoryEditor } from '../features/catalog/CatalogCategoryEditor.js';
 import { CatalogProductCard } from '../features/catalog/CatalogProductCard.js';
+import { BulkCatalogEditor } from '../features/catalog/BulkCatalogEditor.js';
 import { LoadingState } from '../shared/components/StateMessage.js';
 import { BundleEditor, BundleSection } from '../features/catalog/CatalogBundles.js';
 import { bundlesStore } from '../features/catalog/bundles.store.js';
 import { IconPlus } from '@tabler/icons-react';
 import { request } from '../shared/api/http-client.js';
-import type { ManagedCatalog, ManagedProduct } from '../features/catalog/catalog.types.js';
+import type { ManagedCatalog, ManagedCategory, ManagedProduct } from '../features/catalog/catalog.types.js';
 
 export const CatalogPage = observer(function CatalogPage() {
   const [remainingProducts, setRemainingProducts] = useState<ManagedProduct[]>([]);
+  const [bulkCategory, setBulkCategory] = useState<ManagedCategory | null>(null);
   const [moreError, setMoreError] = useState('');
   const wasEditingBundle = useRef(false);
   useEffect(() => { void store.load(); return () => { store.close(false); }; }, []);
@@ -36,9 +38,11 @@ export const CatalogPage = observer(function CatalogPage() {
       .catch(() => { if (active) setMoreError('טעינת יתר המוצרים נכשלה.'); });
     return () => { active = false; };
   }, [store.selectedCategoryId, store.catalog, store.loading]);
-  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs /><Group justify="space-between"><Title order={1}>{bundlesStore.form.name || 'מארז חדש'}</Title><Group>{category && <Button variant="default" disabled={store.saving || bundlesStore.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}<Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button></Group></Group><CatalogCategoryEditor /><BundleEditor /></Stack>;
+  const categoryProducts = [...(store.catalog?.data ?? []), ...remainingProducts].filter(product => product.categoryId === store.selectedCategoryId);
+  const productsReady = !!store.catalog && !store.loading && !moreError && categoryProducts.length === store.catalog.totalItems;
+  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs products={categoryProducts} productsReady={productsReady} productsError={moreError} /><Group justify="space-between"><Title order={1}>{bundlesStore.form.name || 'מארז חדש'}</Title><Group>{category && <Button variant="default" disabled={store.saving || bundlesStore.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}<Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button></Group></Group><CatalogCategoryEditor /><BundleEditor products={categoryProducts} productsReady={productsReady} productsError={moreError} /></Stack>;
   return <Stack maw={1100} mx="auto" gap="lg">
-    <CatalogBreadcrumbs />
+    <CatalogBreadcrumbs products={categoryProducts} productsReady={productsReady} productsError={moreError} />
     <Group justify="space-between"><div>
       <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'קטגוריות'}</Title>
       <Text c="dimmed">{store.product ? 'פרטי המוצר והתמונות שלו' : category ? 'המוצרים בקטגוריה זו' : 'בחרי קטגוריה כדי לראות ולהוסיף מוצרים'}</Text>
@@ -65,13 +69,14 @@ export const CatalogPage = observer(function CatalogPage() {
       </> : <>
         {category?.status === 'hidden' && <Alert color="yellow">הקטגוריה מוסתרת ולכן המוצרים שלה אינם מוצגים באתר.</Alert>}
         <BundleSection categoryId={store.selectedCategoryId} />
-        <Group justify="space-between"><Group><Title order={2} size="h3">מוצרים</Title>
-        </Group><Tooltip label="הוספת מוצר חדש"><ActionIcon aria-label="הוספת מוצר חדש" size="lg" radius="xl" disabled={store.loading || store.saving} onClick={() => store.newProduct()}><IconPlus size={20} /></ActionIcon></Tooltip></Group>
+        <Group justify="space-between"><Title order={2} size="h3">מוצרים</Title>
+        <Group gap="xs"><Button variant="light" disabled={store.loading || store.saving || !category} onClick={() => category && setBulkCategory(category)}>עריכה מרוכזת</Button><Tooltip label="הוספת מוצר חדש"><ActionIcon aria-label="הוספת מוצר חדש" size="lg" radius="xl" disabled={store.loading || store.saving} onClick={() => store.newProduct()}><IconPlus size={20} /></ActionIcon></Tooltip></Group></Group>
         {[...(store.catalog?.data ?? []), ...remainingProducts].map((product) => <CatalogProductCard key={product.productId} product={product} />)}
         {moreError && <Alert color="zisBrown">{moreError}<Button variant="subtle" onClick={() => void store.load()}>ניסיון נוסף</Button></Alert>}
         {store.catalog?.data.length === 0 && <Card withBorder><Text>עדיין אין מוצרים בקטגוריה. לחצי על הוספת מוצר כדי להתחיל.</Text></Card>}
         {store.catalog && <Text size="sm" c="dimmed">{store.catalog.totalItems} מוצרים בקטגוריה</Text>}
       </>}
     </>}
+    {bulkCategory && <BulkCatalogEditor categoryId={bulkCategory.categoryId} categoryName={bulkCategory.name} onClose={() => { setBulkCategory(null); void store.load(); }} />}
   </Stack>;
 });

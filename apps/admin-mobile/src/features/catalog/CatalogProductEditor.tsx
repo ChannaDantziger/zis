@@ -3,6 +3,7 @@ import { Badge, Button, Card, Group, NumberInput, SegmentedControl, Select, Simp
 import { catalogStore as store } from './catalog.store.js';
 import { CatalogMediaEditor } from './CatalogMediaEditor.js';
 import type { ProductStatus } from './catalog.types.js';
+import { useInventoryEnabled } from '../../shared/api/inventory-policy.js';
 
 export const productStatuses = [
   { value: 'draft', label: 'טיוטה' }, { value: 'active', label: 'פעיל' }, { value: 'hidden', label: 'מוסתר' },
@@ -10,6 +11,7 @@ export const productStatuses = [
 ];
 
 export const CatalogProductEditor = observer(function CatalogProductEditor() {
+  const inventoryEnabled = useInventoryEnabled();
   const form = store.product;
   if (!form) return null;
   const advanced = store.editorMode === 'advanced';
@@ -29,14 +31,14 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
       <Textarea disabled={disabled} label="תיאור המוצר" autosize minRows={2} value={form.description ?? ''} onChange={(event) => store.setProduct('description', event.currentTarget.value || null)} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <TextInput disabled={disabled} label="מחיר ליחידה (₪)" description={`מחיר הסט מחושב לפי ${form.setSize} יחידות מוצר`} required inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" value={form.pricePerUnit ?? ''} onChange={(event) => store.setProduct('pricePerUnit', event.currentTarget.value)} />
-        <NumberInput disabled={disabled} label="מלאי ביחידות פיזיות" description={`זמינים למכירה ${form.setSize > 0 ? Math.floor(form.availableItems / form.setSize) : 0} סטים שלמים`} min={0} allowDecimal={false} required value={form.availableItems} onChange={(value) => store.setProduct('availableItems', Number(value))} />
+        {inventoryEnabled && <NumberInput disabled={disabled} label="מלאי ביחידות פיזיות" description={`זמינים למכירה ${form.setSize > 0 ? Math.floor(form.availableItems / form.setSize) : 0} סטים שלמים`} min={0} allowDecimal={false} required value={form.availableItems} onChange={(value) => store.setProduct('availableItems', Number(value))} />}
       </SimpleGrid>
       {advanced && <Stack gap="sm">
         <Title order={3} size="h4">הגדרות נוספות</Title>
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <NumberInput disabled={disabled} label="יחידות בכל סט" min={1} allowDecimal={false} required value={form.setSize} onChange={(value) => store.setProduct('setSize', Number(value))} />
           <NumberInput disabled={disabled} label="סדר הצגה" min={0} step={10} allowDecimal={false} required value={form.displayOrder} onChange={(value) => store.setProduct('displayOrder', Number(value))} />
-          {form.productId && <Select disabled={disabled} label="מצב פרסום" allowDeselect={false} data={productStatuses} value={form.status} onChange={(value) => value && store.setProduct('status', value as ProductStatus)} />}
+          {form.productId && <Select disabled={disabled} label="מצב פרסום" allowDeselect={false} data={inventoryEnabled ? productStatuses : productStatuses.map(status => status.value === 'sold_out' ? { ...status, label: 'לא זמין' } : status)} value={form.status} onChange={(value) => value && store.setProduct('status', value as ProductStatus)} />}
         </SimpleGrid>
       </Stack>}
       {!form.productId && <Text size="sm" c="dimmed">לאחר השמירה הוסיפי תמונה. המוצר יוצג באתר כשהפרטים והתמונות יהיו מוכנים.</Text>}

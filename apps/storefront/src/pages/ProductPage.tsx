@@ -8,6 +8,7 @@ import { formatPurchasePrice } from '../entities/product/format';
 import { ImageGallery } from '../features/product-gallery/ImageGallery';
 import { ApiError } from '../shared/api/http-client';
 import { cartStore } from '../stores/cart.store';
+import { MAX_QUANTITY_SETS } from '../stores/cart.persistence';
 import { useStoreStatus } from '../shared/store-status';
 import { getProductImages } from '../features/product-gallery/images';
 
@@ -32,7 +33,8 @@ export const ProductPage = observer(function ProductPage() {
   else {
     const simpleProduct = product.variants.length === 0;
     const purchasePrice = simpleProduct ? formatPurchasePrice(product.pricePerUnit, product.setSize, quantitySets) : null;
-    const currentAvailable = product.availableSets;
+    const inventoryEnabled = storeStatus.data?.inventoryEnabled !== false;
+    const currentAvailable = inventoryEnabled ? Math.min(product.availableSets, MAX_QUANTITY_SETS) : MAX_QUANTITY_SETS;
     const validQuantity = simpleProduct && Number.isInteger(quantitySets)
       && quantitySets >= 1 && quantitySets <= currentAvailable;
     const productCopy = <Stack gap="sm" className="product-detail-copy">
@@ -55,10 +57,11 @@ export const ProductPage = observer(function ProductPage() {
       <Text fw={700} aria-live="polite">סה״כ: {purchasePrice?.total}</Text><Text size="xs" c="dimmed">{purchasePrice?.detail}</Text>
       <Button size="sm" disabled={!validQuantity || storeStatus.data?.storeOpen !== true} onClick={() => {
         if (validQuantity && storeStatus.data?.storeOpen === true) {
+          cartStore.setInventoryEnabled(inventoryEnabled);
           if (cartStore.addItem(product, quantitySets)) { setNotice(''); close(); cartStore.open(); }
           else setNotice('לא ניתן להוסיף את הכמות המבוקשת. בדקו את הכמות שכבר נמצאת בעגלה.');
         }
-      }}>המוצרים לאירוע שלי</Button>
+      }}>הוסף להזמנה</Button>
       </Stack>
       </Group>
       {storeStatus.data?.storeOpen !== true && <Text size="sm" c="dimmed" role="status">הוספה לאירוע שלי תתאפשר כשהחנות פתוחה וזמינותה מאומתת.</Text>}

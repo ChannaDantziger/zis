@@ -1,10 +1,13 @@
 import { ApiError } from '../http/api-error.js';
 import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
+import type { BundleComponentInput, BundleCompositionMode } from '../contracts/commerce.contracts.js';
+import { bundleComponentsSql } from './bundle-composition.repository.js';
 
 export interface PreviewImageRecord { imageId: string; storagePath: string; altText: string; isPrimary: boolean; sortOrder: number }
 export interface PreviewBundleRecord {
   bundleId: string; categoryId: string; categoryName: string; categorySlug: string;
   name: string; description: string | null; unitCount: number; images: PreviewImageRecord[];
+  compositionMode?: BundleCompositionMode; defaultComponents?: BundleComponentInput[]; compositionReady?: boolean;
 }
 export interface PreviewProductRecord {
   productId: string; categoryId: string; name: string; pricePerUnit: string;
@@ -24,6 +27,7 @@ export function createBundlePreviewRepository(factory: SqlClientFactory): Bundle
       const bundles = await client.query<{ bundle: PreviewBundleRecord }>(`select jsonb_build_object(
         'bundleId',b.bundle_id,'categoryId',b.category_id,'categoryName',c.name,'categorySlug',c.slug,
         'name',b.name,'description',b.description,'unitCount',b.unit_count,
+        'compositionMode',b.composition_mode,'defaultComponents',${bundleComponentsSql},
         'images',coalesce((select jsonb_agg(jsonb_build_object(
           'imageId',i.image_id,'storagePath',i.storage_path,'altText',i.alt_text,
           'isPrimary',i.is_primary,'sortOrder',i.sort_order)
@@ -51,7 +55,13 @@ export function createBundlePreviewRepository(factory: SqlClientFactory): Bundle
         order by p.category_id,p.display_order,p.name,p.product_id limit $2`, [categoryIds, MAX_PRODUCTS + 1]) : { rows: [] };
       if (products.rows.length > MAX_PRODUCTS) throw new ApiError(503, 'BUNDLE_PREVIEW_TOO_LARGE', 'יש לצמצם את התצוגה לקטגוריה אחת');
       await client.query('commit');
-      return { bundles: bundles.rows.map(row => row.bundle), products: products.rows.map(row => row.product) };
+      const publicProducts = products.rows.map(row => row.product);
+      const byProduct = new Map(publicProducts.map(product => [product.productId, product]));
+      return { bundles: bundles.rows.map(({ bundle }) => {
+        if (!bundle.compositionMode || bundle.compositionMode === 'automatic') return bundle;
+        const components = (bundle.defaultComponents ?? []).filter(component => byProduct.get(component.productId)?.categoryId === bundle.categoryId);
+        return { ...bundle, defaultComponents: components, compositionReady: components.reduce((sum, component) => sum + component.quantity, 0) === bundle.unitCount };
+      }), products: publicProducts };
     } catch (error) { await client.query('rollback'); throw error; }
     finally { client.release?.(); }
   } };

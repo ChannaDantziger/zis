@@ -25,6 +25,7 @@ import { adminSessionStore } from '../stores/admin-session.store.js';
 import { observer } from 'mobx-react-lite';
 import { adminUiStore } from '../stores/admin-ui.store.js';
 import { currentBusinessDate, shouldResetOrderDate } from '../shared/api/business-date.js';
+import { useInventoryEnabled } from '../shared/api/inventory-policy.js';
 
 const DATE_NOTICE_MS = 6000;
 
@@ -47,6 +48,7 @@ const navigationGroups = [
 
 export function App() {
   const location = useLocation();
+  const inventoryEnabled = useInventoryEnabled();
   const [navigationOpened, { toggle, close }] = useDisclosure(false);
   const previousPath = useRef(location.pathname);
   const [dateNotice, setDateNotice] = useState(false);
@@ -72,7 +74,7 @@ export function App() {
           <Group gap="xs" wrap="nowrap"><Badge visibleFrom="sm" color="teal" variant="light">ניהול</Badge><AdminChat /><LogoutButton /></Group>
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="sm"><Stack gap="sm">{navigationGroups.map((group, index) => <Stack key={group.label} gap={4}>{index > 0 && <Divider my="xs" />}<Text px="sm" pt="xs" size="xs" fw={700} c="dimmed">{group.label}</Text>{group.items.map(({ label, to, icon: Icon }) => <NavLink key={to} component={Link} to={to} onClick={close} label={label} leftSection={<Icon size={18} />} active={to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`)} variant="light" />)}{index > 0 && <NavLink label="ניהול החנות" leftSection={<IconSettings size={18} />} defaultOpened={["/notifications", "/settings"].includes(location.pathname)}><NavLink component={Link} to="/settings" onClick={close} label="הגדרות חנות ומשלוח" leftSection={<IconSettings size={18} />} active={location.pathname === "/settings"} /><NavLink component={Link} to="/notifications" onClick={close} label="ניהול התראות" leftSection={<IconBell size={18} />} active={location.pathname === "/notifications"} /></NavLink>}</Stack>)}</Stack></AppShell.Navbar>
+      <AppShell.Navbar p="sm"><Stack gap="sm">{navigationGroups.map((group, index) => <Stack key={group.label} gap={4}>{index > 0 && <Divider my="xs" />}<Text px="sm" pt="xs" size="xs" fw={700} c="dimmed">{group.label}</Text>{group.items.filter(item => inventoryEnabled || item.to !== '/inventory').map(({ label, to, icon: Icon }) => <NavLink key={to} component={Link} to={to} onClick={close} label={label} leftSection={<Icon size={18} />} active={to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`)} variant="light" />)}{index > 0 && <NavLink label="ניהול החנות" leftSection={<IconSettings size={18} />} defaultOpened={["/notifications", "/settings"].includes(location.pathname)}><NavLink component={Link} to="/settings" onClick={close} label="הגדרות חנות ומשלוח" leftSection={<IconSettings size={18} />} active={location.pathname === "/settings"} /><NavLink component={Link} to="/notifications" onClick={close} label="ניהול התראות" leftSection={<IconBell size={18} />} active={location.pathname === "/notifications"} /></NavLink>}</Stack>)}</Stack></AppShell.Navbar>
       <AppShell.Main>{dateNotice && <Alert color="blue" role="status" mb="md" withCloseButton onClose={() => setDateNotice(false)}>יצאת מאזור ההזמנות; תאריך ההזמנות חזר לתאריך הנוכחי.</Alert>}
         {['/', '/notifications', '/settings'].includes(location.pathname) && <MissingOrderSupportAlert />}
         <Outlet />

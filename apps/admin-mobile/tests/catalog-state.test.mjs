@@ -53,6 +53,30 @@ test('product changes are tracked without treating refreshed publication status 
   assert.equal(store.productHasChanges, false);
 });
 
+test('product navigation stays within the selected category and respects unsaved changes', () => {
+  const store = new CatalogStore();
+  const next = { ...product, productId: 'second', name: 'Second' };
+  store.selectedCategoryId = product.categoryId;
+  store.editProduct(product);
+  store.selectProduct({ ...next, categoryId: 'other' });
+  assert.equal(store.product.productId, product.productId);
+  store.setProduct('name', 'Unsaved');
+  const originalWindow = globalThis.window;
+  try {
+    globalThis.window = { confirm: () => false };
+    store.selectProduct(next);
+    assert.equal(store.product.name, 'Unsaved');
+    globalThis.window.confirm = () => true;
+    store.selectProduct(next);
+    assert.equal(store.product.productId, next.productId);
+    assert.equal(store.selectedCategoryId, product.categoryId);
+    assert.equal(store.productHasChanges, false);
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});
+
 test('the latest catalog page wins even when earlier requests resolve later', async () => {
   const store = new CatalogStore(), first = deferred(), second = deferred();
   globalThis.catalogRequest = (path) => path.endsWith('=1') ? first.promise : second.promise;

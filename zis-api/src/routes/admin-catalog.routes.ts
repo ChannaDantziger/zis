@@ -9,6 +9,8 @@ export function createAdminCatalogRouter(service: AdminCatalogService, resolveAd
   const controller = createAdminCatalogController(service, resolveAdminUserId, storage);
   router.post('/admin/categories', controller.saveCategory);
   router.patch('/admin/categories/:categoryId', controller.saveCategory);
+  router.get('/admin/categories/:categoryId/products/bulk', controller.listBulkProducts);
+  router.patch('/admin/categories/:categoryId/products/bulk', controller.updateBulkProducts);
   router.get('/admin/products', controller.listProducts);
   router.get('/admin/products/:productId', controller.productDetails);
   router.patch('/admin/products/:productId', controller.updateProduct);

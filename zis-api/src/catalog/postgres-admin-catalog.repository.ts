@@ -15,7 +15,7 @@ interface IdRow {
   id: string;
 }
 
-export function createPostgresAdminCatalogRepository(factory: SqlClientFactory): AdminCatalogRepository {
+export function createPostgresAdminCatalogRepository(factory: SqlClientFactory, inventoryEnabled = true): AdminCatalogRepository {
   return {
     reorderGallery: (ids, actor) => withTransaction(factory, async (client) => {
       const current = await client.query<{ id: string }>('select event_gallery_image_id as id from public.event_gallery_images where not is_deleted order by event_gallery_image_id for update');
@@ -24,10 +24,10 @@ export function createPostgresAdminCatalogRepository(factory: SqlClientFactory):
         from unnest($1::uuid[]) with ordinality as o(id, position) where g.event_gallery_image_id=o.id`, [ids]);
       for (const [index, id] of ids.entries()) await insertAudit(client, actor, 'event_gallery_image.reordered', 'event_gallery_images', id, null, { sortOrder: index + 1 });
     }),
-    ...createCatalogManagementRepository(factory),
+    ...createCatalogManagementRepository(factory, inventoryEnabled),
     saveCategory: (input, adminUserId) => saveCategory(factory, input, adminUserId),
-    createProduct: (input, adminUserId) => createProduct(factory, input, adminUserId),
-    createVariant: (input, adminUserId) => createVariant(factory, input, adminUserId),
+    createProduct: (input, adminUserId) => createProduct(factory, inventoryEnabled ? input : { ...input, availableItems: 0 }, adminUserId),
+    createVariant: (input, adminUserId) => createVariant(factory, inventoryEnabled ? input : { ...input, availableSets: 0, lowStockThresholdSets: 1, defaultProductionQuantitySets: 1 }, adminUserId),
     createImage: (input, adminUserId) => createImage(factory, input, adminUserId),
     updateImage: (input, adminUserId) => updateImage(factory, input, adminUserId),
     listGallery: () => listGallery(factory),

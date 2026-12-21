@@ -17,6 +17,7 @@ type CartStorage = Pick<Storage, 'getItem' | 'setItem'>;
 type ProductLoader = (id: string) => Promise<CatalogProduct>;
 type BundleLoader = () => Promise<BundleResponse>;
 export const OUT_OF_STOCK_MESSAGE = 'מצטערים, המלאי אזל. תוכלו לבחור מוצר אחר, לא פחות טעים ומרשים, מאותה קטגוריה.';
+export const PRODUCT_UNAVAILABLE_MESSAGE = 'המוצר אינו זמין כרגע להזמנה. תוכלו לבחור מוצר אחר מאותה קטגוריה.';
 
 export class CartStore {
   items: CartReference[] = [];
@@ -29,6 +30,7 @@ export class CartStore {
   refreshError = '';
   storageNotice = '';
   bundleError = '';
+  inventoryEnabled = true;
   private refreshVersion = 0;
   private storage: CartStorage | undefined;
   private loadProduct: ProductLoader;
@@ -70,12 +72,15 @@ export class CartStore {
     return (this.items.length > 0 || this.bundles.length > 0) && !this.isRefreshing && !this.refreshError && this.subtotalAgorot !== null
       && this.items.every((item) => {
         const details = this.details.get(cartKey(item));
-        return details && item.quantitySets <= details.product.availableSets;
+        return details && (!this.inventoryEnabled || item.quantitySets <= details.product.availableSets);
       });
   }
 
   open() { this.isOpen = true; }
   close() { this.isOpen = false; }
+  setInventoryEnabled(enabled: boolean) {
+    if (this.inventoryEnabled !== enabled) { this.inventoryEnabled = enabled; this.bundleError = ''; }
+  }
 
   addItem(product: CatalogProduct, quantitySets: number): boolean {
     if (product.variants.length > 0 || !isQuantity(quantitySets)) return false;
@@ -85,7 +90,7 @@ export class CartStore {
     const nextQuantity = (existing?.quantitySets ?? 0) + quantitySets;
     const price = product.pricePerUnit;
     const available = product.availableSets;
-    if (nextQuantity > MAX_QUANTITY_SETS || nextQuantity > available) return false;
+    if (nextQuantity > MAX_QUANTITY_SETS || (this.inventoryEnabled && nextQuantity > available)) return false;
     const unitAgorot = priceInAgorot(price);
     if (unitAgorot === null || !Number.isSafeInteger(product.setSize) || product.setSize < 1
       || !Number.isSafeInteger(unitAgorot * product.setSize * nextQuantity)) return false;
@@ -93,7 +98,7 @@ export class CartStore {
       const next = this.items.filter(item => cartKey(item) !== key).concat({ productId: product.productId, quantitySets: nextQuantity });
       const details = new Map([...this.details.values()].map(item => [item.product.productId, item.product]));
       details.set(product.productId, product);
-      const check = checkBundleCart(this.bundles, this.bundleCatalog, next, details);
+      const check = checkBundleCart(this.bundles, this.bundleCatalog, next, details, this.inventoryEnabled);
       if (!check.valid) { this.bundleError = check.error; return false; }
     }
     if (existing) existing.quantitySets = nextQuantity;
@@ -147,7 +152,7 @@ export class CartStore {
     if (this.bundles.length) {
       const next = this.items.map(entry => cartKey(entry) === key ? { ...entry, quantitySets } : entry);
       const details = new Map([...this.details.values()].map(entry => [entry.product.productId, entry.product]));
-      const check = checkBundleCart(this.bundles, this.bundleCatalog, next, details);
+      const check = checkBundleCart(this.bundles, this.bundleCatalog, next, details, this.inventoryEnabled);
       if (!check.valid) { this.bundleError = check.error; return; }
     }
     item.quantitySets = quantitySets;
@@ -213,7 +218,7 @@ export class CartStore {
             product,
             priceChanged: Boolean(previous && (priceInAgorot(previous.product.pricePerUnit) !== priceInAgorot(product.pricePerUnit)
               || previous.product.setSize !== product.setSize)),
-            availabilityChanged: Boolean(previous && previous.product.availableSets !== product.availableSets),
+            availabilityChanged: Boolean(this.inventoryEnabled && previous && previous.product.availableSets !== product.availableSets),
           });
           this.missing.delete(key);
         }
@@ -232,7 +237,7 @@ export class CartStore {
 
   private checkBundles(bundles: BundleCartReference[], catalog: BundleResponse | null) {
     const details = new Map([...this.details.values()].map(item => [item.product.productId, item.product]));
-    return checkBundleCart(bundles, catalog, this.items, details);
+    return checkBundleCart(bundles, catalog, this.items, details, this.inventoryEnabled);
   }
 }
 

@@ -99,6 +99,7 @@ export function createApp(dependencies: AppDependencies = {}) {
     windowMilliseconds: DEFAULT_RATE_LIMIT_WINDOW_MS,
     maxRequests: DEFAULT_RATE_LIMIT_MAX_REQUESTS,
   }));
+  app.use('/admin/categories/:categoryId/products/bulk', express.json({ limit: '2mb' }));
   app.use(express.json());
   if (dependencies.chatDatabase && dependencies.resolveAdminUserId) {
     app.use('/admin/chat', adminChatRouter(dependencies.resolveAdminUserId, dependencies.chatDatabase));

@@ -9,7 +9,8 @@ import type { CatalogCategory } from '../../entities/product/types';
 import { apiRequest } from '../../shared/api/http-client';
 import { BundleCard } from '../bundles/BundleCard';
 import { BundleModal } from '../bundles/BundleModal';
-import { initialSelection, priceAgorot } from '../bundles/allocation';
+import { priceAgorot } from '../bundles/allocation';
+import { configuredSelection, completeSelection } from '../bundles/composition';
 import type { BundleResponse } from '../bundles/types';
 import { ProductCard } from './ProductCard';
 import { useStoreStatus } from '../../shared/store-status';
@@ -30,20 +31,22 @@ export function CatalogSection() {
   const products = useProductsQuery(query);
   const categories = useCategoriesQuery();
   const storeStatus = useStoreStatus();
+  const inventoryEnabled = storeStatus.data?.inventoryEnabled !== false;
   const bundles = useQuery({ queryKey: ['bundle-preview'], queryFn: ({ signal }) => apiRequest<BundleResponse>('/bundle-preview', { signal }) });
   const compositions = useMemo(() => (bundles.data?.bundles ?? []).map(bundle => {
     const items = (bundles.data?.products ?? []).filter(item => item.categoryId === bundle.categoryId);
-    return { bundle, items, initial: initialSelection(items, bundle.unitCount) };
-  }), [bundles.data]);
-  const [selected, setSelected] = useState<(typeof compositions)[number] | null>(null);
+    return { bundle, items, initial: configuredSelection(bundle, items, inventoryEnabled) };
+  }), [bundles.data, inventoryEnabled]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = compositions.find(item => item.bundle.bundleId === selectedId);
   const filtered = useMemo(() => {
     const searchTerm = (query.search ?? '').toLocaleLowerCase('he-IL');
     const result = compositions.filter(item => (!bundleCategorySlug || item.bundle.categorySlug === bundleCategorySlug)
       && (!searchTerm || `${item.bundle.name} ${item.bundle.description ?? ''}`.toLocaleLowerCase('he-IL').includes(searchTerm)));
     if (query.sort === 'name') result.sort((a, b) => a.bundle.name.localeCompare(b.bundle.name, 'he') * (query.direction === 'asc' ? 1 : -1));
     if (query.sort === 'price') result.sort((a, b) => {
-      if (!a.initial) return b.initial ? 1 : 0;
-      if (!b.initial) return -1;
+      if (!a.initial || !completeSelection(a.bundle, a.initial)) return completeSelection(b.bundle, b.initial) ? 1 : 0;
+      if (!b.initial || !completeSelection(b.bundle, b.initial)) return -1;
       const aPrice = priceAgorot(a.items, a.initial), bPrice = priceAgorot(b.items, b.initial);
       return (aPrice === bPrice ? 0 : aPrice < bPrice ? -1 : 1) * (query.direction === 'asc' ? 1 : -1);
     });
@@ -95,7 +98,7 @@ export function CatalogSection() {
                 onSelect={(categorySlug) => updateBundle('bundleCategorySlug', categorySlug)} />
               {bundleItems.length > 0
                 ? <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="lg">
-                  {bundleItems.map(item => <BundleCard key={item.bundle.bundleId} bundle={item.bundle} products={item.items} initial={item.initial} onOpen={() => setSelected(item)} />)}
+                  {bundleItems.map(item => <BundleCard key={item.bundle.bundleId} bundle={item.bundle} products={item.items} initial={item.initial} onOpen={() => setSelectedId(item.bundle.bundleId)} />)}
                 </SimpleGrid>
                 : <Text c="dimmed">{bundles.isError ? 'המארזים לא נטענו.' : 'אין מארזים להצגה בעמוד זה.'}</Text>}
               {bundlePages > 1 && <Pagination total={bundlePages} value={bundlePage}
@@ -115,9 +118,10 @@ export function CatalogSection() {
             </Stack>
           </Stack>
       </>}
-      {selected && <BundleModal key={selected.bundle.bundleId} bundle={selected.bundle} products={selected.items} initial={selected.initial} onClose={() => setSelected(null)}
-        saveLabel="הוספת המארז לאירוע" onSave={(selection: Record<string, number>, quantity: number) => {
+      {selected && <BundleModal key={`${selected.bundle.bundleId}:${inventoryEnabled}`} bundle={selected.bundle} products={selected.items} initial={selected.initial} inventoryEnabled={inventoryEnabled} onClose={() => setSelectedId(null)}
+        saveLabel="הוסף להזמנה" onSave={(selection: Record<string, number>, quantity: number) => {
           if (storeStatus.data?.storeOpen !== true || !bundles.data) return 'החנות סגורה להזמנות או שפרטי המארז אינם זמינים.';
+          cartStore.setInventoryEnabled(inventoryEnabled);
           const components = Object.entries(selection).filter(([, amount]) => amount > 0).map(([productId, amount]) => ({ productId, quantity: amount }));
           if (!cartStore.addBundle({ bundleId: selected.bundle.bundleId, quantity, components }, bundles.data)) return cartStore.bundleError || 'לא ניתן להוסיף את המארז לסל.';
           cartStore.open(); return null;

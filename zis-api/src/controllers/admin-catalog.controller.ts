@@ -4,7 +4,7 @@ import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { AdminCatalogService } from '../catalog/admin-catalog.types.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { PRODUCT_MEDIA_BUCKET } from '../contracts/media.contracts.js';
-import type { ManagedCatalog } from '../catalog/admin-catalog-management.types.js';
+import type { BulkProductUpdate, ManagedCatalog } from '../catalog/admin-catalog-management.types.js';
 
 export function createAdminCatalogController(service: AdminCatalogService, resolveAdminUserId: AdminUserResolver, storage?: StorageService) {
   return {
@@ -24,6 +24,17 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
       const categoryId = request.query.categoryId === undefined ? undefined : readUuid(request.query.categoryId, 'categoryId');
       const catalog = categoryId ? await service.listProducts(Number(raw), undefined, categoryId) : await service.listProducts(Number(raw));
       response.json(await withImageUrls(catalog, storage));
+    }),
+    listBulkProducts: withAdmin(resolveAdminUserId, async (request, response) => {
+      response.json(await service.listBulkProducts(readUuid(request.params.categoryId, 'categoryId')));
+    }),
+    updateBulkProducts: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+      const categoryId = readUuid(request.params.categoryId, 'categoryId');
+      const body = asRecord(request.body);
+      if (!Array.isArray(body.updates) || !body.updates.length) throw new ApiError(400, 'VALIDATION_ERROR', 'יש לבחור לפחות מוצר אחד לעדכון');
+      const updates = body.updates.map(readBulkUpdate);
+      if (new Set(updates.map(update => update.productId)).size !== updates.length) throw new ApiError(400, 'VALIDATION_ERROR', 'מוצר מופיע יותר מפעם אחת');
+      response.json(await service.updateBulkProducts(categoryId, updates, actor));
     }),
     productDetails: withAdmin(resolveAdminUserId, async (request, response) => {
       const catalog = await service.listProducts(1, readUuid(request.params.productId, 'productId'));
@@ -164,6 +175,21 @@ function readText(value: unknown, field: string): string {
 function readNullableText(value: unknown, field: string): string | null {
   if (value === null || value === undefined) return null;
   return readText(value, field);
+}
+
+function readBulkUpdate(value: unknown): BulkProductUpdate {
+  const row = asRecord(value);
+  const fields = ['pricePerUnit', 'description', 'setSize', 'status'];
+  if (Object.keys(row).some(key => !['productId', 'version', ...fields].includes(key)) || !fields.some(key => key in row)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'ניתן לעדכן מחיר, תיאור, כמות לסט ומצב פרסום');
+  }
+  const version = readText(row.version, 'version');
+  if (!/^\d+(\.\d+)?$/.test(version)) throw new ApiError(400, 'VALIDATION_ERROR', 'גרסת המוצר אינה תקינה');
+  return { productId: readUuid(row.productId, 'productId').toLowerCase(), version,
+    ...('pricePerUnit' in row ? { pricePerUnit: readMoney(row.pricePerUnit, 'pricePerUnit') } : {}),
+    ...('description' in row ? { description: readNullableText(row.description, 'description') } : {}),
+    ...('setSize' in row ? { setSize: readPositiveInteger(row.setSize, 'setSize') } : {}),
+    ...('status' in row ? { status: readEnum(row.status, ['draft', 'active', 'hidden', 'sold_out', 'archived'] as const, 'status') } : {}) };
 }
 
 function readUuid(value: unknown, field: string): string {

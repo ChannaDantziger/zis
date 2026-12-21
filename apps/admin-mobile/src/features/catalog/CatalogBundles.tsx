@@ -4,6 +4,8 @@ import { ActionIcon, Alert, Badge, Button, Card, FileInput, Group, Image, Number
 import { IconChevronDown, IconChevronUp, IconPencil, IconPlus, IconStar, IconTrash } from '@tabler/icons-react';
 import { bundlesStore as bundles } from './bundles.store.js';
 import type { BundleImage } from './bundles.store.js';
+import { BundleCompositionEditor, compositionComplete } from './BundleCompositionEditor.js';
+import type { ManagedProduct } from './catalog.types.js';
 
 const INITIAL_ITEMS = 3;
 export const BundleSection = observer(function BundleSection({ categoryId }: { categoryId: string }) {
@@ -25,26 +27,28 @@ export const BundleSection = observer(function BundleSection({ categoryId }: { c
   </Stack>;
 });
 
-export const BundleEditor = observer(function BundleEditor() {
+export const BundleEditor = observer(function BundleEditor({ products, productsReady, productsError }: { products: ManagedProduct[]; productsReady: boolean; productsError: string }) {
   const form = bundles.form;
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => { setFile(null); }, [form?.bundleId]);
   if (!form) return null;
+  const compositionValid = compositionComplete(form, products, productsReady);
+  const readyToPublish = publicationReady(form) && compositionValid;
   return <Stack>
     <Group justify="space-between"><Title order={2}>{form.bundleId ? form.name : 'מארז חדש'}</Title><Button variant="subtle" onClick={() => bundles.close()}>חזרה לקטגוריה</Button></Group>
-    <Alert color="blue">אפשר לפרסם מארז באתר. הוספת מארז לסל תהיה זמינה בשלב הבא.</Alert>
     {bundles.error && <Alert color="zisBrown">{bundles.error}</Alert>}
     <Card withBorder radius="lg" component="form" onSubmit={e => { e.preventDefault(); void bundles.save(); }}><Stack>
       <Title order={3}>פרטי המארז</Title>
       <TextInput label="שם המארז" required maxLength={200} value={form.name} onChange={e => bundles.set('name', e.currentTarget.value)} />
       <Textarea label="תיאור המארז" value={form.description ?? ''} onChange={e => bundles.set('description', e.currentTarget.value || null)} />
       <NumberInput label="מספר יחידות במארז" required min={1} allowDecimal={false} value={form.unitCount} onChange={value => bundles.set('unitCount', Number(value))} />
+      <BundleCompositionEditor products={products} ready={productsReady} error={productsError} />
       {form.bundleId && <><Select label="מצב פרסום" allowDeselect={false} value={form.status} data={[
         {value:'draft',label:'טיוטה'}, {value:'hidden',label:'מוסתר'},
-        {value:'active',label:'פורסם באתר', disabled: !publicationReady(form) && form.status !== 'active'},
+        {value:'active',label:'פורסם באתר', disabled: !readyToPublish && form.status !== 'active'},
       ]} onChange={value => value && bundles.set('status', value as BundleStatus)} />
       {!publicationReady(form) && <Text size="sm" c="dimmed">כדי לפרסם יש לוודא שהקטגוריה פעילה ושקיימת תמונה ראשית שמורה.</Text>}</>}
-      <Button type="submit" loading={bundles.saving} disabled={!form.name.trim() || !form.categoryId || !Number.isSafeInteger(form.unitCount) || form.unitCount < 1}>{form.bundleId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'}</Button>
+      <Button type="submit" loading={bundles.saving} disabled={!form.name.trim() || !form.categoryId || !Number.isSafeInteger(form.unitCount) || form.unitCount < 1 || (form.status === 'active' && !compositionValid)}>{form.bundleId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'}</Button>
     </Stack></Card>
     {form.bundleId && <Card withBorder><Stack><Title order={3}>תמונות מארז</Title>
       {bundles.changed && <Alert color="yellow">שמרי את השינויים לפני עריכת התמונות.</Alert>}

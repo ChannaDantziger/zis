@@ -5,9 +5,10 @@ import { customerErrors } from './customer-validation';
 import { emptyCustomer, type CheckoutApi, type CheckoutBundle, type CheckoutItem, type Confirmation, type ConfirmationBundle, type CustomerForm,
   type OrderCreated, type OrderInput, type Quote, type QuoteInput, type ShippingZone } from './checkout.types';
 import type { StoreStatus } from '../../shared/store-status';
-import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 import { isQuantity, MAX_CART_LINES } from '../../stores/cart.persistence';
 import { checkoutErrorMessage } from './checkout.errors';
+import { sameComposition } from '../bundles/composition';
 import { clearCheckoutRecovery, readCheckoutRecovery, writeCheckoutRecovery } from './checkout.recovery';
 
 export class CheckoutStore {
@@ -89,7 +90,10 @@ export class CheckoutStore {
   setPendingBundle(bundle: ConfirmationBundle) {
     if (!this.canEditPending || !isQuantity(bundle.quantity)) return;
     const index = this.pendingBundles.findIndex(item => item.orderBundleId === bundle.orderBundleId);
-    if (index >= 0) this.pendingBundles[index] = bundle;
+    if (index < 0) return;
+    const previous = this.pendingBundles[index];
+    if (previous.compositionMode === 'fixed' && !sameComposition(bundle.components, previous.components)) return;
+    this.pendingBundles[index] = { ...bundle, compositionMode: previous.compositionMode };
   }
   removePendingBundle(id: string) {
     if (!this.canEditPending || this.pendingItems.length + this.pendingBundles.length <= 1) return;
@@ -128,7 +132,7 @@ export class CheckoutStore {
         if (error instanceof ApiError && error.code === 'ORDER_CHANGED') this.pendingConflict = true;
         this.confirmationError = error instanceof ApiError && error.code === 'MINIMUM_ORDER_NOT_MET'
           ? 'סכום המוצרים נמוך ממינימום ההזמנה. הגדילו כמות או הוסיפו מוצרים להזמנה כדי לשמור את השינוי; דמי המשלוח אינם נכללים במינימום.'
-        : definitive ? checkoutErrorMessage(error, false) : 'לא ניתן לאמת אם שינוי ההזמנה נשמר. נסו שוב כאן עם אותה בקשה לפני תשלום.';
+        : definitive ? checkoutErrorMessage(error, false, cartStore.inventoryEnabled) : 'לא ניתן לאמת אם שינוי ההזמנה נשמר. נסו שוב כאן עם אותה בקשה לפני תשלום.';
       });
     } finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
   }
@@ -217,6 +221,7 @@ export class CheckoutStore {
       runInAction(() => {
         if (version !== this.loadVersion) return;
         this.status = status; this.zones = zones.data;
+        cartStore.setInventoryEnabled(status.inventoryEnabled !== false);
       });
     } catch { runInAction(() => { if (version === this.loadVersion) { this.status = null; this.error = 'לא ניתן לטעון את אפשרויות ההזמנה. נסו שוב.'; } }); }
     finally { runInAction(() => { if (version === this.loadVersion) this.loading = false; }); }
@@ -230,16 +235,16 @@ export class CheckoutStore {
     try {
       const availability = await this.api.availability({ deliveryDate: input.deliveryDate, items: input.items, ...(input.bundles?.length ? { bundles: input.bundles } : {}) });
       if (!availability.available) {
-        runInAction(() => { if (version === this.version) this.error = availability.shortages?.length ? `אין מספיק מלאי: ${availability.shortages.join('; ')}` : OUT_OF_STOCK_MESSAGE; });
+        runInAction(() => { if (version === this.version) this.error = cartStore.inventoryEnabled ? (availability.shortages?.length ? `אין מספיק מלאי: ${availability.shortages.join('; ')}` : OUT_OF_STOCK_MESSAGE) : PRODUCT_UNAVAILABLE_MESSAGE; });
         return;
       }
       const quote = await this.api.quote(input);
       runInAction(() => {
         if (version !== this.version) return;
-        if (quote.availability !== 'available') { this.error = OUT_OF_STOCK_MESSAGE; return; }
+        if (quote.availability !== 'available') { this.error = cartStore.inventoryEnabled ? OUT_OF_STOCK_MESSAGE : PRODUCT_UNAVAILABLE_MESSAGE; return; }
         this.quote = quote; this.quotedInput = JSON.stringify(input);
       });
-    } catch (error) { runInAction(() => { if (version === this.version) this.error = checkoutErrorMessage(error, false); }); }
+    } catch (error) { runInAction(() => { if (version === this.version) this.error = checkoutErrorMessage(error, false, cartStore.inventoryEnabled); }); }
     finally { runInAction(() => { if (version === this.version) this.quoteLoading = false; }); }
   }
   async submit(items: CheckoutItem[]) {
@@ -281,7 +286,7 @@ export class CheckoutStore {
         const definitive = error instanceof ApiError && ([400, 401, 403, 404, 422].includes(error.status)
           || (error.status === 503 && error.code === 'ORDER_CREATION_NOT_CONFIGURED'));
         if (definitive) { this.attempt = null; this.quote = null; }
-        this.error = checkoutErrorMessage(error, !definitive);
+        this.error = checkoutErrorMessage(error, !definitive, cartStore.inventoryEnabled);
       });
     } finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
   }

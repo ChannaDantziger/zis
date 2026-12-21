@@ -1,19 +1,10 @@
 import type { SqlClientFactory, SqlClient } from '../inventory/postgres-inventory.repository.js';
 import { ApiError } from '../http/api-error.js';
-import type { AdminCatalogManagement, ManagedCatalog, ManagedProduct, ProductStatus, UpdateProductInput, UpdateVariantInput } from './admin-catalog-management.types.js';
+import type { AdminCatalogManagement, ManagedCatalog, ManagedProduct, UpdateProductInput, UpdateVariantInput } from './admin-catalog-management.types.js';
 import { withTransaction, insertAudit } from './postgres-admin-catalog.repository.js';
+import { listBulkProducts, updateBulkProducts } from './bulk-catalog.repository.js';
+import { assertProductPublishable } from './product-publication.js';
 const PAGE_SIZE = 25;
-
-async function assertProductPublishable(client: SqlClient, productId: string, status: ProductStatus) {
-  if (status !== 'active') return;
-  const result = await client.query<{ valid: boolean }>(`select
-    exists(select 1 from public.product_images where product_id=$1 and product_variant_id is null and image_type='primary' and not is_deleted)
-    and not exists(select 1 from public.product_variants v where v.product_id=$1 and not v.is_deleted
-      and not exists(select 1 from public.product_images i where i.product_variant_id=v.product_variant_id and i.image_type='primary' and not i.is_deleted))
-    and (exists(select 1 from public.product_variants where product_id=$1 and status='active' and not is_deleted)
-      or (exists(select 1 from public.products where product_id=$1 and price_per_item is not null and available_items is not null))) as valid`, [productId]);
-  if (!result.rows[0]?.valid) throw new ApiError(422, 'PRODUCT_NOT_PUBLISHABLE', 'מוצר פעיל חייב תמונה ראשית ומחיר ומלאי תקינים');
-}
 
 async function assertProductImageCoverage(client: SqlClient, productId: string) {
   const result = await client.query<{ valid: boolean }>(`select
@@ -23,9 +14,11 @@ async function assertProductImageCoverage(client: SqlClient, productId: string) 
   if (!result.rows[0]?.valid) throw new ApiError(422, 'PRODUCT_IMAGES_REQUIRED', 'יש להוסיף תמונת מוצר ראשית ותמונה לכל וריאציה פעילה לפני הפרסום');
 }
 
-export function createCatalogManagementRepository(factory: SqlClientFactory): AdminCatalogManagement {
+export function createCatalogManagementRepository(factory: SqlClientFactory, inventoryEnabled = true): AdminCatalogManagement {
   return {
     listProducts: (page, productId, categoryId) => list(factory, page, productId, categoryId),
+    listBulkProducts: (categoryId) => listBulkProducts(factory, categoryId),
+    updateBulkProducts: (categoryId, updates, actor) => updateBulkProducts(factory, categoryId, updates, actor),
     updateProduct: (input, actor) => withTransaction(factory, async (client) => {
       const before = await lock(client, 'products', 'product_id', input.productId, input.version);
       if (before.category_id !== input.categoryId) throw new ApiError(409, 'CATEGORY_CHANGE_NOT_ALLOWED', 'לא ניתן להעביר מוצר לקטגוריה אחרת');
@@ -33,10 +26,10 @@ export function createCatalogManagementRepository(factory: SqlClientFactory): Ad
         set_size=$5, price_per_item=$6, available_items=$7, display_order=$8, status=$9,
         archived_at=case when $9='archived' then coalesce(archived_at, now()) else null end,
         updated_at=clock_timestamp() where product_id=$1`,
-      [input.productId, input.categoryId, input.name, input.description, input.setSize, input.pricePerUnit, input.availableItems, input.displayOrder, input.status]);
+      [input.productId, input.categoryId, input.name, input.description, input.setSize, input.pricePerUnit, inventoryEnabled ? input.availableItems : before.available_items, input.displayOrder, input.status]);
       if (input.status === 'active') await assertProductImageCoverage(client, input.productId);
       await assertProductPublishable(client, input.productId, input.status);
-      await insertAudit(client, actor, 'product.updated', 'products', input.productId, before, input);
+      await insertAudit(client, actor, 'product.updated', 'products', input.productId, before, { ...input, availableItems: inventoryEnabled ? input.availableItems : before.available_items });
       return { productId: input.productId };
     }),
     updateVariant: (input, actor) => withTransaction(factory, async (client) => {
@@ -44,8 +37,10 @@ export function createCatalogManagementRepository(factory: SqlClientFactory): Ad
       await client.query(`update public.product_variants set name=$2, price_per_item=$3,
         low_stock_threshold_sets=$4, default_production_quantity_sets=$5, status=$6,
         updated_at=clock_timestamp() where product_variant_id=$1`,
-      [input.productVariantId, input.name, input.pricePerUnit, input.lowStockThresholdSets, input.defaultProductionQuantitySets, input.status]);
-      await insertAudit(client, actor, 'product_variant.updated', 'product_variants', input.productVariantId, before, input);
+      [input.productVariantId, input.name, input.pricePerUnit, inventoryEnabled ? input.lowStockThresholdSets : before.low_stock_threshold_sets, inventoryEnabled ? input.defaultProductionQuantitySets : before.default_production_quantity_sets, input.status]);
+      await insertAudit(client, actor, 'product_variant.updated', 'product_variants', input.productVariantId, before, { ...input,
+        lowStockThresholdSets: inventoryEnabled ? input.lowStockThresholdSets : before.low_stock_threshold_sets,
+        defaultProductionQuantitySets: inventoryEnabled ? input.defaultProductionQuantitySets : before.default_production_quantity_sets });
       return { productVariantId: input.productVariantId };
     }),
   };

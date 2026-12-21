@@ -78,12 +78,12 @@ export const CheckoutPage = observer(function CheckoutPage() {
       else { setStep(FINAL_STEP - 1); void store.preview(cartStore.items); }
     }}>{store.retryPending ? 'ניסיון אישור נוסף' : 'חזרה לשלב ההקדשה'}</Button> : null)}
     {store.status?.dispatchTime && <Text size="sm">שעת יציאה למשלוחים: {store.status.dispatchTime}</Text>}
-    <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח). אין שריון מלאי.</Text>
+    <Text size="sm" c="dimmed">השרת בודק תאריך, ימי עבודה, שעת חיתוך, סגירות ומינימום סכום מוצרים (ללא דמי משלוח).</Text>
     {store.quote && <Stack gap="xs">
       <Text>מוצרים: {store.quote.subtotal} ₪</Text><Text>משלוח: {store.quote.shippingTotal} ₪</Text>
       <Text fw={700}>סך הכול לפי החישוב הנוכחי: {store.quote.total} ₪</Text>
       {store.quote.warnings.map((warning, index) => <Text key={index}>{warning}</Text>)}
-      <Text size="sm">המלאי נבדק לפני התשלום. הזמנה ממתינה אינה שומרת מלאי.</Text>
+      {store.status?.inventoryEnabled !== false && <Text size="sm">המלאי נבדק לפני התשלום. הזמנה ממתינה אינה שומרת מלאי.</Text>}
     </Stack>}
     {store.retryPending && <Alert color="orange">בקשת ההזמנה נעולה לניסיון חוזר עם אותם פרטים.
       הישארו בדף עד קבלת תשובה; רענון או יציאה יבטלו את האפשרות לניסיון חוזר בטוח כאן.</Alert>}

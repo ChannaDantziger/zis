@@ -1,9 +1,11 @@
-import type { BundleOrderInput, CartItemInput } from '../contracts/commerce.contracts.js';
+import type { BundleOrderInput, CartItemInput, BundleCompositionMode, BundleComponentInput } from '../contracts/commerce.contracts.js';
 import type { SqlClient } from '../inventory/postgres-inventory.repository.js';
 import type { BundleForSale, BundleProductForSale } from './bundle-calculation.js';
+import { bundleComponentsSql } from '../catalog/bundle-composition.repository.js';
 
 interface BundleRow extends Record<string, unknown> {
   bundle_id: string; category_id: string; name: string; category_name: string; image_path: string | null; unit_count: number;
+  composition_mode?: BundleCompositionMode; default_components?: BundleComponentInput[];
 }
 interface ProductRow extends Record<string, unknown> {
   product_id: string; category_id: string; name: string; image_path: string | null; price_per_item: string; available_items: number;
@@ -19,7 +21,7 @@ export async function readBundleOrderContext(client: SqlClient, bundles: BundleO
     ...bundles.flatMap(bundle => bundle.components.map(component => component.productId)),
     ...items.filter(item => !item.productVariantId).map(item => item.productId),
   ])];
-  const bundleRows = await client.query<BundleRow>(`select b.bundle_id,b.category_id,b.name,c.name as category_name,b.unit_count,
+  const bundleRows = await client.query<BundleRow>(`select b.bundle_id,b.category_id,b.name,c.name as category_name,b.unit_count,b.composition_mode,${bundleComponentsSql} as default_components,
       (select i.storage_path from public.catalog_bundle_images i where i.bundle_id=b.bundle_id and i.is_primary and not i.is_deleted order by i.sort_order,i.image_id limit 1) as image_path
     from public.catalog_bundles b join public.categories c on c.category_id=b.category_id
     where b.bundle_id=any($1::uuid[]) and b.status='active' and c.status='active' and not c.is_deleted
@@ -34,7 +36,8 @@ export async function readBundleOrderContext(client: SqlClient, bundles: BundleO
       and exists(select 1 from public.product_images i where i.product_id=p.product_id and i.product_variant_id is null and i.image_type='primary' and not i.is_deleted)
     for share of p,c`, [productIds]);
   return {
-    bundles: bundleRows.rows.map(row => ({ bundleId: row.bundle_id, categoryId: row.category_id, categoryName: row.category_name, imagePath: row.image_path, name: row.name, unitCount: row.unit_count, active: true })),
+    bundles: bundleRows.rows.map(row => ({ bundleId: row.bundle_id, categoryId: row.category_id, categoryName: row.category_name, imagePath: row.image_path, name: row.name, unitCount: row.unit_count, active: true,
+      compositionMode: row.composition_mode ?? 'automatic', defaultComponents: row.default_components ?? [] })),
     products: productRows.rows.map(row => ({ productId: row.product_id, categoryId: row.category_id, imagePath: row.image_path, name: row.name, pricePerUnit: row.price_per_item, availableItems: row.available_items, active: true })),
   };
 }

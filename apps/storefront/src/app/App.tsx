@@ -8,10 +8,13 @@ import { PaymentReturnPage } from '../pages/PaymentReturnPage';
 import { CartDrawer } from '../features/cart/CartDrawer';
 import { SiteHeader } from '../shared/components/SiteHeader';
 import { SiteFooter } from '../shared/components/SiteFooter';
-import { StoreStatusBanner } from '../shared/store-status';
+import { StoreStatusBanner, useStoreStatus } from '../shared/store-status';
+import { cartStore } from '../stores/cart.store';
 
 export function App() {
   const location = useLocation();
+  const { data: storeStatus } = useStoreStatus();
+  useEffect(() => { if (storeStatus) cartStore.setInventoryEnabled(storeStatus.inventoryEnabled !== false); }, [storeStatus]);
   useEffect(() => {
     if (location.hash) {
       const section = document.getElementById(location.hash.slice(1));

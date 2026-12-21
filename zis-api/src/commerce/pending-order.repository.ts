@@ -43,11 +43,11 @@ export async function readPendingOrder(client: SqlClient, tokenHash: string, now
         components: bundle.components.map(component => ({ productId: component.productId, quantity: component.quantity })) })) } : {}) } };
 }
 
-export async function updatePendingOrder(client: SqlClient, order: PendingOrder, input: CreateOrderInput, quote: QuotePreview, snapshots: OrderSnapshot[]): Promise<string> {
+export async function updatePendingOrder(client: SqlClient, order: PendingOrder, input: CreateOrderInput, quote: QuotePreview, snapshots: OrderSnapshot[], inventoryEnabled = true): Promise<string> {
   if (input.bundles?.length || order.bundleSnapshots?.length) {
     // The caller has already validated stock, identity, price and version in this transaction.
     await client.query('delete from public.order_bundles where order_id=$1', [order.response.orderId]);
-    await saveOrderBundles(client, order.response.orderId, input.bundles ?? [], input.items, order.bundleSnapshots ?? []);
+    await saveOrderBundles(client, order.response.orderId, input.bundles ?? [], input.items, order.bundleSnapshots ?? [], inventoryEnabled);
   }
   for (const original of order.input.items) {
     if (input.items.some(item => item.productId === original.productId && (item.productVariantId ?? null) === (original.productVariantId ?? null))) continue;

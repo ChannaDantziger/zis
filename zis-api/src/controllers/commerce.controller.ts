@@ -12,7 +12,10 @@ export function createCommerceController(service: CommerceService, options: { bu
     getDeliveryDates: async (_request: Request, response: Response) => {
       response.json(await service.getDeliveryDates!());
     },
-    getStoreStatus: async (_request: Request, response: Response) => response.status(200).json(await service.getStoreStatus()),
+    getStoreStatus: async (_request: Request, response: Response) => {
+      response.setHeader('Cache-Control', 'no-store');
+      return response.status(200).json(await service.getStoreStatus());
+    },
     listShippingZones: async (_request: Request, response: Response) => response.status(200).json({ data: await service.listShippingZones() }),
     getAvailability: async (request: Request, response: Response) => response.status(200).json(await service.getAvailability(readAvailabilityInput(request.body, options.bundlesEnabled === true))),
     calculateQuote: async (request: Request, response: Response) => response.status(200).json(await service.calculateQuote(readQuoteInput(request.body, options.bundlesEnabled === true))),

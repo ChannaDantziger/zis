@@ -1,14 +1,15 @@
 import { ApiError } from '../../shared/api/http-client';
-import { OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 
-export function checkoutErrorMessage(error: unknown, uncertain: boolean) {
+export function checkoutErrorMessage(error: unknown, uncertain: boolean, inventoryEnabled = true) {
   const reference = error instanceof ApiError && error.requestId ? ` מזהה פנייה: ${error.requestId}.` : '';
   if (error instanceof ApiError && error.code === 'ORIGIN_NOT_ALLOWED') {
     const requestReference = error.requestId ? ` מזהה פנייה: ${error.requestId}.` : '';
     return `החנות אינה מורשית לפנות לשרת מהכתובת הנוכחית.${requestReference} יש לבדוק את הגדרת CORS ולהפעיל מחדש את השרת.`;
   }
   if (error instanceof ApiError && error.code === 'PENDING_ORDER_EDIT_NOT_CONFIGURED') return 'עריכת ההזמנה אינה זמינה עד השלמת עדכון המסד בידי מנהלת החנות. לא נשמר שינוי ולא בוצע חיוב.';
-  if (error instanceof ApiError && error.code === 'STOCK_UNAVAILABLE') return OUT_OF_STOCK_MESSAGE;
+  if (error instanceof ApiError && error.code === 'STOCK_UNAVAILABLE') return inventoryEnabled ? OUT_OF_STOCK_MESSAGE : PRODUCT_UNAVAILABLE_MESSAGE;
+  if (error instanceof ApiError && error.code === 'BUNDLE_COMPOSITION_CHANGED') return 'הרכב מארז קבוע השתנה. יש לעדכן את המארז בעגלה או להסיר אותו לפני המשך ההזמנה.';
   if (error instanceof ApiError && error.code === 'ORDER_NOT_EDITABLE') return 'כבר התחיל תשלום להזמנה זו או שההזמנה אינה ממתינה. לא ניתן לשנות אותה כאן.';
   if (error instanceof ApiError && error.code === 'ORDER_CHANGED') return 'ההזמנה השתנתה במקביל. טענו את פרטי ההזמנה העדכניים כדי להמשיך לעריכה או לתשלום.';
   if (error instanceof ApiError && error.code === 'MINIMUM_ORDER_NOT_MET') return 'סכום המוצרים נמוך ממינימום ההזמנה. הוסיפו מוצרים לעגלה כדי להמשיך; דמי המשלוח אינם נכללים במינימום.';

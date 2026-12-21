@@ -38,6 +38,30 @@ test('bundle creation validates size, category, name and status before saving', 
   assert.equal(f.calls.length, 1);
 });
 
+test('preset/fixed composition is validated and saved with the bundle in one transaction', async () => {
+  const statements: Array<{ sql: string; values?: readonly unknown[] }> = [];
+  const client = { query: async (sql: string, values?: readonly unknown[]) => {
+    statements.push({ sql, values });
+    if (sql.includes('from public.categories')) return { rows: [{ category_id:id, status:'active' }] };
+    if (sql.includes('from public.catalog_bundles') && sql.includes('for update')) return { rows: [{ category_id:id, version:'v1', composition_mode:'automatic' }] };
+    if (sql.includes('from public.products p')) return { rows: [{ product_id:id, eligible:true }] };
+    if (sql.includes('from public.catalog_bundle_images') && sql.includes('for share')) return { rows: [{ image_id:id }] };
+    return { rows: [] };
+  } } as unknown as SqlClient;
+  const repo = createBundlesRepository(async () => client);
+  const input = { categoryId:id, name:'מארז', description:null, unitCount:9, status:'active' as const, version:'v1',
+    composition:{ compositionMode:'fixed' as const, defaultComponents:[{ productId:id, quantity:8 }] } };
+  await assert.rejects(repo.save(id, input, id), { code:'BUNDLE_COMPOSITION_INVALID' });
+  assert.equal(statements.some(call => call.sql.startsWith('update public.catalog_bundles')), false);
+  assert.equal(statements.at(-1)?.sql, 'rollback');
+  statements.length = 0;
+  await repo.save(id, { ...input, composition:{ ...input.composition, defaultComponents:[{ productId:id, quantity:9 }] } }, id);
+  const component = statements.find(call => call.sql.includes('insert into public.catalog_bundle_default_components'))!;
+  assert.deepEqual(component.values, [id, id, 9]);
+  assert.equal(statements.find(call => call.sql.startsWith('update public.catalog_bundles'))?.values?.at(-1), 'fixed');
+  assert.equal(statements.at(-1)?.sql, 'commit');
+});
+
 test('publishing requires active category and saved primary image', async () => {
   for (const scenario of [
     { status: 'hidden', image: true, expected: 'BUNDLE_CATEGORY_INACTIVE' },

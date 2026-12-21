@@ -1,5 +1,7 @@
 # העלאת ZIS דרך אתר GitHub — מדריך לבעלת האתר
 
+עדכון 20.12.2026: `INVENTORY_ENABLED` הוא GitHub Actions Variable אופציונלי; בפריסה הקרובה יש להשאירו `false` או ללא ערך. בעתיד, לפני הפעלה, לבצע ספירה והתאמת הזמנות, להגדיר `INVENTORY_BASELINE_AT` בנקודת ההתחלה המתועדת עם אזור זמן, ואז `INVENTORY_ENABLED=true` ולפרוס את שלושת הרכיבים יחד. ההגדרות כבר מחוברות ל־Compose ול־workflow בקוד המקומי; פריסה בפועל טרם אומתה. [הוראות מעבר ובדיקות](INVENTORY_AND_STATUS.md).
+
 [אינדקס](PLAN_INDEX.md) · [מדיניות ענפים](PRODUCTION_GIT_BRANCHES.md) · [תשלום iCredit](ICREDIT_PAYMENT.md) · [נושאים פתוחים](OPEN_ISSUES.md).
 
 עודכן ב־14.12.2026 לפי קובצי ה־workflow במאגר. זהו מדריך לפעולות אחרי פתיחת PR **מענף העבודה ישירות אל `production`**, ואז באתר GitHub. כתובת המאגר: [ChannaDantziger/zis](https://github.com/ChannaDantziger/zis). אין צורך להריץ Docker במחשב האישי: GitHub Actions בונה את התמונות, ו־Hostinger מושך אותן אם הפריסה מופעלת. יש לעצור לפני מיזוג ל־`production` עד שהגרסה מוכנה לשחרור.

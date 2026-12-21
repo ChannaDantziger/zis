@@ -5,6 +5,7 @@ import type { CatalogProduct } from '../../entities/product/types';
 import { formatPurchasePrice } from '../../entities/product/format';
 import { useStoreStatus } from '../../shared/store-status';
 import { cartStore } from '../../stores/cart.store';
+import { MAX_QUANTITY_SETS } from '../../stores/cart.persistence';
 import { SafeImage } from '../product-gallery/SafeImage';
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
@@ -13,12 +14,14 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   const [notice, setNotice] = useState('');
   const storeStatus = useStoreStatus();
   const simpleProduct = product.variants.length === 0;
-  const availableSets = product.availableSets;
+  const inventoryEnabled = storeStatus.data?.inventoryEnabled !== false;
+  const availableSets = inventoryEnabled ? Math.min(product.availableSets, MAX_QUANTITY_SETS) : MAX_QUANTITY_SETS;
   const purchasePrice = simpleProduct ? formatPurchasePrice(product.pricePerUnit, product.setSize, quantitySets) : null;
   const validQuantity = simpleProduct && Number.isInteger(quantitySets) && quantitySets >= 1 && quantitySets <= availableSets;
 
   const addToCart = () => {
     if (!validQuantity || storeStatus.data?.storeOpen !== true) return;
+    cartStore.setInventoryEnabled(inventoryEnabled);
     if (!cartStore.addItem(product, quantitySets)) {
       setNotice('לא ניתן להוסיף את מספר יחידות הקנייה המבוקש. בדקו את הכמות שכבר נמצאת בעגלה.');
       return;
@@ -45,7 +48,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         disabled={availableSets < 1} onChange={(value) => setQuantitySets(typeof value === 'number' ? value : 0)} />
       <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
         <Text fw={700} aria-live="polite">סה״כ: {purchasePrice?.total}</Text><Text size="xs" c="dimmed">{purchasePrice?.detail}</Text>
-        <Button size="sm" disabled={!validQuantity || storeStatus.data?.storeOpen !== true} onClick={addToCart}>המוצרים לאירוע שלי</Button>
+        <Button size="sm" disabled={!validQuantity || storeStatus.data?.storeOpen !== true} onClick={addToCart}>הוסף להזמנה</Button>
       </Stack>
       </Group>
       </> : <Text size="sm" c="dimmed">המוצר אינו זמין כרגע לרכישה.</Text>}

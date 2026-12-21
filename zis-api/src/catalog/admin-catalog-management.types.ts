@@ -24,7 +24,19 @@ export interface UpdateVariantInput {
   productVariantId: string; name: string; pricePerUnit: string; lowStockThresholdSets: number;
   defaultProductionQuantitySets: number; status: VariantStatus; version: string;
 }
+export interface BulkCatalogProduct {
+  productId: string; name: string; description: string | null; pricePerUnit: string | null;
+  setSize: number; status: ProductStatus; version: string;
+}
+export interface BulkCatalog {
+  categoryId: string; categoryName: string; products: BulkCatalogProduct[];
+}
+export interface BulkProductUpdate {
+  productId: string; version: string; description?: string | null; pricePerUnit?: string; setSize?: number; status?: ProductStatus;
+}
 export interface AdminCatalogManagement {
+  listBulkProducts(categoryId: string): Promise<BulkCatalog>;
+  updateBulkProducts(categoryId: string, updates: BulkProductUpdate[], actor: string): Promise<{ products: BulkCatalogProduct[]; updated: number }>;
   listProducts(page: number, productId?: string, categoryId?: string): Promise<ManagedCatalog>;
   updateProduct(input: UpdateProductInput, actor: string): Promise<{ productId: string }>;
   updateVariant(input: UpdateVariantInput, actor: string): Promise<{ productVariantId: string }>;

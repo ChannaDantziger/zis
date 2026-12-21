@@ -1,6 +1,6 @@
 # אינדקס מרכזי — ZIS
 
-עודכן ב־16.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
+עודכן ב־21.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
 כל קישור מציין מה קוראים ולשם מה; תיקיות שטרם קיימות מסומנות כתכנון בלבד.
 
 [צ׳אט ניהול — הפעלה, פעולות ובדיקות](ADMIN_CHAT.md)
@@ -19,10 +19,13 @@
 | המשימה | נקודת התחלה |
 |---|---|
 | בניית החנות ושליפת מוצרים ותמונות | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P1–P4 |
+| קטלוג בניהול — ניווט בין מוצרים ועריכה מרוכזת של מחירים, תיאורים, כמות לסט ומצב פרסום לפי קטגוריה | [ניהול קטלוג ועריכה מרוכזת](ADMIN_CATALOG.md) · [חוזי API](API_CONTRACTS.md) |
 | מארזים — ניהול, חנות, רכישה ותוכניות | [ניהול מארזים](ADMIN_BUNDLES.md), [מצב ובדיקת ענף 3](BUNDLE_PHASE_3_TESTING.md), [תוכניות הענפים](planning/BUNDLES_REMAINING_WORK_PLAN.md) |
+| מארזים — הרכב ברירת מחדל או הרכב קבוע | [אפיון ומימוש מקומי 21.12](planning/BUNDLES_REMAINING_WORK_PLAN.md#אפיון-הרכב-ברירת-מחדל-והרכב-קבוע--21122026); [מיגרציה 024](../zis-db/migrations/024_bundle_composition_modes.sql) לפני פריסה |
 | הנגשת אתר הלקוחות | [תוכנית נגישות](ACCESSIBILITY_PLAN.md), P3/P8 |
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
+| מלאי — השהיה, הגדרות והפעלה מחדש | [מדיניות מלאי, מימוש ובדיקות](INVENTORY_AND_STATUS.md) · [ניהול מלאי](ADMIN_INVENTORY.md) |
 | ניהול, הכנה, אריזה ומשלוח | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P7 |
 | Docker, פריסה וגיבויים | [מדריך GitHub באתר](GITHUB_WEB_DEPLOYMENT.md), [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
 | פתיחת שיחת עבודה | [START_NEW_CHAT](START_NEW_CHAT.md) |
@@ -134,11 +137,11 @@
 | [Storefront README](../apps/storefront/README.md) | התקנה, הרצה ואימות יישום החנות העצמאי |
 | [ADMIN_VERIFICATION](ADMIN_VERIFICATION.md) | סדר עבודה שחולץ, תיקוני Admin, בדיקות מקומיות וגבולות האימות מ־08.10 |
 | [ADMIN_NOTIFICATIONS](ADMIN_NOTIFICATIONS.md) | תיבת התראות אישית, העדפות ו־Audit; בדיקות מקומיות, אימות חי פתוח |
-| [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | מסך מלאי למוצרים פשוטים דרך הקטלוג; נתיבי וריאציות נשארים ב־API בלבד |
-| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים בלבד, קטגוריות ותמונות; API וריאציות נשמר כאפשרות עתידית; אימות DB/Storage ופריסה פתוחים |
+| [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | תצוגת ופעולות מלאי מושהות כברירת מחדל; התשתית והקטלוג נשמרים לחידוש עתידי |
+| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים, קטגוריות ותמונות ועריכה מרוכזת של מחירים ותיאורים מ־20.12; אימות DB/Storage ופריסה פתוחים |
 | [ADMIN_BUNDLES](ADMIN_BUNDLES.md) | הגדרת מארזים בניהול: קוד מקומי, מיגרציה ידנית ובדיקות ומגבלות |
 | [BUNDLES_PHASE_2_PLAN](planning/BUNDLES_PHASE_2_PLAN.md) | תוכנית מאושרת: הצגת מארזים והרכבתם בחנות, ללא רכישה בענף זה |
-| [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | תוכניות לאישור לענפים 3–5: עגלה והזמנה, תפעול ומשלוח, בדיקות ומסירה |
+| [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | אפיון ומימוש מקומי 21.12 להרכב ברירת מחדל והרכב קבוע, וענפים 3–5 לעגלה, הזמנה ותפעול |
 | [BUNDLES_COMPLETION_PLAN](planning/BUNDLES_COMPLETION_PLAN.md) | תוכנית סגירה לאישור מ־28.11: ייצור, הגנות אריזה, חוויית הוספה, משלוח ואימות מחובר |
 | [BUNDLE_PHASE_3_TESTING](BUNDLE_PHASE_3_TESTING.md) | מצב חלקי של ענף 3, דיווח על החלת 022 וניסוי מקומי שאושר על מסד החנות |
 | [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; קוד ובדיקות מקומיות 21.10, DB חי פתוח |
@@ -149,7 +152,7 @@
 | [ADMIN_TASKS](ADMIN_TASKS.md) | יצירה וסגירת משימות ידניות, עימוד, הרשאות ו־Audit; אימות DB עדיין פתוח |
 | [BACKEND_IMPLEMENTATION](BACKEND_IMPLEMENTATION.md) | רכיבי API, מגבלות וחיבור מותנה למסד |
 | [LIVE_CONNECTION_RUNBOOK](LIVE_CONNECTION_RUNBOOK.md) | סדר חיבור DB/Supabase/API ודגשי אימות | Runbook |
-| [INVENTORY_AND_STATUS](INVENTORY_AND_STATUS.md) | ההתנהגות הנוכחית של מלאי וסטטוסים |
+| [INVENTORY_AND_STATUS](INVENTORY_AND_STATUS.md) | השהיית מלאי הפיכה מ־20.12, מימוש מקומי, הוראות תצורה, בדיקות והחזרה עתידית |
 | [מצגת מסלול רכישה, מלאי ותפעול](checkout-inventory-flow.html) | 16 שקפים: Client/Server/DB, בדיקות מלאי, SQL, אישור ניסוי, תפעול ופערים |
 | [zis-api README](../zis-api/README.md) | פקודות הרצה וגבולות השרת |
 | [zis-db README](../zis-db/README.md) | מיגרציות המאגר ומצב החלתן המדווח; בעלת האתר דיווחה ש־022 עברה במסד החנות, ללא אימות סכמה או ledger |
