@@ -16,6 +16,7 @@ const columnChecks = [
   ['shipping_zones', 'dispatch_time'], ['store_settings', 'max_advance_days'], ['orders', 'shipping_method_snapshot'],
   ['orders', 'package_count'], ['admin_tasks', 'workflow_status'],
   ['catalog_bundles', 'composition_mode'], ['catalog_bundle_default_components', 'quantity_per_bundle'], ['order_bundles', 'composition_mode_snapshot'],
+  ['products', 'is_deleted'], ['products', 'deleted_at'], ['catalog_bundles', 'is_deleted'], ['catalog_bundles', 'deleted_at'],
 ];
 
 try {

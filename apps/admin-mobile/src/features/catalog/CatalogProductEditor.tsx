@@ -4,6 +4,8 @@ import { catalogStore as store } from './catalog.store.js';
 import { CatalogMediaEditor } from './CatalogMediaEditor.js';
 import type { ProductStatus } from './catalog.types.js';
 import { useInventoryEnabled } from '../../shared/api/inventory-policy.js';
+import { DeleteCatalogItemButton } from './CatalogLifecycle.js';
+import { bundlesStore } from './bundles.store.js';
 
 export const productStatuses = [
   { value: 'draft', label: 'טיוטה' }, { value: 'active', label: 'פעיל' }, { value: 'hidden', label: 'מוסתר' },
@@ -21,7 +23,12 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
       <SegmentedControl aria-label="סוג עריכת מוצר" disabled={store.saving} value={store.editorMode}
         data={[{ value: 'basic', label: 'עריכה רגילה' }, { value: 'advanced', label: 'עריכה מתקדמת' }]}
         onChange={(value) => store.setEditorMode(value as 'basic' | 'advanced')} />
-      <Button variant="subtle" disabled={store.saving} onClick={() => store.close()}>חזרה למוצרים</Button>
+      <Group><Button variant="subtle" disabled={store.saving} onClick={() => store.close()}>חזרה למוצרים</Button>
+        {form.productId && <DeleteCatalogItemButton kind="product" id={form.productId} disabled={disabled || store.productHasChanges} onDeleted={affected => {
+          if (store.product?.productId !== form.productId) return;
+          store.close(false); void store.load(); void bundlesStore.load(form.categoryId);
+          store.success = affected.length ? `המוצר נמחק. המארזים שנחסמו: ${affected.map(bundle => bundle.name).join(', ')}` : 'המוצר נמחק';
+        }} />}</Group>
     </Group>
     {form.productId && <Group><Badge color={form.isVisible ? 'green' : 'gray'}>{form.isVisible ? 'מוצג באתר' : 'לא מוצג באתר'}</Badge>
       {!form.isVisible && <Text size="sm" c="dimmed">{form.visibilityReasons.join(' · ')}</Text>}</Group>}

@@ -34,7 +34,7 @@ export interface BulkCatalog {
 export interface BulkProductUpdate {
   productId: string; version: string; description?: string | null; pricePerUnit?: string; setSize?: number; status?: ProductStatus;
 }
-export interface AdminCatalogManagement {
+export interface AdminCatalogManagement extends ReturnType<typeof import('./catalog-lifecycle.repository.js').createCatalogLifecycleRepository> {
   listBulkProducts(categoryId: string): Promise<BulkCatalog>;
   updateBulkProducts(categoryId: string, updates: BulkProductUpdate[], actor: string): Promise<{ products: BulkCatalogProduct[]; updated: number }>;
   listProducts(page: number, productId?: string, categoryId?: string): Promise<ManagedCatalog>;

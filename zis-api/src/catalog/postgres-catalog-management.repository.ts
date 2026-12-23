@@ -4,6 +4,7 @@ import type { AdminCatalogManagement, ManagedCatalog, ManagedProduct, UpdateProd
 import { withTransaction, insertAudit } from './postgres-admin-catalog.repository.js';
 import { listBulkProducts, updateBulkProducts } from './bulk-catalog.repository.js';
 import { assertProductPublishable } from './product-publication.js';
+import { createCatalogLifecycleRepository } from './catalog-lifecycle.repository.js';
 const PAGE_SIZE = 25;
 
 async function assertProductImageCoverage(client: SqlClient, productId: string) {
@@ -16,6 +17,7 @@ async function assertProductImageCoverage(client: SqlClient, productId: string) 
 
 export function createCatalogManagementRepository(factory: SqlClientFactory, inventoryEnabled = true): AdminCatalogManagement {
   return {
+    ...createCatalogLifecycleRepository(factory),
     listProducts: (page, productId, categoryId) => list(factory, page, productId, categoryId),
     listBulkProducts: (categoryId) => listBulkProducts(factory, categoryId),
     updateBulkProducts: (categoryId, updates, actor) => updateBulkProducts(factory, categoryId, updates, actor),
@@ -25,6 +27,7 @@ export function createCatalogManagementRepository(factory: SqlClientFactory, inv
       await client.query(`update public.products set category_id=$2, name=$3, description=$4,
         set_size=$5, price_per_item=$6, available_items=$7, display_order=$8, status=$9,
         archived_at=case when $9='archived' then coalesce(archived_at, now()) else null end,
+        deleted_at=case when $9='active' then null else deleted_at end,
         updated_at=clock_timestamp() where product_id=$1`,
       [input.productId, input.categoryId, input.name, input.description, input.setSize, input.pricePerUnit, inventoryEnabled ? input.availableItems : before.available_items, input.displayOrder, input.status]);
       if (input.status === 'active') await assertProductImageCoverage(client, input.productId);
@@ -50,7 +53,7 @@ async function list(factory: SqlClientFactory, page: number, productId?: string,
   const client = await factory();
   try {
     await client.query('begin isolation level repeatable read read only');
-    const count = await client.query<{ total: string }>('select count(*)::text as total from public.products where ($1::uuid is null or product_id=$1) and ($2::uuid is null or category_id=$2)', [productId ?? null, categoryId ?? null]);
+    const count = await client.query<{ total: string }>('select count(*)::text as total from public.products where not is_deleted and ($1::uuid is null or product_id=$1) and ($2::uuid is null or category_id=$2)', [productId ?? null, categoryId ?? null]);
     const categories = await client.query<{ categoryId: string; name: string; sortOrder: number; status: 'active' | 'hidden' }>(`select c.category_id as "categoryId", c.name, c.sort_order as "sortOrder", c.status,
       (select count(*)::int from public.products p where p.category_id=c.category_id and not p.is_deleted) as "productCount",
       coalesce((select jsonb_agg(preview) from (
@@ -88,7 +91,7 @@ async function list(factory: SqlClientFactory, page: number, productId?: string,
           order by v.is_default desc,v.name,v.product_variant_id)
         from public.product_variants v where v.product_id=p.product_id),'[]'::jsonb), 'images',coalesce((select jsonb_agg(jsonb_build_object('imageId',i.product_image_id, 'productVariantId',i.product_variant_id, 'storagePath',i.storage_path, 'altText',i.alt_text, 'imageType',i.image_type, 'sortOrder',i.sort_order,'version',extract(epoch from i.updated_at)::text) order by i.sort_order,i.product_image_id) from public.product_images i where i.product_id=p.product_id and not i.is_deleted),'[]'::jsonb)) as product
       from public.products p left join public.categories c on c.category_id=p.category_id
-      where ($3::uuid is null or p.product_id=$3) and ($4::uuid is null or p.category_id=$4)
+      where not p.is_deleted and ($3::uuid is null or p.product_id=$3) and ($4::uuid is null or p.category_id=$4)
       order by p.display_order,p.name,p.product_id limit $1 offset $2`, [PAGE_SIZE, (page-1)*PAGE_SIZE, productId ?? null, categoryId ?? null]);
     await client.query('commit');
     return { data: products.rows.map((row) => row.product), categories: categories.rows, page, pageSize: PAGE_SIZE, totalItems: Number(count.rows[0]?.total ?? 0) };
@@ -99,7 +102,7 @@ async function list(factory: SqlClientFactory, page: number, productId?: string,
 async function lock(client: SqlClient, table: 'products' | 'product_variants', idColumn: 'product_id' | 'product_variant_id', id: string, version: string) {
   const result = await client.query<Record<string, unknown>>(`select *, extract(epoch from updated_at)::text as version from public.${table} where ${idColumn}=$1 for update`, [id]);
   const row = result.rows[0];
-  if (!row) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'המוצר או הווריאציה לא נמצאו');
+  if (!row || row.is_deleted) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'המוצר או הווריאציה לא נמצאו');
   if (row.version !== version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'הנתונים השתנו. רעננו לפני שמירה חוזרת');
   return row;
 }

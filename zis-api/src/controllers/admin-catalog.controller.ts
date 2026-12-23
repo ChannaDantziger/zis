@@ -8,6 +8,20 @@ import type { BulkProductUpdate, ManagedCatalog } from '../catalog/admin-catalog
 
 export function createAdminCatalogController(service: AdminCatalogService, resolveAdminUserId: AdminUserResolver, storage?: StorageService) {
   return {
+    listDeleted: withAdmin(resolveAdminUserId, async (_request, response) => { response.json(await service.listDeleted()); }),
+    deletionImpact: withAdmin(resolveAdminUserId, async (request, response) => {
+      response.json(await service.deletionImpact(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId')));
+    }),
+    deleteCatalogItem: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+      const body = asRecord(request.body);
+      if (!Array.isArray(body.confirmedBundleIds)) throw new ApiError(400, 'VALIDATION_ERROR', 'נדרש אישור המארזים שייחסמו');
+      response.json(await service.deleteCatalogItem(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId'),
+        readText(body.version, 'version'), body.confirmedBundleIds.map(id => readUuid(id, 'bundleId').toLowerCase()), actor));
+    }),
+    restoreCatalogItem: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+      await service.restoreCatalogItem(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId'), readText(asRecord(request.body).version, 'version'), actor);
+      response.status(204).end();
+    }),
     saveCategory: withAdmin(resolveAdminUserId, async (request, response, actor) => {
       const body = asRecord(request.body);
       const result = await service.saveCategory({

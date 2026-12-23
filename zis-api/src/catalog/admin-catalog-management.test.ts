@@ -54,8 +54,10 @@ test('category pagination applies the same scope to the count and the page in a 
   const products = statements.find((statement) => statement.sql.includes('as product'))!;
   assert.deepEqual(count.values, [null, id]);
   assert.match(count.sql, /category_id=\$2/);
+  assert.match(count.sql, /not is_deleted/);
   assert.deepEqual(products.values, [25, 25, null, id]);
   assert.match(products.sql, /p\.category_id=\$4/);
+  assert.match(products.sql, /where not p\.is_deleted/);
   assert.equal(result.totalItems, 31); assert.equal(result.page, 2);
   assert.match(statements[0]!.sql, /read only/); assert.equal(statements.at(-1)?.sql, 'commit');
   assert.equal(released, true);

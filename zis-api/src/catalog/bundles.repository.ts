@@ -1,7 +1,7 @@
 import { ApiError } from '../http/api-error.js';
 import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import { insertAudit, withTransaction } from './postgres-admin-catalog.repository.js';
-import { bundleComponentsSql, readBundleComposition, saveBundleComposition, validateBundleComposition, type BundleComposition } from './bundle-composition.repository.js';
+import { bundleComponentsSql, bundleBlockedComponentNamesSql, readBundleComposition, saveBundleComposition, validateBundleComposition, type BundleComposition } from './bundle-composition.repository.js';
 
 export interface BundleInput { categoryId: string; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; version?: string; composition?: BundleComposition }
 export type BundlesRepository = ReturnType<typeof createBundlesRepository>;
@@ -14,14 +14,15 @@ export function createBundlesRepository(factory: SqlClientFactory) {
           'bundleId',b.bundle_id,'categoryId',b.category_id,'name',b.name,'description',b.description,
           'unitCount',b.unit_count,'status',b.status,'version',extract(epoch from b.updated_at)::text,
           'compositionMode',b.composition_mode,'defaultComponents',${bundleComponentsSql},
+          'blockedComponentNames',${bundleBlockedComponentNamesSql},
           'categoryActive', exists(select 1 from public.categories c where c.category_id=b.category_id and c.status='active' and not c.is_deleted),
           'images',coalesce((select jsonb_agg(jsonb_build_object(
             'imageId',i.image_id,'storagePath',i.storage_path,'altText',i.alt_text,
             'sortOrder',i.sort_order,'isPrimary',i.is_primary,'isDeleted',i.is_deleted,'version',extract(epoch from i.updated_at)::text)
             order by i.sort_order,i.created_at,i.image_id)
             from public.catalog_bundle_images i where i.bundle_id=b.bundle_id),'[]'::jsonb))
-          as bundle from public.catalog_bundles b where b.category_id=$1 order by b.created_at,b.bundle_id`, [categoryId]);
-        return result.rows.map(row => row.bundle);
+          as bundle from public.catalog_bundles b where b.category_id=$1 and not b.is_deleted order by b.created_at,b.bundle_id`, [categoryId]);
+        return result.rows.map(({ bundle }): Record<string, unknown> => ({ ...bundle, effectiveStatus: Array.isArray(bundle.blockedComponentNames) && bundle.blockedComponentNames.length ? 'blocked' : bundle.status }));
       } finally { client.release?.(); }
     },
     async save(id: string | undefined, input: BundleInput, actor: string) {
@@ -40,7 +41,7 @@ export function createBundlesRepository(factory: SqlClientFactory) {
           return { bundleId };
         }
         const before = await client.query<Record<string, unknown>>('select *,extract(epoch from updated_at)::text as version from public.catalog_bundles where bundle_id=$1 for update', [id]);
-        if (!before.rows[0]) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
+        if (!before.rows[0] || before.rows[0].is_deleted) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
         if (before.rows[0].version !== input.version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'המארז השתנה. יש לרענן ולנסות שוב');
         if (before.rows[0].category_id !== input.categoryId) throw new ApiError(409, 'CATEGORY_CHANGE_NOT_ALLOWED', 'לא ניתן להעביר מארז לקטגוריה אחרת');
         const previous = await readBundleComposition(client, id, (before.rows[0].composition_mode ?? 'automatic') as BundleComposition['compositionMode']);
@@ -59,7 +60,7 @@ export function createBundlesRepository(factory: SqlClientFactory) {
     },
     async addImage(bundleId: string, storagePath: string, altText: string, actor: string) {
       return withTransaction(factory, async client => {
-        const bundle = await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 for update', [bundleId]);
+        const bundle = await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 and not is_deleted for update', [bundleId]);
         if (!bundle.rows[0]) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
         const existingBundleImage = await client.query<{ image_id: string; bundle_id: string; is_deleted: boolean }>('select image_id,bundle_id,is_deleted from public.catalog_bundle_images where storage_path=$1', [storagePath]);
         if (existingBundleImage.rows[0]) {
@@ -81,7 +82,8 @@ export function createBundlesRepository(factory: SqlClientFactory) {
       return withTransaction(factory, async client => {
         const owner = await client.query<{ bundle_id: string }>('select bundle_id from public.catalog_bundle_images where image_id=$1 and not is_deleted', [id]);
         if (!owner.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
-        await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
+        const bundle = await client.query('select bundle_id,is_deleted from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
+        if (!bundle.rows[0] || bundle.rows[0].is_deleted) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
         const before = await client.query<Record<string, unknown> & { bundle_id: string; is_primary: boolean }>('select *,extract(epoch from updated_at)::text as version from public.catalog_bundle_images where image_id=$1 and not is_deleted for update', [id]);
         if (!before.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
         if (before.rows[0].version !== version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'התמונה השתנתה. יש לרענן');
@@ -97,7 +99,8 @@ export function createBundlesRepository(factory: SqlClientFactory) {
       return withTransaction(factory, async client => {
         const owner = await client.query<{ bundle_id: string }>('select bundle_id from public.catalog_bundle_images where image_id=$1', [id]);
         if (!owner.rows[0]) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');
-        await client.query('select bundle_id from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
+        const bundle = await client.query('select bundle_id,is_deleted from public.catalog_bundles where bundle_id=$1 for update', [owner.rows[0].bundle_id]);
+        if (!bundle.rows[0] || bundle.rows[0].is_deleted) throw new ApiError(404, 'BUNDLE_NOT_FOUND', 'המארז לא נמצא');
         const result = await client.query<{ storage_path: string; bundle_id: string; is_deleted: boolean }>('select storage_path,bundle_id,is_deleted from public.catalog_bundle_images where image_id=$1 for update', [id]);
         const row = result.rows[0];
         if (!row) throw new ApiError(404, 'IMAGE_NOT_FOUND', 'התמונה לא נמצאה');

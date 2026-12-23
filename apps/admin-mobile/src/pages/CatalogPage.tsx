@@ -6,6 +6,7 @@ import { CatalogProductEditor } from '../features/catalog/CatalogProductEditor.j
 import { CatalogBreadcrumbs, CatalogCategoryEditor } from '../features/catalog/CatalogCategoryEditor.js';
 import { CatalogProductCard } from '../features/catalog/CatalogProductCard.js';
 import { BulkCatalogEditor } from '../features/catalog/BulkCatalogEditor.js';
+import { DeletedCatalogDialog } from '../features/catalog/CatalogLifecycle.js';
 import { LoadingState } from '../shared/components/StateMessage.js';
 import { BundleEditor, BundleSection } from '../features/catalog/CatalogBundles.js';
 import { bundlesStore } from '../features/catalog/bundles.store.js';
@@ -16,6 +17,7 @@ import type { ManagedCatalog, ManagedCategory, ManagedProduct } from '../feature
 export const CatalogPage = observer(function CatalogPage() {
   const [remainingProducts, setRemainingProducts] = useState<ManagedProduct[]>([]);
   const [bulkCategory, setBulkCategory] = useState<ManagedCategory | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
   const [moreError, setMoreError] = useState('');
   const wasEditingBundle = useRef(false);
   useEffect(() => { void store.load(); return () => { store.close(false); }; }, []);
@@ -47,6 +49,7 @@ export const CatalogPage = observer(function CatalogPage() {
       <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'קטגוריות'}</Title>
       <Text c="dimmed">{store.product ? 'פרטי המוצר והתמונות שלו' : category ? 'המוצרים בקטגוריה זו' : 'בחרי קטגוריה כדי לראות ולהוסיף מוצרים'}</Text>
     </div><Group>
+      {!store.product && <Button variant="default" disabled={store.saving} onClick={() => setShowDeleted(true)}>פריטים שנמחקו</Button>}
       {!store.product && category && <Button variant="default" disabled={store.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}
       {store.product && category && <Button variant="default" disabled={store.saving} onClick={() => { if (store.close()) store.newProduct(); }}>הוספת מוצר</Button>}
       <Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button>
@@ -78,5 +81,6 @@ export const CatalogPage = observer(function CatalogPage() {
       </>}
     </>}
     {bulkCategory && <BulkCatalogEditor categoryId={bulkCategory.categoryId} categoryName={bulkCategory.name} onClose={() => { setBulkCategory(null); void store.load(); }} />}
+    {showDeleted && <DeletedCatalogDialog onClose={() => setShowDeleted(false)} onRestored={() => { void store.load(); if (store.selectedCategoryId) void bundlesStore.load(store.selectedCategoryId); }} />}
   </Stack>;
 });

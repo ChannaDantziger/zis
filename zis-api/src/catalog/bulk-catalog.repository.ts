@@ -55,6 +55,7 @@ export async function updateBulkProducts(factory: SqlClientFactory, categoryId: 
       if (statusChanged) {
         values.push(update.status);
         fields.push(`status=$${values.length}`, `archived_at=case when $${values.length}='archived' then coalesce(archived_at, now()) else null end`);
+        if (update.status === 'active') fields.push('deleted_at=null');
       }
       const result = await client.query<ProductRow>(`update public.products p set ${fields.join(',')},updated_at=clock_timestamp()
         where p.product_id=$1 returning ${PRODUCT_FIELDS}`, values);

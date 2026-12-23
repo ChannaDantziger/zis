@@ -1,6 +1,6 @@
 # אינדקס מרכזי — ZIS
 
-עודכן ב־21.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
+עודכן ב־22.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
 כל קישור מציין מה קוראים ולשם מה; תיקיות שטרם קיימות מסומנות כתכנון בלבד.
 
 [צ׳אט ניהול — הפעלה, פעולות ובדיקות](ADMIN_CHAT.md)
@@ -20,6 +20,7 @@
 |---|---|
 | בניית החנות ושליפת מוצרים ותמונות | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P1–P4 |
 | קטלוג בניהול — ניווט בין מוצרים ועריכה מרוכזת של מחירים, תיאורים, כמות לסט ומצב פרסום לפי קטגוריה | [ניהול קטלוג ועריכה מרוכזת](ADMIN_CATALOG.md) · [חוזי API](API_CONTRACTS.md) |
+| מחיקה לוגית של מוצר ומארז, שחזור וחסימת הרכבים תלויים | [אפיון והפעלה](ADMIN_CATALOG.md#מחיקה-לוגית-ושחזור--22122026) · [מארזים](ADMIN_BUNDLES.md) · [מיגרציה 025](../zis-db/migrations/025_catalog_soft_delete.sql) |
 | מארזים — ניהול, חנות, רכישה ותוכניות | [ניהול מארזים](ADMIN_BUNDLES.md), [מצב ובדיקת ענף 3](BUNDLE_PHASE_3_TESTING.md), [תוכניות הענפים](planning/BUNDLES_REMAINING_WORK_PLAN.md) |
 | מארזים — הרכב ברירת מחדל או הרכב קבוע | [אפיון ומימוש מקומי 21.12](planning/BUNDLES_REMAINING_WORK_PLAN.md#אפיון-הרכב-ברירת-מחדל-והרכב-קבוע--21122026); [מיגרציה 024](../zis-db/migrations/024_bundle_composition_modes.sql) לפני פריסה |
 | הנגשת אתר הלקוחות | [תוכנית נגישות](ACCESSIBILITY_PLAN.md), P3/P8 |
@@ -138,7 +139,7 @@
 | [ADMIN_VERIFICATION](ADMIN_VERIFICATION.md) | סדר עבודה שחולץ, תיקוני Admin, בדיקות מקומיות וגבולות האימות מ־08.10 |
 | [ADMIN_NOTIFICATIONS](ADMIN_NOTIFICATIONS.md) | תיבת התראות אישית, העדפות ו־Audit; בדיקות מקומיות, אימות חי פתוח |
 | [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | תצוגת ופעולות מלאי מושהות כברירת מחדל; התשתית והקטלוג נשמרים לחידוש עתידי |
-| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים, קטגוריות ותמונות ועריכה מרוכזת של מחירים ותיאורים מ־20.12; אימות DB/Storage ופריסה פתוחים |
+| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים, ניווט, עריכה מרוכזת, מחיקה לוגית ושחזור לרבות חסימת מארזים תלויים; אימות DB/Storage ופריסה פתוחים |
 | [ADMIN_BUNDLES](ADMIN_BUNDLES.md) | הגדרת מארזים בניהול: קוד מקומי, מיגרציה ידנית ובדיקות ומגבלות |
 | [BUNDLES_PHASE_2_PLAN](planning/BUNDLES_PHASE_2_PLAN.md) | תוכנית מאושרת: הצגת מארזים והרכבתם בחנות, ללא רכישה בענף זה |
 | [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | אפיון ומימוש מקומי 21.12 להרכב ברירת מחדל והרכב קבוע, וענפים 3–5 לעגלה, הזמנה ותפעול |
@@ -204,9 +205,12 @@
 | [017](../zis-db/migrations/017_variant_price_per_item.sql) | המרת מחיר וריאציה ממחיר Set למחיר ליחידה, רק ללא שינוי סכום; הוכנה ודורשת בדיקת ledger והחלה ידנית |
 | [018](../zis-db/migrations/018_admin_home_tasks_and_packages.sql) | מצב והיסטוריית משימות, מספר מארזים בהזמנה; בעלת האתר דיווחה שהחילה ידנית ב־10.11, ללא ledger מאומת |
 | [019](../zis-db/migrations/019_sequential_order_numbers.sql) | רצף מספרי הזמנות מ־1000, תוך שמירת מספרים קיימים; הוכנה בלבד, דורשת בדיקת ledger והחלה ידנית |
+| [020](../zis-db/migrations/020_catalog_bundles.sql) | טבלאות מארזים ותמונות; מצב החלה טעון אימות |
 | [021](../zis-db/migrations/021_catalog_bundle_publication.sql) | הוספת מצב פרסום למארזים; הוכנה בלבד ודורשת בירור 020/ledger והחלה ידנית |
 | [022](../zis-db/migrations/022_order_bundles.sql) | שמירת מארזים ורכיבים בהזמנה; דווח שעברה במסד החנות, ללא אימות סכמה או ledger |
-| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; הוכנה בלבד, דורשת סקירה והחלה ידנית |
+| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; בעלת האתר דיווחה על החלה ב־09.12, טרם אומתה |
+| [024](../zis-db/migrations/024_bundle_composition_modes.sql) | מצבי הרכב, רכיבים מוגדרים מראש ו־Snapshot בהזמנה; הוכנה להפעלה ידנית |
+| [025](../zis-db/migrations/025_catalog_soft_delete.sql) | מחיקה לוגית, תאריך מחיקה ואינדקס תלויות; הוכנה להפעלה ידנית אחרי 024 |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |

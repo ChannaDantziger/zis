@@ -5,7 +5,7 @@ import { catalogStore } from './catalog.store.js';
 export interface BundleImage { imageId: string; storagePath: string; url?: string; altText: string; sortOrder: number; isPrimary: boolean; isDeleted: boolean; version: string }
 export type BundleCompositionMode = 'automatic' | 'preset' | 'fixed';
 export interface BundleComponent { productId: string; quantity: number }
-export interface Bundle { bundleId: string; categoryId: string; categoryActive?: boolean; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; version: string; images: BundleImage[]; compositionMode?: BundleCompositionMode; defaultComponents?: BundleComponent[] }
+export interface Bundle { bundleId: string; categoryId: string; categoryActive?: boolean; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; effectiveStatus?: 'draft' | 'hidden' | 'active' | 'blocked'; version: string; images: BundleImage[]; compositionMode?: BundleCompositionMode; defaultComponents?: BundleComponent[]; blockedComponentNames?: string[] }
 export class BundlesStore {
   items: Bundle[] = [];
   form: Bundle | null = null;

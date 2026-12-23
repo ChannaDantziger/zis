@@ -1,7 +1,7 @@
 import { ApiError } from '../http/api-error.js';
 import type { SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import type { BundleComponentInput, BundleCompositionMode } from '../contracts/commerce.contracts.js';
-import { bundleComponentsSql } from './bundle-composition.repository.js';
+import { bundleComponentsSql, bundleBlockedComponentsSql } from './bundle-composition.repository.js';
 
 export interface PreviewImageRecord { imageId: string; storagePath: string; altText: string; isPrimary: boolean; sortOrder: number }
 export interface PreviewBundleRecord {
@@ -35,7 +35,7 @@ export function createBundlePreviewRepository(factory: SqlClientFactory): Bundle
           from public.catalog_bundle_images i where i.bundle_id=b.bundle_id and not i.is_deleted),'[]'::jsonb))
         as bundle
         from public.catalog_bundles b join public.categories c on c.category_id=b.category_id
-        where b.status='active' and c.status='active' and not c.is_deleted
+        where b.status='active' and not b.is_deleted and not ${bundleBlockedComponentsSql} and c.status='active' and not c.is_deleted
           and ($1::uuid is null or b.category_id=$1)
           and exists(select 1 from public.catalog_bundle_images i where i.bundle_id=b.bundle_id and i.is_primary and not i.is_deleted)
         order by c.sort_order,c.name,b.name,b.bundle_id limit $2`, [categoryId ?? null, MAX_BUNDLES + 1]);

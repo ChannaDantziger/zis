@@ -6,6 +6,7 @@ import { bundlesStore as bundles } from './bundles.store.js';
 import type { BundleImage } from './bundles.store.js';
 import { BundleCompositionEditor, compositionComplete } from './BundleCompositionEditor.js';
 import type { ManagedProduct } from './catalog.types.js';
+import { DeleteCatalogItemButton } from './CatalogLifecycle.js';
 
 const INITIAL_ITEMS = 3;
 export const BundleSection = observer(function BundleSection({ categoryId }: { categoryId: string }) {
@@ -20,7 +21,7 @@ export const BundleSection = observer(function BundleSection({ categoryId }: { c
       (expanded ? bundles.items : bundles.items.slice(0, INITIAL_ITEMS)).map(item => <Card withBorder radius="lg" key={item.bundleId}>
         <Group justify="space-between"><Group>{item.images.find(image => image.isPrimary && !image.isDeleted)?.url && <Image src={item.images.find(image => image.isPrimary && !image.isDeleted)?.url} w={64} h={64} fit="contain" alt={item.name} />}
           <Stack gap={4}><Text fw={700}>{item.name}</Text><Text size="sm">{item.unitCount} יחידות במארז</Text>
-            <Badge color={item.status === 'active' && publicationReady(item) ? 'green' : 'gray'}>{item.status === 'active' ? publicationReady(item) ? 'מוצג באתר' : 'לא מוצג באתר' : item.status === 'hidden' ? 'מוסתר' : 'טיוטה'}</Badge>
+            {item.effectiveStatus === 'blocked' || item.blockedComponentNames?.length ? <><Badge color="red">חסום לרכישה</Badge><Text size="sm" c="red">רכיבים שנמחקו או ממתינים לפרסום מחדש: {item.blockedComponentNames?.join(', ')}</Text></> : <Badge color={item.status === 'active' && publicationReady(item) ? 'green' : 'gray'}>{item.status === 'active' ? publicationReady(item) ? 'מוצג באתר' : 'לא מוצג באתר' : item.status === 'hidden' ? 'מוסתר' : 'טיוטה'}</Badge>}
           </Stack>
         </Group><Button variant="light" onClick={() => bundles.edit(item)}>עריכת מארז</Button></Group>
       </Card>)}
@@ -35,7 +36,9 @@ export const BundleEditor = observer(function BundleEditor({ products, productsR
   const compositionValid = compositionComplete(form, products, productsReady);
   const readyToPublish = publicationReady(form) && compositionValid;
   return <Stack>
-    <Group justify="space-between"><Title order={2}>{form.bundleId ? form.name : 'מארז חדש'}</Title><Button variant="subtle" onClick={() => bundles.close()}>חזרה לקטגוריה</Button></Group>
+    <Group justify="space-between"><Title order={2}>{form.bundleId ? form.name : 'מארז חדש'}</Title><Group><Button variant="subtle" onClick={() => bundles.close()}>חזרה לקטגוריה</Button>
+      {form.bundleId && <DeleteCatalogItemButton kind="bundle" id={form.bundleId} disabled={bundles.saving || bundles.changed} onDeleted={() => { if (bundles.form?.bundleId === form.bundleId) { bundles.close(); void bundles.load(form.categoryId); } }} />}</Group></Group>
+    {!!form.blockedComponentNames?.length && <Alert color="red" title="המארז חסום לרכישה">רכיבים שנמחקו או ממתינים לפרסום מחדש: {form.blockedComponentNames.join(', ')}. יש לתקן את הרכב המארז ולשמור או לפרסם מחדש את המוצרים ששוחזרו.</Alert>}
     {bundles.error && <Alert color="zisBrown">{bundles.error}</Alert>}
     <Card withBorder radius="lg" component="form" onSubmit={e => { e.preventDefault(); void bundles.save(); }}><Stack>
       <Title order={3}>פרטי המארז</Title>
@@ -45,7 +48,7 @@ export const BundleEditor = observer(function BundleEditor({ products, productsR
       <BundleCompositionEditor products={products} ready={productsReady} error={productsError} />
       {form.bundleId && <><Select label="מצב פרסום" allowDeselect={false} value={form.status} data={[
         {value:'draft',label:'טיוטה'}, {value:'hidden',label:'מוסתר'},
-        {value:'active',label:'פורסם באתר', disabled: !readyToPublish && form.status !== 'active'},
+        {value:'active',label:form.blockedComponentNames?.length && !compositionValid ? 'חסום לרכישה' : 'פורסם באתר', disabled: !readyToPublish && form.status !== 'active'},
       ]} onChange={value => value && bundles.set('status', value as BundleStatus)} />
       {!publicationReady(form) && <Text size="sm" c="dimmed">כדי לפרסם יש לוודא שהקטגוריה פעילה ושקיימת תמונה ראשית שמורה.</Text>}</>}
       <Button type="submit" loading={bundles.saving} disabled={!form.name.trim() || !form.categoryId || !Number.isSafeInteger(form.unitCount) || form.unitCount < 1 || (form.status === 'active' && !compositionValid)}>{form.bundleId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'}</Button>

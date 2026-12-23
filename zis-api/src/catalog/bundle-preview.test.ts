@@ -25,6 +25,9 @@ test('preview reads only active, visible, pictured bundles and simple products i
   assert.match(calls[0]!.sql, /repeatable read read only/);
   const bundleSql = calls.find(call => call.sql.includes('as bundle'))!;
   assert.match(bundleSql.sql, /b\.status='active'/); assert.match(bundleSql.sql, /c\.status='active'/);
+  assert.match(bundleSql.sql, /not b\.is_deleted and not exists/);
+  assert.match(bundleSql.sql, /catalog_bundle_default_components d[\s\S]*p\.is_deleted/);
+  assert.match(bundleSql.sql, /p\.deleted_at is not null and p\.status<>'active'/);
   assert.match(bundleSql.sql, /i\.is_primary and not i\.is_deleted/); assert.deepEqual(bundleSql.values, [id, 1001]);
   const productSql = calls.find(call => call.sql.includes('as product'))!;
   assert.match(productSql.sql, /p\.status='active'/); assert.match(productSql.sql, /p\.available_items >= 0/);

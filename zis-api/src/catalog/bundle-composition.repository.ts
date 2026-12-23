@@ -7,6 +7,12 @@ export interface BundleComposition { compositionMode: BundleCompositionMode; def
 export const bundleComponentsSql = `coalesce((select jsonb_agg(jsonb_build_object('productId',d.product_id,'quantity',d.quantity_per_bundle) order by d.product_id)
   from public.catalog_bundle_default_components d where d.bundle_id=b.bundle_id),'[]'::jsonb)`;
 
+const blockedProduct = `(p.is_deleted or (p.deleted_at is not null and p.status<>'active'))`;
+export const bundleBlockedComponentsSql = `exists(select 1 from public.catalog_bundle_default_components d
+  join public.products p on p.product_id=d.product_id where d.bundle_id=b.bundle_id and ${blockedProduct})`;
+export const bundleBlockedComponentNamesSql = `coalesce((select jsonb_agg(p.name order by p.name,p.product_id)
+  from public.catalog_bundle_default_components d join public.products p on p.product_id=d.product_id where d.bundle_id=b.bundle_id and ${blockedProduct}),'[]'::jsonb)`;
+
 export async function readBundleComposition(client: SqlClient, bundleId: string, mode: BundleCompositionMode): Promise<BundleComposition> {
   if (mode === 'automatic') return { compositionMode: mode, defaultComponents: [] };
   const result = await client.query<BundleComponentInput & Record<string, unknown>>(`select product_id as "productId",quantity_per_bundle as quantity

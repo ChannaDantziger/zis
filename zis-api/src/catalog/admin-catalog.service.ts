@@ -10,6 +10,10 @@ import type {
 
 export function createAdminCatalogService(repository: AdminCatalogRepository): AdminCatalogService {
   return {
+    listDeleted: () => repository.listDeleted(),
+    deletionImpact: (kind, id) => repository.deletionImpact(kind, id),
+    deleteCatalogItem: (kind, id, version, bundleIds, actor) => repository.deleteCatalogItem(kind, id, version, bundleIds, actor),
+    restoreCatalogItem: (kind, id, version, actor) => repository.restoreCatalogItem(kind, id, version, actor),
     reorderGallery: (ids, actor) => repository.reorderGallery(ids, actor),
     saveCategory: (input, adminUserId) => repository.saveCategory(input, adminUserId),
     listProducts: (page, productId, categoryId) => repository.listProducts(page, productId, categoryId),
