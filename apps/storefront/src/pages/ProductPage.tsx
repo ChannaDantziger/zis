@@ -8,6 +8,7 @@ import { formatPurchasePrice } from '../entities/product/format';
 import { ImageGallery } from '../features/product-gallery/ImageGallery';
 import { ApiError } from '../shared/api/http-client';
 import { cartStore } from '../stores/cart.store';
+import { MAX_QUANTITY_SETS } from '../stores/cart.persistence';
 import { useStoreStatus } from '../shared/store-status';
 import { getProductImages } from '../features/product-gallery/images';
 
@@ -27,12 +28,13 @@ export const ProductPage = observer(function ProductPage() {
   if (result.isPending) content = <Stack p="xl"><Skeleton h={440} aria-label="טעינת מוצר" /></Stack>;
   else if (result.isError || !product) content = <Stack p="xl">
     <Alert color="red" title={result.error instanceof ApiError && result.error.status === 404 ? 'המוצר אינו זמין' : 'לא ניתן לטעון את המוצר'} role="alert">
-      <Text>אפשר לחזור לקטלוג או לנסות שוב.</Text><Button mt="sm" onClick={() => void result.refetch()}>ניסיון נוסף</Button>
+      <Text>אפשר לחזור לקטלוג או לנסות שוב.</Text><Button mt="sm" onClick={() => void result.refetch()}>לנסות שוב</Button>
     </Alert><Anchor component={Link} to="/#catalog">חזרה לקטלוג</Anchor></Stack>;
   else {
     const simpleProduct = product.variants.length === 0;
     const purchasePrice = simpleProduct ? formatPurchasePrice(product.pricePerUnit, product.setSize, quantitySets) : null;
-    const currentAvailable = product.availableSets;
+    const inventoryEnabled = storeStatus.data?.inventoryEnabled !== false;
+    const currentAvailable = inventoryEnabled ? Math.min(product.availableSets, MAX_QUANTITY_SETS) : MAX_QUANTITY_SETS;
     const validQuantity = simpleProduct && Number.isInteger(quantitySets)
       && quantitySets >= 1 && quantitySets <= currentAvailable;
     const productCopy = <Stack gap="sm" className="product-detail-copy">
@@ -55,13 +57,14 @@ export const ProductPage = observer(function ProductPage() {
       <Text fw={700} aria-live="polite">סה״כ: {purchasePrice?.total}</Text><Text size="xs" c="dimmed">{purchasePrice?.detail}</Text>
       <Button size="sm" disabled={!validQuantity || storeStatus.data?.storeOpen !== true} onClick={() => {
         if (validQuantity && storeStatus.data?.storeOpen === true) {
+          cartStore.setInventoryEnabled(inventoryEnabled);
           if (cartStore.addItem(product, quantitySets)) { setNotice(''); close(); cartStore.open(); }
           else setNotice('לא ניתן להוסיף את הכמות המבוקשת. בדקו את הכמות שכבר נמצאת בעגלה.');
         }
-      }}>הוסף לסל</Button>
+      }}>הוסף להזמנה</Button>
       </Stack>
       </Group>
-      {storeStatus.data?.storeOpen !== true && <Text size="sm" c="dimmed" role="status">הוספה לסל תתאפשר כשהחנות פתוחה וזמינותה מאומתת.</Text>}
+      {storeStatus.data?.storeOpen !== true && <Text size="sm" c="dimmed" role="status">הוספה לאירוע שלי תתאפשר כשהחנות פתוחה וזמינותה מאומתת.</Text>}
       {notice && <Alert color="orange" role="alert">{notice}</Alert>}
       <Text size="xs" c="dimmed">סכום ההזמנה כולל המשלוח יוצג לפני התשלום.</Text>
     </Stack> : <Alert color="gray">המוצר אינו זמין כרגע לרכישה.</Alert>;

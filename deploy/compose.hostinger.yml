@@ -6,6 +6,8 @@ services:
       NODE_ENV: production
       APP_ENV: production
       DATABASE_TARGET: production
+      INVENTORY_ENABLED: ${INVENTORY_ENABLED:-false}
+      INVENTORY_BASELINE_AT: ${INVENTORY_BASELINE_AT:-}
       PORT: '3000'
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the deployment secret store}
       SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in the deployment configuration}

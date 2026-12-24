@@ -1,7 +1,9 @@
 # אינדקס מרכזי — ZIS
 
-עודכן ב־04.11.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
+עודכן ב־22.12.2026. זהו שער הכניסה לכל מסמכי העבודה במאגר.
 כל קישור מציין מה קוראים ולשם מה; תיקיות שטרם קיימות מסומנות כתכנון בלבד.
+
+[צ׳אט ניהול — הפעלה, פעולות ובדיקות](ADMIN_CHAT.md)
 
 ## מתחילים כאן
 
@@ -17,12 +19,16 @@
 | המשימה | נקודת התחלה |
 |---|---|
 | בניית החנות ושליפת מוצרים ותמונות | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P1–P4 |
+| קטלוג בניהול — ניווט בין מוצרים ועריכה מרוכזת של מחירים, תיאורים, כמות לסט ומצב פרסום לפי קטגוריה | [ניהול קטלוג ועריכה מרוכזת](ADMIN_CATALOG.md) · [חוזי API](API_CONTRACTS.md) |
+| מחיקה לוגית של מוצר ומארז, שחזור וחסימת הרכבים תלויים | [אפיון והפעלה](ADMIN_CATALOG.md#מחיקה-לוגית-ושחזור--22122026) · [מארזים](ADMIN_BUNDLES.md) · [מיגרציה 025](../zis-db/migrations/025_catalog_soft_delete.sql) |
 | מארזים — ניהול, חנות, רכישה ותוכניות | [ניהול מארזים](ADMIN_BUNDLES.md), [מצב ובדיקת ענף 3](BUNDLE_PHASE_3_TESTING.md), [תוכניות הענפים](planning/BUNDLES_REMAINING_WORK_PLAN.md) |
+| מארזים — הרכב ברירת מחדל או הרכב קבוע | [אפיון ומימוש מקומי 21.12](planning/BUNDLES_REMAINING_WORK_PLAN.md#אפיון-הרכב-ברירת-מחדל-והרכב-קבוע--21122026); [מיגרציה 024](../zis-db/migrations/024_bundle_composition_modes.sql) לפני פריסה |
 | הנגשת אתר הלקוחות | [תוכנית נגישות](ACCESSIBILITY_PLAN.md), P3/P8 |
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
+| מלאי — השהיה, הגדרות והפעלה מחדש | [מדיניות מלאי, מימוש ובדיקות](INVENTORY_AND_STATUS.md) · [ניהול מלאי](ADMIN_INVENTORY.md) |
 | ניהול, הכנה, אריזה ומשלוח | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P7 |
-| Docker, פריסה וגיבויים | [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
+| Docker, פריסה וגיבויים | [מדריך GitHub באתר](GITHUB_WEB_DEPLOYMENT.md), [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
 | פתיחת שיחת עבודה | [START_NEW_CHAT](START_NEW_CHAT.md) |
 
 ## כללי מקור אמת
@@ -77,7 +83,8 @@
 | [HOSTINGER_REMOTE_ACCESS](HOSTINGER_REMOTE_ACCESS.md) | גישת HTTPS לעובדים מרחוק, Traefik, טיוטת Compose ודרישות לפני חיבור | טיוטה 22.11; תצורת VPS, כתובות ופריסה טרם אומתו |
 | [HOSTINGER_EMPLOYEE_RELEASE](HOSTINGER_EMPLOYEE_RELEASE.md) | שלבי העלאת ניסוי העובדים: GHCR, digests, Hostinger ו־HTTPS | הכנה מקומית 23.11; DNS, החלטת ניסוי ופריסה ממתינים |
 | [HOSTINGER_NEXT_STEPS](HOSTINGER_NEXT_STEPS.md) | החלטת נתונים חיים, גיבויים, Git, חיבור Hostinger ובדיקת תפעול | החלטה ודיווח בעלת האתר 19.11; תשתית ובדיקות תפעול פתוחות |
-| [PRODUCTION_GIT_BRANCHES](PRODUCTION_GIT_BRANCHES.md) | החלטת ענף production, מסלול PR ופקודות לקראת Hostinger Docker VPS | ענף מקומי ומרוחק קיים לפי בדיקה 18.11; CI/Hosting טרם הוגדרו |
+| [PRODUCTION_GIT_BRANCHES](PRODUCTION_GIT_BRANCHES.md) | החלטת ענף production ורקע היסטורי על מסלול PR ו־Hostinger | תכנון 18–19.11; למסלול העדכני ראו GITHUB_WEB_DEPLOYMENT |
+| [GITHUB_WEB_DEPLOYMENT](GITHUB_WEB_DEPLOYMENT.md) | מדריך לבעלת האתר לפתיחת PR, בדיקות, מיזוג ומעקב אחרי Docker/Hostinger דרך אתר GitHub | הוראות לפי workflow במאגר, 14.12; אינן אישור לפריסה |
 | [PRODUCTION_READINESS_PHASE_0](PRODUCTION_READINESS_PHASE_0.md) | תוצר שלב 0: חסמי השקת חנות בנפרד מחסמי Staging/CI/Docker, ראיות, אחראים ותנאי סגירה | סקירת תיעוד וקבצים מ־17.11.2026; לא בדיקת שירות חי |
 | [START_NEW_CHAT](START_NEW_CHAT.md) · [גרסה ישנה ב־OLD](OLD/START_NEW_CHAT_2026-10.md) | סדר קריאה והוראת המשך; הגרסה הישנה אינה בשימוש כהוראות פעילות | עזר עבודה |
 
@@ -131,11 +138,11 @@
 | [Storefront README](../apps/storefront/README.md) | התקנה, הרצה ואימות יישום החנות העצמאי |
 | [ADMIN_VERIFICATION](ADMIN_VERIFICATION.md) | סדר עבודה שחולץ, תיקוני Admin, בדיקות מקומיות וגבולות האימות מ־08.10 |
 | [ADMIN_NOTIFICATIONS](ADMIN_NOTIFICATIONS.md) | תיבת התראות אישית, העדפות ו־Audit; בדיקות מקומיות, אימות חי פתוח |
-| [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | מסך מלאי למוצרים פשוטים דרך הקטלוג; נתיבי וריאציות נשארים ב־API בלבד |
-| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים בלבד, קטגוריות ותמונות; API וריאציות נשמר כאפשרות עתידית; אימות DB/Storage ופריסה פתוחים |
+| [ADMIN_INVENTORY](ADMIN_INVENTORY.md) | תצוגת ופעולות מלאי מושהות כברירת מחדל; התשתית והקטלוג נשמרים לחידוש עתידי |
+| [ADMIN_CATALOG](ADMIN_CATALOG.md) | ניהול מוצרים פשוטים, ניווט, עריכה מרוכזת, מחיקה לוגית ושחזור לרבות חסימת מארזים תלויים; אימות DB/Storage ופריסה פתוחים |
 | [ADMIN_BUNDLES](ADMIN_BUNDLES.md) | הגדרת מארזים בניהול: קוד מקומי, מיגרציה ידנית ובדיקות ומגבלות |
 | [BUNDLES_PHASE_2_PLAN](planning/BUNDLES_PHASE_2_PLAN.md) | תוכנית מאושרת: הצגת מארזים והרכבתם בחנות, ללא רכישה בענף זה |
-| [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | תוכניות לאישור לענפים 3–5: עגלה והזמנה, תפעול ומשלוח, בדיקות ומסירה |
+| [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | אפיון ומימוש מקומי 21.12 להרכב ברירת מחדל והרכב קבוע, וענפים 3–5 לעגלה, הזמנה ותפעול |
 | [BUNDLES_COMPLETION_PLAN](planning/BUNDLES_COMPLETION_PLAN.md) | תוכנית סגירה לאישור מ־28.11: ייצור, הגנות אריזה, חוויית הוספה, משלוח ואימות מחובר |
 | [BUNDLE_PHASE_3_TESTING](BUNDLE_PHASE_3_TESTING.md) | מצב חלקי של ענף 3, דיווח על החלת 022 וניסוי מקומי שאושר על מסד החנות |
 | [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; קוד ובדיקות מקומיות 21.10, DB חי פתוח |
@@ -146,12 +153,12 @@
 | [ADMIN_TASKS](ADMIN_TASKS.md) | יצירה וסגירת משימות ידניות, עימוד, הרשאות ו־Audit; אימות DB עדיין פתוח |
 | [BACKEND_IMPLEMENTATION](BACKEND_IMPLEMENTATION.md) | רכיבי API, מגבלות וחיבור מותנה למסד |
 | [LIVE_CONNECTION_RUNBOOK](LIVE_CONNECTION_RUNBOOK.md) | סדר חיבור DB/Supabase/API ודגשי אימות | Runbook |
-| [INVENTORY_AND_STATUS](INVENTORY_AND_STATUS.md) | ההתנהגות הנוכחית של מלאי וסטטוסים |
+| [INVENTORY_AND_STATUS](INVENTORY_AND_STATUS.md) | השהיית מלאי הפיכה מ־20.12, מימוש מקומי, הוראות תצורה, בדיקות והחזרה עתידית |
 | [מצגת מסלול רכישה, מלאי ותפעול](checkout-inventory-flow.html) | 16 שקפים: Client/Server/DB, בדיקות מלאי, SQL, אישור ניסוי, תפעול ופערים |
 | [zis-api README](../zis-api/README.md) | פקודות הרצה וגבולות השרת |
 | [zis-db README](../zis-db/README.md) | מיגרציות המאגר ומצב החלתן המדווח; בעלת האתר דיווחה ש־022 עברה במסד החנות, ללא אימות סכמה או ledger |
 | [scripts README](../scripts/README.md) | הכנת קבצים ובדיקת התיעוד |
-| [פקודות הרצה](../פקודות%20הרצה.md) | פקודות הפעלת ה־API, החנות וממשק הניהול המקומי |
+| [פקודות הרצה](../פקודות%20הרצה.md) | פקודות הפעלה מקומית ומסלול העלאה קצר מ־PowerShell עד Publish and deploy |
 | [.codex README](../.codex/README.md) | תיאור פרופיל הרשאות מקומי |
 
 ## Skills מקומיים
@@ -160,6 +167,7 @@
 |---|---|
 | [product-photo-studio](../product-photo-studio/SKILL.md) | עיבוד תמונות מוצר באופן נאמן ועדין |
 | [product-photo-studio README](../product-photo-studio/README.md) | סקירה ותפעול של מיומנות עיבוד תמונות מוצר |
+| [החלטות מוצרי ליס](../product-photo-studio/references/lis-product-decisions.md) | קבצי תמונות שנשמרו והחלטות עריכה מאומתות לפי קבוצת מוצרים |
 | [פרומפט יצירת סט 4 במבנה 2x2](../תמונות מעוצבות/פרומפט יצירת סט 4 במבנה 2x2.md) | פרומפט עיצובי שמור ליצירת סט תמונות |
 | [product-description-from-photo](../product-description-from-photo/SKILL.md) | כתיבת תיאור מוצר בשפה פשוטה מתוך תמונה ופרטים מאומתים |
 | [product-description-from-photo README](../product-description-from-photo/README.md) | סקירה ותפעול של מיומנות כתיבת תיאור מוצר |
@@ -188,6 +196,7 @@
 | [source-standalone.html](../prototypes/zis-review/source-standalone.html) | עותק במאגר של מקור התצוגה היחיד שנבחר ב־24.09; קובץ המקור החיצוני לא נערך |
 | [ADMIN_DASHBOARD_OPTIONS.html](planning/ADMIN_DASHBOARD_OPTIONS.html) | הצעה אינטראקטיבית ל־14 רכיבי דשבורד ניהולי, עם מקורות ציבוריים וסימון תלות בנתונים |
 | [ADMIN_DASHBOARD_CHARTS.html](planning/ADMIN_DASHBOARD_CHARTS.html) | המחשת ארבעת הגרפים שנבחרו; לחיצה על מקטע מציגה מתחתיו פירוט רשומות להמחשה |
+| [STORE_BUTTON_COPY_OPTIONS.html](planning/STORE_BUTTON_COPY_OPTIONS.html) | בחירת נוסחים לכפתורי אתר הלקוחות; שמירת V בדפדפן והעתקת סיכום הבחירות |
 | [001](../zis-db/migrations/001_initial_zis_schema.sql), [002](../zis-db/migrations/002_seed_base_data.sql), [003](../zis-db/migrations/003_business_decisions.sql), [004](../zis-db/migrations/004_inventory_history_without_delta.sql), [005](../zis-db/migrations/005_event_gallery_images.sql), [006](../zis-db/migrations/006_operations_delivery_and_admin.sql), [007](../zis-db/migrations/007_p1_storage_and_confirmation.sql), [008](../zis-db/migrations/008_admin_commerce_settings.sql), [009](../zis-db/migrations/009_initialize_store_settings.sql), [010](../zis-db/migrations/010_order_creation_idempotency.sql), [011](../zis-db/migrations/011_simple_products_catalog_media.sql), [012](../zis-db/migrations/012_minimum_product_subtotal.sql), [013](../zis-db/migrations/013_event_gallery_featured_image.sql) | SQL; דורש אימות ledger ב־Production ושינוי מאושר לפני הרצה |
 | [010](../zis-db/migrations/010_order_creation_idempotency.sql) | Idempotency ביצירת הזמנה; נוסף למאגר בלבד, טרם הורץ |
 | [014](../zis-db/migrations/014_single_shipping_method.sql) | הסרת ישות שיטת משלוח; הוכנה בלבד ודורשת בדיקת preflight ידנית |
@@ -196,9 +205,12 @@
 | [017](../zis-db/migrations/017_variant_price_per_item.sql) | המרת מחיר וריאציה ממחיר Set למחיר ליחידה, רק ללא שינוי סכום; הוכנה ודורשת בדיקת ledger והחלה ידנית |
 | [018](../zis-db/migrations/018_admin_home_tasks_and_packages.sql) | מצב והיסטוריית משימות, מספר מארזים בהזמנה; בעלת האתר דיווחה שהחילה ידנית ב־10.11, ללא ledger מאומת |
 | [019](../zis-db/migrations/019_sequential_order_numbers.sql) | רצף מספרי הזמנות מ־1000, תוך שמירת מספרים קיימים; הוכנה בלבד, דורשת בדיקת ledger והחלה ידנית |
+| [020](../zis-db/migrations/020_catalog_bundles.sql) | טבלאות מארזים ותמונות; מצב החלה טעון אימות |
 | [021](../zis-db/migrations/021_catalog_bundle_publication.sql) | הוספת מצב פרסום למארזים; הוכנה בלבד ודורשת בירור 020/ledger והחלה ידנית |
 | [022](../zis-db/migrations/022_order_bundles.sql) | שמירת מארזים ורכיבים בהזמנה; דווח שעברה במסד החנות, ללא אימות סכמה או ledger |
-| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; הוכנה בלבד, דורשת סקירה והחלה ידנית |
+| [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; בעלת האתר דיווחה על החלה ב־09.12, טרם אומתה |
+| [024](../zis-db/migrations/024_bundle_composition_modes.sql) | מצבי הרכב, רכיבים מוגדרים מראש ו־Snapshot בהזמנה; הוכנה להפעלה ידנית |
+| [025](../zis-db/migrations/025_catalog_soft_delete.sql) | מחיקה לוגית, תאריך מחיקה ואינדקס תלויות; הוכנה להפעלה ידנית אחרי 024 |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |

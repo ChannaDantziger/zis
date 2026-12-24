@@ -4,6 +4,7 @@ import { PRODUCT_MEDIA_BUCKET } from '../contracts/media.contracts.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { StorageService } from '../storage/storage.service.js';
 import type { BundlesRepository } from '../catalog/bundles.repository.js';
+import type { BundleComposition } from '../catalog/bundle-composition.repository.js';
 
 export function createAdminBundlesController(repo: BundlesRepository, resolve: AdminUserResolver, storage?: StorageService) {
   const guard = (handler: (req: Request, res: Response, actor: string) => Promise<void>) => async (req: Request, res: Response) => {
@@ -32,7 +33,8 @@ export function createAdminBundlesController(repo: BundlesRepository, resolve: A
       if (!status) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid status');
       if (!id && status !== 'draft') throw new ApiError(422, 'BUNDLE_DRAFT_REQUIRED', 'יש ליצור מארז כטיוטה ולהוסיף תמונה לפני הפרסום');
       const result = await repo.save(id, { categoryId: uuid(body.categoryId), name, description: body.description ? text(body.description) : null,
-        unitCount: Number(body.unitCount), status, version: id ? text(body.version) : undefined }, actor);
+        unitCount: Number(body.unitCount), status, version: id ? text(body.version) : undefined,
+        ...(body.compositionMode !== undefined || body.defaultComponents !== undefined ? { composition: readComposition(body) } : {}) }, actor);
       res.status(id ? 200 : 201).json(result);
     }),
     addImage: guard(async (req, res, actor) => {
@@ -42,8 +44,10 @@ export function createAdminBundlesController(repo: BundlesRepository, resolve: A
     }),
     updateImage: guard(async (req, res, actor) => {
       const order = req.body?.sortOrder;
-      if (!Number.isSafeInteger(order) || order < 0 || order > 2147483647) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid sort order');
-      await repo.updateImage(uuid(req.params.imageId), text(req.body?.version), text(req.body?.altText), order, actor);
+      if (order !== undefined && (!Number.isSafeInteger(order) || order < 0 || order > 2147483647)) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid sort order');
+      if (req.body?.isPrimary !== undefined && typeof req.body.isPrimary !== 'boolean') throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid primary image selection');
+      await repo.updateImage(uuid(req.params.imageId), text(req.body?.version), req.body?.altText === undefined ? undefined : text(req.body.altText),
+        order === undefined ? undefined : Number(order), req.body?.isPrimary as boolean | undefined, actor);
       res.status(204).end();
     }),
     deleteImage: guard(async (req, res, actor) => {
@@ -64,4 +68,16 @@ function uuid(value: unknown): string {
   const id = text(value);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid identifier');
   return id;
+}
+
+function readComposition(body: Record<string, unknown>): BundleComposition {
+  const mode = body.compositionMode;
+  if (mode !== 'automatic' && mode !== 'preset' && mode !== 'fixed') throw new ApiError(400, 'VALIDATION_ERROR', 'סוג הרכב אינו תקין');
+  if (!Array.isArray(body.defaultComponents) || body.defaultComponents.length > 100) throw new ApiError(400, 'VALIDATION_ERROR', 'הרכב ברירת המחדל אינו תקין');
+  const components = body.defaultComponents.map(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || !Number.isSafeInteger(value.quantity) || value.quantity < 1 || value.quantity > 1_000_000) throw new ApiError(400, 'VALIDATION_ERROR', 'כמות רכיב אינה תקינה');
+    return { productId: uuid(value.productId).toLowerCase(), quantity: Number(value.quantity) };
+  });
+  if (new Set(components.map(component => component.productId)).size !== components.length || (mode === 'automatic' && components.length)) throw new ApiError(400, 'VALIDATION_ERROR', 'הרכב ברירת המחדל אינו תקין');
+  return { compositionMode: mode, defaultComponents: components };
 }

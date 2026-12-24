@@ -17,6 +17,18 @@ function fixture(changes: Partial<CatalogProduct> = {}): CatalogProduct {
   return { ...product, ...changes };
 }
 
+test('cart accepts zero stock only while inventory is suspended and revalidates after enabling', () => {
+  const store = new CartStore();
+  const zero = fixture({ availableSets: 0 });
+  assert.equal(store.addItem(zero, 2), false);
+  store.setInventoryEnabled(false);
+  assert.equal(store.addItem(zero, 2), true);
+  assert.equal(store.canContinue, true);
+  assert.equal(store.addItem(zero, MAX_QUANTITY_SETS), false);
+  store.setInventoryEnabled(true);
+  assert.equal(store.canContinue, false);
+});
+
 test('storage rejects corrupt, obsolete, excessive and non-reference data', () => {
   for (const value of ['{', '{"version":0,"items":[]}', JSON.stringify({ version: 1, items: Array(101).fill(reference) })]) {
     assert.deepEqual(readCart(value), []);
@@ -57,6 +69,23 @@ test('bundle cart merges identical compositions and refuses stock shared with lo
   assert.equal(store.setBundleQuantity(bundleKey(line), 5), false);
   assert.equal(store.bundles[0].quantity, 2);
   assert.equal(store.canContinue, true);
+});
+
+test('fixed bundle cart rejects alternate compositions and accepts explicit changed recipe with inventory paused', async () => {
+  const another = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const recipe = [{ productId, quantity: 3 }];
+  const bundle = { bundleId: productId, categoryId: productId, categoryName: 'מתוקים', categorySlug: 'sweets', name: 'מארז', description: null,
+    unitCount: 3, images: [], compositionMode: 'fixed' as const, defaultComponents: recipe, compositionReady: true };
+  const catalog = { bundles: [bundle], products: [productId, another].map((id) => ({ productId:id, categoryId:productId, name:'עוגיות', pricePerUnit:'12.35', availableItems:0, image:null })) };
+  const cart = new CartStore(); cart.setInventoryEnabled(false);
+  assert.equal(cart.addBundle({ bundleId:productId, quantity:1, components:[{ productId:another, quantity:3 }] }, catalog), false);
+  const line = { bundleId:productId, quantity:1, components:recipe };
+  assert.equal(cart.addBundle(line, catalog), true);
+  assert.equal(cart.setBundleQuantity(bundleKey(line), 3), true);
+  cart.bundleCatalog = { ...catalog, bundles:[{ ...bundle, defaultComponents:[{ productId:another, quantity:3 }] }] };
+  assert.equal(cart.canContinue, false);
+  assert.equal(cart.replaceBundle(bundleKey(line), { bundleId:productId, quantity:3, components:[{ productId:another, quantity:3 }] }), true);
+  assert.equal(cart.canContinue, true);
 });
 
 test('restored bundles reload live details before checkout', async () => {

@@ -12,11 +12,11 @@ export function SiteFooter() {
         <Stack gap="sm">
           <Text fw={700}>זיס</Text>
           <Anchor component={Link} to="/" c="inherit">דף הבית</Anchor>
-          <Anchor component={Link} to="/#catalog" c="inherit">לקטלוג</Anchor>
+          <Anchor component={Link} to="/#catalog" c="inherit">לצפייה בקטלוג</Anchor>
           <Anchor component={Link} to="/checkout" c="inherit" onClick={() => {
             if (location.pathname !== '/checkout' && cartStore.totalSets > 0) checkoutStore.startNewCheckout();
             cartStore.close();
-          }}>מעבר להזמנה</Anchor>
+          }}>להשלמת ההזמנה</Anchor>
         </Stack>
         <Text size="sm" maw={340}>דמי המשלוח יחושבו לפי פרטי ההזמנה ויוצגו לפני התשלום.</Text>
       </Group>

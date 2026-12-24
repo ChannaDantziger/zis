@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Link } from 'react-router-dom';
 import { cartStore } from '../../stores/cart.store';
 import { MAX_QUANTITY_SETS } from '../../stores/cart.persistence';
-import { cartKey, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { cartKey, OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 import { formatPurchasePrice } from '../../entities/product/format';
 import { MinimumOrderNotice } from './minimum-order';
 import { BundleCartItems } from './BundleCartItems';
@@ -12,7 +12,7 @@ const currency = new Intl.NumberFormat('he-IL', { style: 'currency', currency: '
 
 export const CartItems = observer(function CartItems() {
   if (!cartStore.items.length && !cartStore.bundles.length) {
-    return <Stack align="center" py="xl"><Text>העגלה שלך עדיין ריקה</Text><Button component={Link} to="/catalog" onClick={cartStore.close}>לבחירת מוצרים</Button></Stack>;
+    return <Stack align="center" py="xl"><Text>עדיין לא בחרת מוצרים לאירוע שלך</Text><Button component={Link} to="/catalog" onClick={cartStore.close}>לבחירת מוצרים נוספים</Button></Stack>;
   }
   return (
     <Stack>
@@ -24,7 +24,7 @@ export const CartItems = observer(function CartItems() {
         const key = cartKey(item);
         const details = cartStore.details.get(key);
         const missing = cartStore.missing.has(key);
-        const quantityInvalid = details && item.quantitySets > details.product.availableSets;
+        const quantityInvalid = cartStore.inventoryEnabled && details && item.quantitySets > details.product.availableSets;
         const image = details?.product.primaryImage;
         const purchasePrice = details ? formatPurchasePrice(details.product.pricePerUnit, details.product.setSize, item.quantitySets) : null;
         return (
@@ -38,13 +38,13 @@ export const CartItems = observer(function CartItems() {
                     <Text size="sm" c="dimmed">{item.quantitySets} יחידות קנייה × {details.product.setSize} יח׳ בכל יחידה</Text>
                     <Text size="sm">{purchasePrice?.setDetail}</Text>
                     <Text fw={700}>{purchasePrice?.total ?? 'ממתין למחיר'} <Text span size="sm" fw={400}>({purchasePrice?.detail})</Text></Text>
-                  </> : missing ? <Alert color="yellow" role="alert">{OUT_OF_STOCK_MESSAGE}
-                    <Button component={Link} to="/catalog" variant="subtle" onClick={cartStore.close}>לבחירת מוצר אחר מהקטלוג</Button>
+                  </> : missing ? <Alert color="yellow" role="alert">{cartStore.inventoryEnabled ? OUT_OF_STOCK_MESSAGE : PRODUCT_UNAVAILABLE_MESSAGE}
+                    <Button component={Link} to="/catalog" variant="subtle" onClick={cartStore.close}>לפתיחת הקטלוג</Button>
                   </Alert> : <Text>פרטי המוצר ממתינים לבדיקה</Text>}
                 </Stack>
               </Group>
               {quantityInvalid && <Alert color="yellow" role="alert">{OUT_OF_STOCK_MESSAGE}
-                <Button component={Link} to={`/catalog?categorySlug=${encodeURIComponent(details.product.category.slug)}`} variant="subtle" onClick={cartStore.close}>למוצרים מאותה קטגוריה</Button>
+                <Button component={Link} to={`/catalog?categorySlug=${encodeURIComponent(details.product.category.slug)}`} variant="subtle" onClick={cartStore.close}>לצפייה במוצרים מאותה קטגוריה</Button>
               </Alert>}
               <Group justify="space-between" align="end">
                 <NumberInput
@@ -53,13 +53,13 @@ export const CartItems = observer(function CartItems() {
                   w={130}
                   onChange={(value) => { if (typeof value === 'number') cartStore.setQuantity(key, value); }}
                 />
-                <Button variant="subtle" onClick={() => cartStore.removeItem(key)} aria-label={`הסרת ${details?.product.name ?? 'מוצר'} מהעגלה`}>הסרה</Button>
+                <Button variant="subtle" onClick={() => cartStore.removeItem(key)} aria-label={`הסרת ${details?.product.name ?? 'מוצר'} מהעגלה`}>הסרת המוצר</Button>
               </Group>
             </Stack>
           </Card>
         );
       })}
-      {cartStore.refreshError && <Button variant="light" loading={cartStore.isRefreshing} onClick={() => void cartStore.refresh()}>ניסיון נוסף</Button>}
+      {cartStore.refreshError && <Button variant="light" loading={cartStore.isRefreshing} onClick={() => void cartStore.refresh()}>לנסות שוב</Button>}
       <Group justify="space-between"><Text fw={700}>סך מוצרי העגלה</Text><Text fw={700}>{cartStore.subtotalAgorot === null ? 'ממתין לבדיקת מחיר' : currency.format(cartStore.subtotalAgorot / 100)}</Text></Group>
       <MinimumOrderNotice />
       <Text size="sm" c="dimmed">הסכום אינו כולל משלוח.</Text>

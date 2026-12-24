@@ -7,8 +7,14 @@ import type { StorageService } from '../storage/storage.service.js';
 export function createAdminCatalogRouter(service: AdminCatalogService, resolveAdminUserId: AdminUserResolver, storage?: StorageService): Router {
   const router = Router();
   const controller = createAdminCatalogController(service, resolveAdminUserId, storage);
+  router.get('/admin/catalog/deleted', controller.listDeleted);
+  router.get('/admin/catalog/:kind/:itemId/deletion-impact', controller.deletionImpact);
+  router.post('/admin/catalog/:kind/:itemId/delete', controller.deleteCatalogItem);
+  router.post('/admin/catalog/:kind/:itemId/restore', controller.restoreCatalogItem);
   router.post('/admin/categories', controller.saveCategory);
   router.patch('/admin/categories/:categoryId', controller.saveCategory);
+  router.get('/admin/categories/:categoryId/products/bulk', controller.listBulkProducts);
+  router.patch('/admin/categories/:categoryId/products/bulk', controller.updateBulkProducts);
   router.get('/admin/products', controller.listProducts);
   router.get('/admin/products/:productId', controller.productDetails);
   router.patch('/admin/products/:productId', controller.updateProduct);

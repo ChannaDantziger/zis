@@ -1,7 +1,8 @@
 import type { StoreStatus } from '../../shared/store-status';
+import type { BundleCompositionMode } from '../bundles/types';
 export interface CheckoutItem { productId: string; quantitySets: number }
 export interface CheckoutBundle { orderBundleId?: string; bundleId: string; quantity: number; components: Array<{ productId: string; quantity: number }> }
-export interface ConfirmationBundle extends CheckoutBundle { orderBundleId: string; bundleName: string; unitCount: number; lineTotal: string;
+export interface ConfirmationBundle extends CheckoutBundle { orderBundleId: string; bundleName: string; unitCount: number; lineTotal: string; compositionMode?: BundleCompositionMode;
   components: Array<{ productId: string; productName: string; quantity: number; unitPrice: string }> }
 export interface ShippingZone { shippingZoneId: string; name: string; city: string; neighborhood: string | null }
 export interface QuoteInput { deliveryDate: string; shippingZoneId: string; items: CheckoutItem[]; bundles?: CheckoutBundle[] }

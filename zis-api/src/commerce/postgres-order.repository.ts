@@ -12,11 +12,11 @@ interface SnapshotRow extends Record<string,unknown> { product_variant_id:string
 interface ConfirmationRow extends CreatedRow { status:string;payment_status:string;delivery_date:string;is_test:boolean;items?:OrderConfirmationResponse['items'];
   subtotal?: string; shipping_total?: string; customer?: OrderConfirmationResponse['customer']; delivery_address?: OrderConfirmationResponse['deliveryAddress'];
   venue_name?: string | null; dedication_text?: string | null; customer_notes?: string | null; }
-export function createPostgresOrderRepository(factory: SqlClientFactory): OrderRepository {
+export function createPostgresOrderRepository(factory: SqlClientFactory, inventoryEnabled = true): OrderRepository {
   return {
     async withTransaction(work) {
       const client=await factory();
-      try { await client.query('begin'); const result=await work(transaction(client)); await client.query('commit'); return result; }
+      try { await client.query('begin'); const result=await work(transaction(client, inventoryEnabled)); await client.query('commit'); return result; }
       catch(error) { await client.query('rollback'); throw error; } finally { client.release?.(); }
     },
     async findConfirmation(hash,now) {
@@ -50,17 +50,17 @@ export function createPostgresOrderRepository(factory: SqlClientFactory): OrderR
     },
   };
 }
-function transaction(client: SqlClient): OrderTransaction {
+function transaction(client: SqlClient, inventoryEnabled: boolean): OrderTransaction {
   return {
     claimPendingEdit: (key, hash, orderId) => claimPendingEdit(client, key, hash, orderId),
     completePendingEdit: (key, orderId, response) => completePendingEdit(client, key, orderId, response),
     readPending: (hash, now) => readPendingOrder(client, hash, now),
-    updatePending: (order, input, quote, snapshots) => updatePendingOrder(client, order, input, quote, snapshots),
+    updatePending: (order, input, quote, snapshots) => updatePendingOrder(client, order, input, quote, snapshots, inventoryEnabled),
     async readVersion(orderId) {
       const result = await client.query<{ version: string }>('select extract(epoch from updated_at)::text as version from public.orders where order_id=$1', [orderId]);
       return result.rows[0].version;
     },
-    getContext: (input) => readQuoteContext(client,input),
+    getContext: (input) => readQuoteContext(client, input, inventoryEnabled),
     async claimRequest(key,hash) {
       const inserted=await client.query(`insert into public.order_creation_requests(idempotency_key,request_hash) values($1,$2) on conflict(idempotency_key) do nothing`,[key,hash]);
       const request=await client.query<RequestRow>('select request_hash,order_id from public.order_creation_requests where idempotency_key=$1 for update',[key]);
@@ -97,7 +97,7 @@ function transaction(client: SqlClient): OrderTransaction {
       if(matched.length !== input.items.length) throw new ApiError(422,'STOCK_UNAVAILABLE','Product is unavailable');
       return matched.map(row=>({productVariantId:row.product_variant_id,productId:row.product_id,productName:row.product_name,variantName:row.variant_name,productCode:row.product_code ?? row.product_id,setSize:row.set_size ?? 1,pricePerSet:row.price_per_set}));
     },
-    save: (input,quote,snapshots,response,hash,expiresAt) => save(client,input,quote,snapshots,response,hash,expiresAt),
+    save: (input,quote,snapshots,response,hash,expiresAt) => save(client,input,quote,snapshots,response,hash,expiresAt,inventoryEnabled),
     async completeRequest(key,orderId) {
       const result=await client.query('update public.order_creation_requests set order_id=$2 where idempotency_key=$1 and order_id is null',[key,orderId]);
       if(result.rowCount !== 1) throw new Error('Order request completion failed');
@@ -109,7 +109,7 @@ async function assertAddress(client:SqlClient,input:CreateOrderInput) {
   const zone=result.rows[0];
   if(!zone || zone.city.trim()!==input.deliveryAddress.city || (zone.neighborhood !== null && zone.neighborhood.trim()!==input.deliveryAddress.neighborhood)) throw new ApiError(422,'BUSINESS_RULE_VIOLATION','Address does not match the shipping zone');
 }
-async function save(client:SqlClient,input:CreateOrderInput,quote:QuotePreview,snapshots:OrderSnapshot[],response:OrderCreatedResponse,hash:string,expiresAt:Date) {
+async function save(client:SqlClient,input:CreateOrderInput,quote:QuotePreview,snapshots:OrderSnapshot[],response:OrderCreatedResponse,hash:string,expiresAt:Date,inventoryEnabled:boolean) {
   await client.query(`insert into public.orders(order_id,order_number,status,payment_status,customer_name,customer_phone,customer_email,delivery_address,shipping_zone_id,shipping_method_snapshot,delivery_date,subtotal,shipping_total,discount_total,total,tax_total,tax_rate,dedication_text,customer_notes,delivery_venue_name,delivery_phone)
     values($1,$2,'ordered','pending',$3,$4,$5,$6::jsonb,$7,'משלוח',$8,$9,$10,0,$11,0,0,$12,$13,$14,$15)`,
     [response.orderId,response.orderNumber,input.customerName,input.customerPhone,input.customerEmail,JSON.stringify(input.deliveryAddress),input.shippingZoneId,input.deliveryDate,quote.subtotal,quote.shippingTotal,quote.total,input.dedicationText,input.customerNotes,input.deliveryAddress.venueName,input.deliveryPhone ?? input.customerPhone]);
@@ -119,7 +119,7 @@ async function save(client:SqlClient,input:CreateOrderInput,quote:QuotePreview,s
     await client.query(`insert into public.order_items(order_id,product_id,product_variant_id,product_name_snapshot,variant_name_snapshot,product_code_snapshot,set_size_snapshot,unit_set_price_snapshot,quantity_sets,line_total)
       values($1,$2,$3,$4,$5,$6,$7,$8,$9,($8::numeric*$9::integer))`,[response.orderId,snapshot.productId,snapshot.productVariantId,snapshot.productName,snapshot.variantName,snapshot.productCode,snapshot.setSize,snapshot.pricePerSet,item.quantitySets]);
   }
-  await saveOrderBundles(client, response.orderId, input.bundles ?? [], input.items);
+  await saveOrderBundles(client, response.orderId, input.bundles ?? [], input.items, [], inventoryEnabled);
   await client.query("insert into public.order_status_history(order_id,from_status,to_status,note) values($1,null,'ordered','Guest order created; payment pending')",[response.orderId]);
   await client.query('insert into public.order_confirmation_tokens(order_id,token_hash,expires_at) values($1,$2,$3)',[response.orderId,hash,expiresAt]);
 }

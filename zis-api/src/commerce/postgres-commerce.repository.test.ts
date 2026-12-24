@@ -48,4 +48,11 @@ test('availability reports a component shortage caused by a mixture of bundles a
  const repository=createPostgresCommerceRepository(async()=>client);
  const result=await repository.getAvailability({deliveryDate:'2026-10-11',items:[{productId:'p',quantitySets:4}],bundles:[{bundleId:'b',quantity:2,components:[{productId:'p',quantity:2}]}]});
  assert.equal(result.available,false);assert.match(result.shortages?.[0] ?? '',/עוגייה/);assert.match(result.shortages?.[0] ?? '',/12/);
+ const paused = createPostgresCommerceRepository(async () => client, false);
+ const available = await paused.getAvailability({deliveryDate:'2026-10-11',items:[{productId:'p',quantitySets:6}],bundles:[{bundleId:'b',quantity:2,components:[{productId:'p',quantity:2}]}]});
+ assert.equal(available.available, true);
+ assert.equal(available.items[0].availableSets, 5);
+ assert.equal(available.items[0].shortageSets, 0);
+ const missing = await paused.getAvailability({deliveryDate:'2026-10-11',items:[{productId:'missing',quantitySets:1}]});
+ assert.equal(missing.available, false);
 });

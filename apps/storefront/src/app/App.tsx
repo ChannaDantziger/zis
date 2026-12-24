@@ -8,10 +8,13 @@ import { PaymentReturnPage } from '../pages/PaymentReturnPage';
 import { CartDrawer } from '../features/cart/CartDrawer';
 import { SiteHeader } from '../shared/components/SiteHeader';
 import { SiteFooter } from '../shared/components/SiteFooter';
-import { StoreStatusBanner } from '../shared/store-status';
+import { StoreStatusBanner, useStoreStatus } from '../shared/store-status';
+import { cartStore } from '../stores/cart.store';
 
 export function App() {
   const location = useLocation();
+  const { data: storeStatus } = useStoreStatus();
+  useEffect(() => { if (storeStatus) cartStore.setInventoryEnabled(storeStatus.inventoryEnabled !== false); }, [storeStatus]);
   useEffect(() => {
     if (location.hash) {
       const section = document.getElementById(location.hash.slice(1));
@@ -32,7 +35,7 @@ export function App() {
         <Route path="/cart" element={<Navigate to="/checkout" replace />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/payment/return" element={<PaymentReturnPage />} />
-        <Route path="*" element={<Stack className="content-width" py="xl"><Title>העמוד לא נמצא</Title><Text>אפשר לחזור לקטלוג ולהמשיך משם.</Text><Button component={Link} to="/#catalog">לקטלוג</Button></Stack>} />
+        <Route path="*" element={<Stack className="content-width" py="xl"><Title>העמוד לא נמצא</Title><Text>אפשר לחזור לקטלוג ולהמשיך משם.</Text><Button component={Link} to="/#catalog">לצפייה בקטלוג</Button></Stack>} />
       </Routes>
     </main>
     <SiteFooter />

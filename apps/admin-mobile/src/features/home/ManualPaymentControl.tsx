@@ -28,7 +28,7 @@ export function ManualPaymentControl({ order, inlineConfirm = false }: { order: 
   const open = (next: 'confirm' | 'revert') => { mutation.reset(); setNote(''); setAction(next); };
   const form = (
       <Stack>
-        <Text>{action === 'confirm' ? 'אשרי רק לאחר שהתשלום התקבל בפועל. הפעולה תפחית מלאי ואינה מחייבת אשראי.' : 'הפעולה מבטלת את האישור הידני ומחזירה את המלאי שהופחת. אין בה החזר כספי.'}</Text>
+        <Text>{action === 'confirm' ? 'אשרי רק לאחר שהתשלום התקבל בפועל מחוץ לאתר.' : 'הפעולה מבטלת את האישור הידני ומחזירה את ההזמנה להמתנה לתשלום. אין בה החזר כספי.'}</Text>
         <Textarea required label={action === 'confirm' ? 'כיצד התקבל התשלום?' : 'מדוע התשלום אינו מוסדר?'} description={action === 'confirm' ? 'למשל: מזומן או העברה בנקאית' : undefined} value={note} maxLength={1000} onChange={event => setNote(event.currentTarget.value)} />
         {mutation.isError && <Alert color="zisBrown" role="alert">{paymentError(mutation.error.message)}</Alert>}
         <Button loading={mutation.isPending} disabled={!note.trim() || mutation.isSuccess} onClick={() => mutation.mutate()}>{action === 'confirm' ? 'אישור תשלום' : 'החזרה להמתנה'}</Button>

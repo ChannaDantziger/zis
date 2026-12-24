@@ -3,7 +3,9 @@ import { request } from '../../shared/api/http-client.js';
 import { catalogStore } from './catalog.store.js';
 
 export interface BundleImage { imageId: string; storagePath: string; url?: string; altText: string; sortOrder: number; isPrimary: boolean; isDeleted: boolean; version: string }
-export interface Bundle { bundleId: string; categoryId: string; categoryActive?: boolean; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; version: string; images: BundleImage[] }
+export type BundleCompositionMode = 'automatic' | 'preset' | 'fixed';
+export interface BundleComponent { productId: string; quantity: number }
+export interface Bundle { bundleId: string; categoryId: string; categoryActive?: boolean; name: string; description: string | null; unitCount: number; status: 'draft' | 'hidden' | 'active'; effectiveStatus?: 'draft' | 'hidden' | 'active' | 'blocked'; version: string; images: BundleImage[]; compositionMode?: BundleCompositionMode; defaultComponents?: BundleComponent[]; blockedComponentNames?: string[] }
 export class BundlesStore {
   items: Bundle[] = [];
   form: Bundle | null = null;
@@ -16,7 +18,7 @@ export class BundlesStore {
   pendingUpload: { bundleId: string; storagePath: string; altText: string; metadataSaved: boolean } | null = null;
   constructor() { makeAutoObservable(this); }
   get changed() { return !!this.form && JSON.stringify(this.form) !== this.snapshot; }
-  accept(form: Bundle) { this.form = form; this.snapshot = JSON.stringify(form); }
+  accept(form: Bundle) { this.form = { ...form, compositionMode: form.compositionMode ?? 'automatic', defaultComponents: form.defaultComponents ?? [] }; this.snapshot = JSON.stringify(this.form); }
   async load(categoryId: string) {
     const sequence = ++this.sequence;
     this.loading = true; this.error = '';
@@ -30,6 +32,16 @@ export class BundlesStore {
   edit(bundle: Bundle) { this.savedId = ''; this.pendingUpload = null; this.error = ''; this.accept(JSON.parse(JSON.stringify(bundle)) as Bundle); }
   close() { if (this.saving) return false; if (this.changed && !window.confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?')) return false; this.form = null; return true; }
   set<K extends keyof Bundle>(key: K, value: Bundle[K]) { if (this.form && !this.savedId) this.form[key] = value; }
+  setCompositionMode(mode: BundleCompositionMode) {
+    if (!this.form || this.savedId) return;
+    this.form.compositionMode = mode;
+    if (mode === 'automatic') this.form.defaultComponents = [];
+  }
+  setComponentQuantity(productId: string, quantity: number) {
+    if (!this.form || this.savedId || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 1_000_000) return;
+    this.form.defaultComponents = [...(this.form.defaultComponents ?? []).filter(component => component.productId !== productId),
+      ...(quantity ? [{ productId, quantity }] : [])];
+  }
   async save() {
     if (!this.form || this.saving) return;
     const form = { ...this.form }; this.saving = true; this.error = '';
@@ -80,6 +92,15 @@ export class BundlesStore {
     this.saving = true; this.error = '';
     try {
       await request(`/admin/bundle-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, altText, sortOrder }) });
+      await this.refreshForm();
+    } catch (e) { runInAction(() => { this.error = errorMessage(e); }); }
+    finally { runInAction(() => { this.saving = false; }); }
+  }
+  async makePrimary(image: BundleImage) {
+    if (!this.form || image.isPrimary || image.isDeleted || this.changed || this.saving) return;
+    this.saving = true; this.error = '';
+    try {
+      await request(`/admin/bundle-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, isPrimary: true }) });
       await this.refreshForm();
     } catch (e) { runInAction(() => { this.error = errorMessage(e); }); }
     finally { runInAction(() => { this.saving = false; }); }

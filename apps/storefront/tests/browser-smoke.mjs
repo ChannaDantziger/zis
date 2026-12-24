@@ -51,14 +51,14 @@ try {
     await page.getByRole('dialog').waitFor();
     await page.getByRole('link', { name: 'לצפייה בעגלה', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
-    await page.getByRole('heading', { name: 'העגלה שלך', exact: true, level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'למוצרים שלך', exact: true, level: 1 }).waitFor();
     await page.getByRole('textbox', { name: /כמות סטים עבור/ }).fill('2');
     await page.getByRole('textbox', { name: /כמות סטים עבור/ }).blur();
     await page.reload();
     await page.getByRole('textbox', { name: /כמות סטים עבור/ }).waitFor();
     assert.equal(await page.getByRole('textbox', { name: /כמות סטים עבור/ }).inputValue(), '2', 'cart restores quantity');
     await page.getByRole('button', { name: 'הסרת מוצר בדיקה 1 מהעגלה', exact: true }).click();
-    await page.getByText('העגלה שלך עדיין ריקה', { exact: true }).waitFor();
+    await page.getByText('עדיין לא בחרת מוצרים לאירוע שלך', { exact: true }).waitFor();
     await page.goto(`${target}/`);
     await page.locator('#gallery').getByRole('button', { name: 'הגדלת תמונת בדיקה 0', exact: true }).click();
     await page.getByRole('dialog').waitFor();

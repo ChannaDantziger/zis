@@ -55,6 +55,19 @@ function BusinessSettings({ value, onSave, saving, closures }: { closures: React
     <Checkbox.Group label="ימי חלוקה" value={form.workingDays} onChange={(next) => set('workingDays', next)}><Group mt="xs">{days.map((day) => <Checkbox key={day.value} value={day.value} label={day.label} disabled={saving} />)}</Group></Checkbox.Group>
     <Group><Button type="submit" loading={saving}>שמירת הגדרות החנות</Button></Group>
   </Stack></form>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      if (!saving) onSave({ orderSupportPhone: form.orderSupportPhone, orderSupportEmail: form.orderSupportEmail, orderSupportWhatsapp: form.orderSupportWhatsapp });
+    }}><Stack>
+      <Title order={3}>פרטי קשר אחרי הזמנה</Title>
+      <Text size="sm" c="dimmed">הפרטים יוצגו ללקוחות במסך ההזמנה ובמקרה של קושי בתשלום.</Text>
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        <TextInput type="tel" label="טלפון ליצירת קשר" maxLength={40} disabled={saving} value={form.orderSupportPhone ?? ''} onChange={(event) => set('orderSupportPhone', event.currentTarget.value || null)} />
+        <TextInput type="tel" label="וואטסאפ ליצירת קשר" description="מספר עם קידומת מדינה, למשל ‎+972 בלי האפס הראשון" maxLength={40} disabled={saving} value={form.orderSupportWhatsapp ?? ''} onChange={(event) => set('orderSupportWhatsapp', event.currentTarget.value || null)} />
+        <TextInput type="email" label="מייל ליצירת קשר" maxLength={254} disabled={saving} value={form.orderSupportEmail ?? ''} onChange={(event) => set('orderSupportEmail', event.currentTarget.value || null)} />
+      </SimpleGrid>
+      <Group><Button type="submit" loading={saving}>שמירת פרטי הקשר</Button></Group>
+    </Stack></form>
     <Accordion variant="contained"><Accordion.Item value="advanced"><Accordion.Control>הגדרות מתקדמות</Accordion.Control><Accordion.Panel><Stack>
       <Select label="מצב נעילה" allowDeselect={false} disabled={saving} data={[{ value: 'open', label: 'פתוחה' }, { value: 'closed', label: 'סגורה' }, { value: 'scheduled', label: 'מתוזמנת' }]} value={form.lockMode} onChange={(value) => value && set('lockMode', value as AdminBusinessSettings['lockMode'])} />
       <Text size="sm" c="dimmed">אזור זמן: {form.businessTimezone}</Text>

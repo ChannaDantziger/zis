@@ -13,7 +13,7 @@ export const MinimumOrderNotice = observer(function MinimumOrderNotice() {
   if (status.isPending || cartStore.subtotalAgorot === null) return null;
   if (status.isError || minimumAgorot === null) return <Alert color="orange" role="alert">
     לא ניתן לבדוק כרגע את מינימום ההזמנה.
-    <Button variant="subtle" onClick={() => void status.refetch()}>ניסיון נוסף</Button>
+    <Button variant="subtle" onClick={() => void status.refetch()}>לנסות שוב</Button>
   </Alert>;
   if (missingAgorot === null || missingAgorot <= 0) return null;
   return <Alert color="orange" title="מה תרצו להוסיף כדי להגיע למינימום ההזמנה?" role="status">

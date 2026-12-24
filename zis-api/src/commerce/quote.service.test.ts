@@ -33,6 +33,21 @@ test('quote uses the highest matching shipping rule and never creates a reservat
   assert.equal(result.reservationCreated, false);
 });
 
+test('quote permits zero stock in suspended mode and still checks active status and store closure', async () => {
+  const context = await repository.getContext({ deliveryDate: '2026-09-24', shippingZoneId: 'zone', items: [] });
+  context.inventoryEnabled = false;
+  context.variants[0].availableSets = 0;
+  const service = createQuoteService({ async getContext() { return context; } });
+  const input = { deliveryDate: '2026-09-24', shippingZoneId: 'zone', items: [{ productId: 'product-1', productVariantId: 'variant-1', quantitySets: 1 }] };
+  const now = new Date('2026-09-24T05:00:00Z');
+  assert.equal((await service.calculate(input, now)).total, '135.00');
+  context.variants[0].active = false;
+  await assert.rejects(service.calculate(input, now), { code: 'STOCK_UNAVAILABLE' });
+  context.variants[0].active = true;
+  context.deliveryPolicy.storeOpen = false;
+  await assert.rejects(service.calculate(input, now), { code: 'BUSINESS_RULE_VIOLATION' });
+});
+
 test('quote rejects duplicate variants and totals outside numeric(12,2)',async()=>{
  const context=await repository.getContext({deliveryDate:'2026-09-24',shippingZoneId:'zone',items:[]});
  const service=createQuoteService({async getContext(){return context;}});

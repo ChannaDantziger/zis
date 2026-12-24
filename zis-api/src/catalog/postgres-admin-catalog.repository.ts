@@ -15,7 +15,7 @@ interface IdRow {
   id: string;
 }
 
-export function createPostgresAdminCatalogRepository(factory: SqlClientFactory): AdminCatalogRepository {
+export function createPostgresAdminCatalogRepository(factory: SqlClientFactory, inventoryEnabled = true): AdminCatalogRepository {
   return {
     reorderGallery: (ids, actor) => withTransaction(factory, async (client) => {
       const current = await client.query<{ id: string }>('select event_gallery_image_id as id from public.event_gallery_images where not is_deleted order by event_gallery_image_id for update');
@@ -24,10 +24,10 @@ export function createPostgresAdminCatalogRepository(factory: SqlClientFactory):
         from unnest($1::uuid[]) with ordinality as o(id, position) where g.event_gallery_image_id=o.id`, [ids]);
       for (const [index, id] of ids.entries()) await insertAudit(client, actor, 'event_gallery_image.reordered', 'event_gallery_images', id, null, { sortOrder: index + 1 });
     }),
-    ...createCatalogManagementRepository(factory),
+    ...createCatalogManagementRepository(factory, inventoryEnabled),
     saveCategory: (input, adminUserId) => saveCategory(factory, input, adminUserId),
-    createProduct: (input, adminUserId) => createProduct(factory, input, adminUserId),
-    createVariant: (input, adminUserId) => createVariant(factory, input, adminUserId),
+    createProduct: (input, adminUserId) => createProduct(factory, inventoryEnabled ? input : { ...input, availableItems: 0 }, adminUserId),
+    createVariant: (input, adminUserId) => createVariant(factory, inventoryEnabled ? input : { ...input, availableSets: 0, lowStockThresholdSets: 1, defaultProductionQuantitySets: 1 }, adminUserId),
     createImage: (input, adminUserId) => createImage(factory, input, adminUserId),
     updateImage: (input, adminUserId) => updateImage(factory, input, adminUserId),
     listGallery: () => listGallery(factory),
@@ -108,8 +108,8 @@ async function createVariant(factory: SqlClientFactory, input: CreateVariantInpu
 async function createImage(factory: SqlClientFactory, input: CreateImageInput, adminUserId: string) {
   if (!input.storagePath.startsWith('zis-product-media/') || input.storagePath.includes('..')) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product image path');
   return withTransaction(factory, async (client) => {
-    const product = await client.query('select product_id from public.products where product_id=$1 for update', [input.productId]);
-    if (!product.rows[0]) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product not found');
+    const product = await client.query('select product_id,is_deleted from public.products where product_id=$1 for update', [input.productId]);
+    if (!product.rows[0] || product.rows[0].is_deleted) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product not found');
     if (input.productVariantId) {
       const variant = await client.query('select product_variant_id from public.product_variants where product_variant_id=$1 and product_id=$2', [input.productVariantId, input.productId]);
       if (!variant.rows[0]) throw new ApiError(400, 'VALIDATION_ERROR', 'Variant does not belong to product');
@@ -145,7 +145,8 @@ async function updateImage(factory: SqlClientFactory, input: UpdateImageInput, a
     const owner = await client.query<{ productId: string }>(
       'select product_id as "productId" from public.product_images where product_image_id=$1 and not is_deleted', [input.imageId]);
     if (!owner.rows[0]) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product image not found');
-    await client.query('select product_id from public.products where product_id=$1 for update', [owner.rows[0].productId]);
+    const product = await client.query('select product_id,is_deleted from public.products where product_id=$1 for update', [owner.rows[0].productId]);
+    if (!product.rows[0] || product.rows[0].is_deleted) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product not found');
     const beforeResult = await client.query<Record<string, unknown>>(
       `select product_image_id, product_id, product_variant_id, storage_path,
               alt_text, image_type, sort_order, is_deleted, extract(epoch from updated_at)::text as version
@@ -267,7 +268,7 @@ async function completeImageDelete(factory: SqlClientFactory, id: string, actor:
 }
 
 async function publishIfReady(client: SqlClient, productId: string) {
-  await client.query(`update public.products p set status='active', updated_at=clock_timestamp()
+  await client.query(`update public.products p set status='active', deleted_at=null,updated_at=clock_timestamp()
     where p.product_id=$1 and p.status='draft'
       and exists(select 1 from public.categories c where c.category_id=p.category_id and c.status='active' and not c.is_deleted)
       and exists(select 1 from public.product_images i where i.product_id=p.product_id and i.product_variant_id is null and i.image_type='primary' and not i.is_deleted)

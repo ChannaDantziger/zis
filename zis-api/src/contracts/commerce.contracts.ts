@@ -14,14 +14,18 @@ export interface CartItemInput {
   quantitySets: number;
 }
 
+export type BundleCompositionMode = 'automatic' | 'preset' | 'fixed';
+export interface BundleComponentInput { productId: string; quantity: number }
+
 export interface BundleOrderInput {
   orderBundleId?: string;
   bundleId: string;
   quantity: number;
-  components: Array<{ productId: string; quantity: number }>;
+  components: BundleComponentInput[];
 }
 
 export interface OrderBundleSnapshot {
+  compositionMode?: BundleCompositionMode;
   orderBundleId: string;
   bundleId: string;
   categoryId: string;
@@ -125,6 +129,10 @@ export interface AvailabilityResponse {
 }
 
 export interface StoreStatusResponse {
+  inventoryEnabled?: boolean;
+  orderSupportPhone?: string | null;
+  orderSupportEmail?: string | null;
+  orderSupportWhatsapp?: string | null;
   storeOpen: boolean;
   minimumProductSubtotal?: string;
   lockMode: 'open' | 'closed' | 'scheduled';

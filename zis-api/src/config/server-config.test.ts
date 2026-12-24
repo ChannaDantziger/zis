@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readServerConfig, validateServerConfig } from './server-config.js';
 
+test('inventory is suspended by default and requires an explicit valid opt-in', () => {
+  assert.equal(readServerConfig({}).inventoryEnabled, false);
+  assert.equal(readServerConfig({ INVENTORY_ENABLED: 'false' }).inventoryEnabled, false);
+  assert.equal(readServerConfig({ INVENTORY_ENABLED: 'true' }).inventoryEnabled, true);
+  assert.ok(validateServerConfig(readServerConfig({ INVENTORY_ENABLED: 'yes' }), { INVENTORY_ENABLED: 'yes' }).includes('INVENTORY_ENABLED must be true or false'));
+  assert.ok(validateServerConfig(readServerConfig({ INVENTORY_ENABLED: 'true' }), {}).some(error => error.includes('INVENTORY_BASELINE_AT')));
+  assert.ok(!validateServerConfig(readServerConfig({ INVENTORY_ENABLED: 'true', INVENTORY_BASELINE_AT: '2026-12-20T12:00:00Z' }), {}).some(error => error.includes('INVENTORY_BASELINE_AT')));
+});
+
 test('Development uses only DATABASE_URL_TRN', () => {
   const config = readServerConfig({
     DATABASE_TARGET: 'development', APP_ENV: 'development',

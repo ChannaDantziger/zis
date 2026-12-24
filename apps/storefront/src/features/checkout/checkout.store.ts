@@ -5,9 +5,10 @@ import { customerErrors } from './customer-validation';
 import { emptyCustomer, type CheckoutApi, type CheckoutBundle, type CheckoutItem, type Confirmation, type ConfirmationBundle, type CustomerForm,
   type OrderCreated, type OrderInput, type Quote, type QuoteInput, type ShippingZone } from './checkout.types';
 import type { StoreStatus } from '../../shared/store-status';
-import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE } from '../../stores/cart.store';
+import { cartKey, cartStore, OUT_OF_STOCK_MESSAGE, PRODUCT_UNAVAILABLE_MESSAGE } from '../../stores/cart.store';
 import { isQuantity, MAX_CART_LINES } from '../../stores/cart.persistence';
 import { checkoutErrorMessage } from './checkout.errors';
+import { sameComposition } from '../bundles/composition';
 import { clearCheckoutRecovery, readCheckoutRecovery, writeCheckoutRecovery } from './checkout.recovery';
 
 export class CheckoutStore {
@@ -31,6 +32,7 @@ export class CheckoutStore {
   loading = false;
   error = '';
   confirmationError = '';
+  paymentAccessUnavailable = false;
   paymentUrl = '';
   paymentLoading = false;
   paymentError = '';
@@ -88,7 +90,10 @@ export class CheckoutStore {
   setPendingBundle(bundle: ConfirmationBundle) {
     if (!this.canEditPending || !isQuantity(bundle.quantity)) return;
     const index = this.pendingBundles.findIndex(item => item.orderBundleId === bundle.orderBundleId);
-    if (index >= 0) this.pendingBundles[index] = bundle;
+    if (index < 0) return;
+    const previous = this.pendingBundles[index];
+    if (previous.compositionMode === 'fixed' && !sameComposition(bundle.components, previous.components)) return;
+    this.pendingBundles[index] = { ...bundle, compositionMode: previous.compositionMode };
   }
   removePendingBundle(id: string) {
     if (!this.canEditPending || this.pendingItems.length + this.pendingBundles.length <= 1) return;
@@ -127,7 +132,7 @@ export class CheckoutStore {
         if (error instanceof ApiError && error.code === 'ORDER_CHANGED') this.pendingConflict = true;
         this.confirmationError = error instanceof ApiError && error.code === 'MINIMUM_ORDER_NOT_MET'
           ? 'סכום המוצרים נמוך ממינימום ההזמנה. הגדילו כמות או הוסיפו מוצרים להזמנה כדי לשמור את השינוי; דמי המשלוח אינם נכללים במינימום.'
-        : definitive ? checkoutErrorMessage(error, false) : 'לא ניתן לאמת אם שינוי ההזמנה נשמר. נסו שוב כאן עם אותה בקשה לפני תשלום.';
+        : definitive ? checkoutErrorMessage(error, false, cartStore.inventoryEnabled) : 'לא ניתן לאמת אם שינוי ההזמנה נשמר. נסו שוב כאן עם אותה בקשה לפני תשלום.';
       });
     } finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
   }
@@ -205,7 +210,7 @@ export class CheckoutStore {
         this.token = recovery.token;
         this.created = recovery.order;
         this.cartSnapshot = recovery.cartSnapshot ?? null;
-        this.pendingItems = [];
+        this.pendingItems = []; this.savedPendingItems = '[]';
         this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false;
         this.pendingCartKeys.clear();
       }
@@ -216,6 +221,7 @@ export class CheckoutStore {
       runInAction(() => {
         if (version !== this.loadVersion) return;
         this.status = status; this.zones = zones.data;
+        cartStore.setInventoryEnabled(status.inventoryEnabled !== false);
       });
     } catch { runInAction(() => { if (version === this.loadVersion) { this.status = null; this.error = 'לא ניתן לטעון את אפשרויות ההזמנה. נסו שוב.'; } }); }
     finally { runInAction(() => { if (version === this.loadVersion) this.loading = false; }); }
@@ -229,16 +235,16 @@ export class CheckoutStore {
     try {
       const availability = await this.api.availability({ deliveryDate: input.deliveryDate, items: input.items, ...(input.bundles?.length ? { bundles: input.bundles } : {}) });
       if (!availability.available) {
-        runInAction(() => { if (version === this.version) this.error = availability.shortages?.length ? `אין מספיק מלאי: ${availability.shortages.join('; ')}` : OUT_OF_STOCK_MESSAGE; });
+        runInAction(() => { if (version === this.version) this.error = cartStore.inventoryEnabled ? (availability.shortages?.length ? `אין מספיק מלאי: ${availability.shortages.join('; ')}` : OUT_OF_STOCK_MESSAGE) : PRODUCT_UNAVAILABLE_MESSAGE; });
         return;
       }
       const quote = await this.api.quote(input);
       runInAction(() => {
         if (version !== this.version) return;
-        if (quote.availability !== 'available') { this.error = OUT_OF_STOCK_MESSAGE; return; }
+        if (quote.availability !== 'available') { this.error = cartStore.inventoryEnabled ? OUT_OF_STOCK_MESSAGE : PRODUCT_UNAVAILABLE_MESSAGE; return; }
         this.quote = quote; this.quotedInput = JSON.stringify(input);
       });
-    } catch (error) { runInAction(() => { if (version === this.version) this.error = checkoutErrorMessage(error, false); }); }
+    } catch (error) { runInAction(() => { if (version === this.version) this.error = checkoutErrorMessage(error, false, cartStore.inventoryEnabled); }); }
     finally { runInAction(() => { if (version === this.version) this.quoteLoading = false; }); }
   }
   async submit(items: CheckoutItem[]) {
@@ -280,7 +286,7 @@ export class CheckoutStore {
         const definitive = error instanceof ApiError && ([400, 401, 403, 404, 422].includes(error.status)
           || (error.status === 503 && error.code === 'ORDER_CREATION_NOT_CONFIGURED'));
         if (definitive) { this.attempt = null; this.quote = null; }
-        this.error = checkoutErrorMessage(error, !definitive);
+        this.error = checkoutErrorMessage(error, !definitive, cartStore.inventoryEnabled);
       });
     } finally { runInAction(() => { if (version === this.version) this.busy = false; }); }
   }
@@ -294,6 +300,7 @@ export class CheckoutStore {
       const confirmation = await this.api.confirmation(this.token);
       runInAction(() => {
         if (version !== this.version || request !== this.confirmationVersion) return;
+        this.paymentAccessUnavailable = false;
         this.confirmation = confirmation;
         if (this.created?.paymentStatus === 'pending' && !this.pendingBundlesLoaded) {
           this.pendingBundles = confirmation.bundles ?? []; this.savedPendingBundles = JSON.stringify(this.pendingBundles); this.pendingBundlesLoaded = true;
@@ -321,14 +328,23 @@ export class CheckoutStore {
         refreshed = true;
       });
       return refreshed;
-    } catch {
-      runInAction(() => { if (version === this.version && request === this.confirmationVersion) this.confirmationError = 'ההזמנה נשמרה, אך לא ניתן לרענן את האישור הפרטי כרגע.'; });
+    } catch (error) {
+      runInAction(() => {
+        if (version !== this.version || request !== this.confirmationVersion) return;
+        if (error instanceof ApiError && error.code === 'NOT_FOUND'
+          && (this.paymentUrl || this.created?.paymentStatus === 'paid')) this.paymentAccessUnavailable = true;
+        this.confirmationError = 'ההזמנה נשמרה, אך לא ניתן לרענן את האישור הפרטי כרגע.';
+      });
       return false;
     }
   }
+  get canStartPayment() {
+    return this.created?.paymentStatus === 'pending' && Boolean(this.token && this.api.startPayment)
+      && !this.paymentLoading && !this.pendingItemsChanged && !this.pendingUpdate
+      && !this.pendingConflict && !this.paymentAccessUnavailable && this.confirmation?.paymentStatus !== 'paid';
+  }
   async startPayment() {
-    if (!this.created || !this.token || !this.api.startPayment || this.paymentLoading || this.pendingItemsChanged
-      || this.pendingUpdate || this.pendingConflict || this.confirmation?.paymentStatus === 'paid') return;
+    if (!this.canStartPayment || !this.api.startPayment) return;
     this.paymentLoading = true; this.paymentError = '';
     try {
       const result = await this.api.startPayment(this.token);
@@ -347,8 +363,11 @@ export class CheckoutStore {
         this.paymentUrl = url.href;
       });
       if (result.status === 'paid') await this.refreshConfirmation();
-    } catch {
-      runInAction(() => { this.paymentError = 'לא ניתן לפתוח כרגע את דף התשלום. נסו שוב בעוד כמה דקות.'; });
+    } catch (error) {
+      runInAction(() => {
+        if (error instanceof ApiError && error.code === 'NOT_FOUND') this.paymentAccessUnavailable = true;
+        else this.paymentError = 'לא ניתן לפתוח כרגע את דף התשלום. נסו שוב בעוד כמה דקות.';
+      });
     } finally { runInAction(() => { this.paymentLoading = false; }); }
   }
   leave() { if (this.retryPending || this.pendingUpdate || this.created?.paymentStatus === 'pending') return; this.token = ''; clearCheckoutRecovery(); this.customer = emptyCustomer(); if (!this.created) this.dispose(); }
@@ -357,6 +376,7 @@ export class CheckoutStore {
     this.version++; this.loadVersion++; this.confirmationVersion++; this.datesVersion++; this.availableDates = []; this.firstDeliveryDate = ''; this.lastDeliveryDate = ''; this.datesLoading = false; this.customer = emptyCustomer(); this.deliveryPhoneEdited = false; this.quoteLoading = false; this.attempt = null; this.token = '';
     this.created = null; this.confirmation = null; this.quote = null; this.busy = false; this.loading = false; this.cartSnapshot = null;
     this.paymentUrl = ''; this.paymentLoading = false; this.paymentError = '';
+    this.paymentAccessUnavailable = false;
     this.pendingItems = []; this.savedPendingItems = ''; this.pendingBundles = []; this.savedPendingBundles = '[]'; this.pendingBundlesLoaded = false; this.pendingUpdate = null;
     this.pendingCartKeys.clear(); this.removedPendingItems = [];
     this.pendingConflict = false;

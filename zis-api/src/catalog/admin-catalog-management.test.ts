@@ -54,8 +54,10 @@ test('category pagination applies the same scope to the count and the page in a 
   const products = statements.find((statement) => statement.sql.includes('as product'))!;
   assert.deepEqual(count.values, [null, id]);
   assert.match(count.sql, /category_id=\$2/);
+  assert.match(count.sql, /not is_deleted/);
   assert.deepEqual(products.values, [25, 25, null, id]);
   assert.match(products.sql, /p\.category_id=\$4/);
+  assert.match(products.sql, /where not p\.is_deleted/);
   assert.equal(result.totalItems, 31); assert.equal(result.page, 2);
   assert.match(statements[0]!.sql, /read only/); assert.equal(statements.at(-1)?.sql, 'commit');
   assert.equal(released, true);
@@ -97,4 +99,18 @@ test('price update preserves inventory and commits its before value in the same 
   const audit = f.statements.find((s) => s.sql.includes('admin_audit_log'))!;
   assert.equal((audit.values?.[4] as { price_per_item: string }).price_per_item, '10.00');
   assert.equal(f.statements.at(-1)?.sql, 'commit'); assert.equal(f.released(), true);
+});
+
+test('suspended inventory preserves the locked product quantity even if an older client sends another value', async () => {
+  const statements: Array<{ sql: string; values?: unknown[] }> = [];
+  const client = { query: async (sql: string, values?: unknown[]) => {
+    statements.push({ sql, values });
+    return { rows: sql.includes('for update') ? [{ version, category_id: id, available_items: 17 }] : [] };
+  } } as unknown as SqlClient;
+  const repository = createCatalogManagementRepository(async () => client, false);
+  await repository.updateProduct({ productId: id, categoryId: id, name: 'שם חדש', description: null, setSize: 2,
+    pricePerUnit: '25.00', availableItems: 999, displayOrder: 10, status: 'hidden', version }, id);
+  assert.equal(statements.find(statement => statement.sql.startsWith('update public.products'))?.values?.[6], 17);
+  assert.equal((statements.find(statement => statement.sql.includes('admin_audit_log'))?.values?.[5] as { availableItems: number }).availableItems, 17);
+  assert.equal(statements.at(-1)?.sql, 'commit');
 });

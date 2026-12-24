@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>בחירת נוסחי כפתורים — זיס</title>
+  <style>
+    :root { color-scheme: light; --ink:#35261d; --muted:#76695f; --line:#e5d9cd; --paper:#fffdf9; --accent:#8d5635; --soft:#f4ece3; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; background:#f7f2eb; color:var(--ink); font:16px/1.55 Arial,sans-serif; }
+    main { max-width:1100px; margin:auto; }
+    h1,h2,p { margin-top:0; }
+    h1 { font-size:clamp(1.5rem,4vw,2.1rem); }
+    .intro,.group,.summary { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+    .intro p { margin-bottom:8px; color:var(--muted); }
+    .group h2 { font-size:1.2rem; margin-bottom:12px; }
+    .row { display:grid; grid-template-columns:minmax(150px,1fr) repeat(2,minmax(190px,1.1fr)); gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+    .current { font-weight:700; padding:8px; }
+    label.choice { display:flex; gap:9px; align-items:flex-start; padding:8px; border-radius:8px; cursor:pointer; }
+    label.choice:hover { background:var(--soft); }
+    input[type=checkbox] { width:19px; height:19px; margin:2px 0 0; accent-color:var(--accent); flex:none; }
+    .recommend { color:var(--accent); font-size:.82rem; display:block; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; }
+    button { border:0; border-radius:8px; padding:10px 15px; background:var(--accent); color:white; font:inherit; cursor:pointer; }
+    button.secondary { background:var(--soft); color:var(--ink); }
+    #summary-list { margin:8px 0 0; padding-right:22px; }
+    #summary-list:empty::after { content:'עדיין לא סומנו אפשרויות.'; color:var(--muted); }
+    .saved { color:var(--muted); font-size:.9rem; }
+    @media(max-width:700px) { body { padding:12px; } .row { grid-template-columns:1fr; gap:2px; } .current { padding-bottom:0; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="intro">
+    <h1>בחירת נוסחי כפתורים באתר זיס</h1>
+    <p>סמני V ליד כל נוסח שתרצי. אפשר לסמן יותר מאפשרות אחת לאותו כפתור.</p>
+    <p>הבחירות נשמרות אוטומטית בדפדפן הזה. בתחתית העמוד יופיע ריכוז שאפשר להעתיק ולשלוח כדי שאעדכן את האתר.</p>
+    <div class="actions"><button id="copy" type="button">העתקת הבחירות</button><button id="clear" class="secondary" type="button">ניקוי הבחירות</button></div>
+    <span class="saved" id="saved" aria-live="polite"></span>
+  </section>
+  <div id="options"></div>
+  <section class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">האפשרויות שסומנו</h2>
+    <ol id="summary-list" aria-live="polite"></ol>
+    <div class="actions"><button id="copy-bottom" type="button">העתקת הסיכום</button></div>
+  </section>
+</main>
+<script>
+const groups = [
+  { title:'ניווט וכניסה לקטלוג', rows:[
+    ['דף הבית',['חזרה לדף הבית','מעבר לדף הבית']],
+    ['קטלוג',['לבחירת מוצרים','לצפייה בקטלוג']],
+    ['גלריה',['לצפייה בגלריה','לגלריית האירועים']],
+    ['שאלות ותשובות',['למציאת תשובה','לשאלות נפוצות']],
+    ['ההזמנה שלי',['לצפייה בהזמנה שלי','למעקב אחר ההזמנה']],
+    ['לקטלוג המלא',['לבחירת מוצרים','לצפייה בכל המוצרים']],
+    ['לגלריה',['לצפייה באירועים','לגלריית התמונות']],
+    ['פתיחת עגלה — אייקון',['לצפייה בעגלה','לפתיחת העגלה']],
+    ['פתיחת תפריט — אייקון',['להשאיר כפי שהוא','לפתיחת התפריט'],1]
+  ]},
+  { title:'קטלוג, מוצרים ומארזים', rows:[
+    ['חיפוש',['הצגת תוצאות','חיפוש מוצרים']],
+    ['ניקוי חיפוש ומיון',['הצגת כל המוצרים','איפוס החיפוש והמיון']],
+    ['הכל — מסנן מוצרים',['כל המוצרים','הצגת כל המוצרים']],
+    ['הכל — מסנן מארזים',['כל המארזים','הצגת כל המארזים']],
+    ['המוצרים לאירוע שלי',['להוסיף לאירוע שלי','הוספת המוצר לאירוע']],
+    ['אני רוצה להרכיב את המארז',['להרכבת המארז','לבחירת מוצרי המארז']],
+    ['המוצרים לאירוע שלי — בהרכבת מארז',['להוסיף את המארז לאירוע שלי','הוספת המארז לאירוע']],
+    ['התאמה אוטומטית',['התאמת הכמויות','מלאו את המארז עבורי']],
+    ['תיקון ידני',['לעריכת הכמויות','אשנה את הכמויות']],
+    ['מידע על המחיר — אייקון',['איך המחיר מחושב','להשאיר את הסבר המחיר במעבר עליו'],1]
+  ]},
+  { title:'עגלה והזמנה', rows:[
+    ['מעבר להזמנה',['להמשך ההזמנה','להשלמת ההזמנה']],
+    ['חזרה להזמנה הממתינה',['להמשך תשלום','להמשך ההזמנה']],
+    ['התחלת הזמנה חדשה',['לפתיחת הזמנה חדשה','להתחלה מחדש']],
+    ['ניקוי הסל',['לריקון העגלה','להסרת כל הפריטים']],
+    ['ניקוי והתחלת הזמנה חדשה',['לרוקן ולפתוח הזמנה חדשה','לאשר התחלה מחדש']],
+    ['חזרה בחלונית אישור',['ביטול','חזרה לעגלה']],
+    ['לבחירת מוצרים',['לבחירת מוצרים נוספים','לפתיחת הקטלוג']],
+    ['להרכבת מארז נוסף',['להרכבת עוד מארז','לבחירת מארז נוסף']],
+    ['עריכת הרכב',['לשינוי הרכב המארז','לעריכת הרכב המארז']],
+    ['הסרה / הסרה מההזמנה',['להסיר מהעגלה או מההזמנה','הסרת הפריט']],
+    ['החזרה להזמנה',['להחזיר להזמנה','הוספת הפריט בחזרה']],
+    ['שמירת המוצרים המעודכנים',['שמירת השינויים בהזמנה','עדכון ההזמנה']],
+    ['לבחירת חלופה מתוך קטגוריה',['לבחירת מוצר חלופי','לצפייה במוצרים חלופיים']]
+  ]},
+  { title:'שלבי ההזמנה', rows:[
+    ['שלבים בסרגל ההזמנה: מוצרים, תאריך, משלוח, הקדשה, תשלום',['בחירת מוצרים, בחירת תאריך, פרטי משלוח, הקדשה, תשלום','להשאיר כפי שהם'],1],
+    ['המשך קנייה',['חזרה לבחירת מוצרים','להוספת מוצרים']],
+    ['לבחירת תאריך אספקה',['בחירת תאריך אספקה','לבחירת מועד אספקה']],
+    ['להזנת פרטי משלוח',['להזנת פרטי המשלוח','לבחירת כתובת למשלוח']],
+    ['להוספת הקדשה',['כתיבת הקדשה','להוספת הקדשה']],
+    ['להמשך לתשלום / פתיחת התשלום',['לתשלום מאובטח','למעבר לתשלום']],
+    ['חזרה להקדשה',['לתיקון ההקדשה','חזרה לשלב ההקדשה']],
+    ['יש עוד למטה',['להמשך הטופס','הצגת החלק הבא']],
+    ['טעינת אפשרויות מחדש',['לטעון אפשרויות משלוח','לבדוק שוב אפשרויות משלוח']]
+  ]},
+  { title:'עריכת הזמנה ותשלום', rows:[
+    ['בדיקת ההזמנה מחדש',['בדיקת מצב ההזמנה','ניסיון אישור נוסף']],
+    ['טעינת האישור',['לטעון את פרטי האישור','לבדוק שוב את האישור']],
+    ['ניסיון נוסף לפתיחת התשלום',['לנסות לפתוח את התשלום שוב','מעבר מחדש לתשלום']],
+    ['חזרה להזמנה',['חזרה לפרטי ההזמנה','למעבר להזמנה']],
+    ['להזמנות נוספות',['להזמנה נוספת','להתחלת הזמנה חדשה']],
+    ['הסרה מהעגלה',['להסיר את המוצר מהעגלה','הסרת המוצר']],
+    ['לבחירת מוצרים נוספים מהקטלוג',['לבחירת מוצרים נוספים','לפתיחת הקטלוג']],
+    ['הוספה להזמנה',['להוסיף להזמנה','הוספת המוצר להזמנה']],
+    ['שמירת השינויים',['שמירת השינויים בהזמנה','עדכון ההזמנה']],
+    ['בדיקת מצב ההזמנה מחדש / לנסות שוב',['לבדוק שוב את מצב ההזמנה','לנסות שוב']],
+    ['ניסיון נוסף לפתיחת תשלום',['לפתוח את התשלום מחדש','לנסות שוב לפתוח תשלום']]
+  ]},
+  { title:'כפתורי עזר ותמונות', rows:[
+    ['מספרי עמודים ומספרי תאריכים בלוח',['להשאיר כפי שהם','להשאיר כפי שהם'],1],
+    ['ניסיון נוסף / נסו שוב',['לנסות שוב','לטעון מחדש']],
+    ['תמונה קודמת',['הצגת התמונה הקודמת','לתמונה הקודמת']],
+    ['תמונה הבאה',['הצגת התמונה הבאה','לתמונה הבאה']],
+    ['בחירת יום בלוח התאריכים',['להשאיר את התאריך עצמו','להשאיר את התאריך עצמו'],1],
+    ['לבחירת מוצר אחר מהקטלוג',['לבחירת מוצר חלופי','לפתיחת הקטלוג']],
+    ['למוצרים מאותה קטגוריה',['לצפייה במוצרים מאותה קטגוריה','לבחירת מוצר מאותה קטגוריה']]
+  ]}
+];
+
+const STORAGE_KEY = 'zis-storefront-button-copy-selections-v1';
+const host = document.getElementById('options');
+const summary = document.getElementById('summary-list');
+const saved = document.getElementById('saved');
+let selections = load();
+let itemIndex = 0;
+
+for (const group of groups) {
+  const section = document.createElement('section'); section.className = 'group';
+  const heading = document.createElement('h2'); heading.textContent = group.title; section.append(heading);
+  for (const [current, choices, recommended = -1] of group.rows) {
+    const row = document.createElement('div'); row.className = 'row';
+    const original = document.createElement('div'); original.className = 'current'; original.textContent = current; row.append(original);
+    const id = `choice-${itemIndex++}`;
+    choices.forEach((choice, choiceIndex) => {
+      const label = document.createElement('label'); label.className = 'choice';
+      const input = document.createElement('input'); input.type = 'checkbox'; input.dataset.id = `${id}-${choiceIndex}`; input.dataset.current = current; input.dataset.choice = choice;
+      input.checked = selections.includes(input.dataset.id);
+      const text = document.createElement('span'); text.append(document.createTextNode(choice));
+      if (choiceIndex === recommended) { const note = document.createElement('small'); note.className = 'recommend'; note.textContent = 'הצעה להשאיר כך'; text.append(note); }
+      label.append(input, text); row.append(label);
+    });
+    section.append(row);
+  }
+  host.append(section);
+}
+
+function render() {
+  selections = [...document.querySelectorAll('input[type=checkbox]:checked')].map(input => input.dataset.id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(selections));
+  summary.replaceChildren();
+  document.querySelectorAll('input[type=checkbox]:checked').forEach(input => {
+    const li = document.createElement('li'); li.textContent = `${input.dataset.current} ← ${input.dataset.choice}`; summary.append(li);
+  });
+  saved.textContent = 'הבחירות נשמרו בדפדפן.';
+}
+function load() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+async function copySummary() {
+  const lines = [...summary.querySelectorAll('li')].map(li => li.textContent);
+  const text = lines.length ? lines.join('\n') : 'לא סומנו עדיין אפשרויות.';
+  try { await navigator.clipboard.writeText(text); saved.textContent = 'הסיכום הועתק.'; }
+  catch { window.prompt('העתיקי את הסיכום:', text); }
+}
+host.addEventListener('change', render);
+document.getElementById('copy').addEventListener('click', copySummary);
+document.getElementById('copy-bottom').addEventListener('click', copySummary);
+document.getElementById('clear').addEventListener('click', () => { document.querySelectorAll('input[type=checkbox]').forEach(input => input.checked = false); render(); });
+render();
+</script>
+</body>
+</html>

@@ -1,5 +1,9 @@
 # חוזי API — P1
 
+עדכון 21.12.2026: `GET/POST /admin/bundles` ו־`PATCH /admin/bundles/:bundleId` משתמשים ב־`compositionMode` (`automatic`, `preset`, `fixed`) וב־`defaultComponents` (מערך `productId`, `quantity`). שינוי מצב והרכב נשמרים יחד עם גרסה ו־Audit. `/availability`, `/quote` ויצירה/עריכת הזמנה אוכפים את הרכב fixed; אי התאמה מחזירה `BUNDLE_COMPOSITION_CHANGED`. בשורת מארז בהזמנה נשמר `compositionMode` כסוג ההרכב ההיסטורי. [הגדרה מלאה](planning/BUNDLES_REMAINING_WORK_PLAN.md).
+
+עדכון 20.12.2026: `GET /store-status` ו־`GET /admin/commerce/settings` (`business.inventoryEnabled`) מחזירים `inventoryEnabled`. כשהוא `false`, `/availability` מחזיר `available=true` ו־`shortageSets=0` עבור מוצר/מארז תקין גם אם המלאי אפס; מוצר חסר או בלתי פעיל עדיין נדחה. `availableSets` ו־`availableItems` משקפים יתרה אמיתית. Quote, יצירה ועריכת הזמנה משתמשים באותה מדיניות שרת; נתיבי `/admin/inventory` אינם רשומים בזמן ההשהיה. אין שינוי בסכמה. [הפעלה ובדיקות](INVENTORY_AND_STATUS.md).
+
 עדכון 09.12.2026: ביצירת הזמנה מספר הבית houseNumber הוא רשות; מספר חסר נשמר כמחרוזת ריקה, ואורך מרבי הוא 30 תווים.
 
 [אינדקס](PLAN_INDEX.md) · [ארכיטקטורה](BACKEND_ARCHITECTURE.md) · [קוד החוזים](../zis-api/src/contracts/index.ts).
@@ -23,14 +27,21 @@
 | `GET /categories` | ציבורי | `{ data: CatalogCategory[] }` |
 | `GET /catalog` | ציבורי | `CatalogResponse`, עם `categorySlug`, `search`, `sort`, `direction`, `page`, `pageSize` |
 | `GET /catalog/:productId` | ציבורי | `CatalogProduct` פעיל בלבד |
-| `GET /bundle-preview` | ציבורי | מארזים פעילים עם תמונה וקטגוריה פעילה ומוצרים פשוטים בקטגוריותיהם; `categoryId` אופציונלי; מחירי יחידה ומלאי פיזי; ללא נתיבי אחסון |
+| `GET /bundle-preview` | ציבורי | מארזים פעילים שאינם מחוקים או חסומים עקב מחיקת רכיב, עם תמונה וקטגוריה פעילה ומוצרים פשוטים בקטגוריותיהם; `categoryId` אופציונלי; מחירי יחידה ומלאי פיזי; `compositionMode`, `defaultComponents`, `compositionReady`; ללא נתיבי אחסון |
 | `GET /faq` | ציבורי | רשומות `active` לפי `sortOrder` |
 | `POST /admin/media/upload` | Admin | גוף בינארי; `X-Media-Bucket`, `X-File-Name`, `Content-Type`; העלאה חדשה וקבלת URL חתום קצר־תוקף |
 | `POST /admin/products/:id/images` | Admin | יצירת metadata לאחר העלאה מאומתת |
 | `PATCH /admin/product-images/:id` | Admin | alt, סדר, סוג או ארכוב לוגי; החלפה מתבצעת בהעלאה חדשה ואז עדכון metadata |
 | `POST /admin/products` | Admin | יצירת מוצר במצב טיוטה ורישום Audit |
-| `GET /admin/products` | מנהלת תפעול | `page` ו־`categoryId` אופציונלי מסוג UUID; עמוד של 25 מוצרים, ספירה מסוננת וכל הקטגוריות. מימוש 21.10.2026 |
+| `GET /admin/products` | מנהלת תפעול | `page` ו־`categoryId` אופציונלי מסוג UUID; עמוד של 25 מוצרים וספירה ללא מוצרים מחוקים, וכל הקטגוריות |
 | `PATCH /admin/products/:id` | מנהלת תפעול | עריכת מוצר עם גרסה; `pricePerUnit` יכול להישאר `null` למוצר עם מחירי וריאציות. פרסום נבדק בשרת |
+| `GET /admin/categories/:categoryId/products/bulk` | מנהלת תפעול | `{ categoryId, categoryName, products }`; כל המוצרים הפשוטים שאינם מחוקים בקטגוריה, שם, מחיר ליחידה, תיאור, גודל סט, סטטוס וגרסה |
+| `PATCH /admin/categories/:categoryId/products/bulk` | מנהלת תפעול | `{ updates: [{ productId, version, pricePerUnit?, description?, setSize?, status? }] }` → `{ products, updated }`; `setSize` מספר שלם חיובי, `status` אחד ממצבי הפרסום הקיימים. בדיקת שיוך, גרסאות ותקינות פרסום; עדכון ו־Audit באותה טרנזקציה. `description: null` מסיר תיאור; שדה שלא נשלח נשמר. ניסיון חוזר על ערכים תואמים מוחזר ללא כתיבה נוספת |
+| `GET /admin/catalog/deleted` | מנהלת תפעול | רשימת מחוקים `{ id, kind, name, categoryName, version, deletedAt }` כאשר `kind=product/bundle` |
+| `GET /admin/bundles?categoryId=:id` | מנהלת תפעול | מארזים שאינם מחוקים, עם `effectiveStatus` (`blocked` כאשר רכיב מחוק או משוחזר לפני פרסום) ו־`blockedComponentNames`; `status` שומר את מצב הפרסום המבוקש |
+| `GET /admin/catalog/:kind/:itemId/deletion-impact` | מנהלת תפעול | `{ id, name, version, affectedBundles: [{ bundleId, name, compositionMode }] }`; רשימת המארזים שייחסמו בעת מחיקת מוצר |
+| `POST /admin/catalog/:kind/:itemId/delete` | מנהלת תפעול | `{ version, confirmedBundleIds }` → `{ affectedBundles }`. מחיקה לוגית עם Audit ובדיקת גרסה/תלויות; תלויות חדשות מחייבות אישור חוזר `409 CATALOG_DEPENDENCIES_CHANGED` |
+| `POST /admin/catalog/:kind/:itemId/restore` | מנהלת תפעול | `{ version }` → `204`; שחזור מוסתר, Audit. מוצר משוחזר ממשיך לחסום מארזים עד פרסום מחדש |
 | `POST /admin/products/:id/variants` | Admin | יצירת וריאציה עם `pricePerUnit`, מלאי התחלתי ורישום Audit |
 | `GET /event-gallery` | ציבורי | תמונות אירועים שפורסמו בלבד |
 

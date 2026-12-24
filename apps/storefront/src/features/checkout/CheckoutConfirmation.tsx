@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BundleCount } from '../bundles/BundleCount';
 import { checkoutStore } from './checkout.store';
 import { IcreditPayment } from './IcreditPayment';
+import { OrderSupportContacts } from './OrderSupportContacts';
 
 export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
   const store = checkoutStore;
@@ -11,9 +12,13 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
   const details = store.confirmation;
   if (details?.paymentStatus !== 'paid') return <Container size="sm" py="xl"><Stack gap="lg">
     <Title order={1}>{store.created.paymentStatus === 'paid' ? 'מאמתים את אישור ההזמנה' : 'תשלום ההזמנה'}</Title>
-    {store.created.paymentStatus === 'paid'
+    {store.paymentAccessUnavailable ? <Alert color="orange" role="alert" title="הגישה להזמנה אינה זמינה כרגע">
+      ייתכן שקישור התשלום פג. נסו לבדוק שוב את מצב ההזמנה. אם כבר לחצתם על חיוב, פנו אלינו לבירור לפני ניסיון נוסף.
+      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>לנסות שוב</Button>
+      <OrderSupportContacts />
+    </Alert> : store.created.paymentStatus === 'paid'
       ? <Alert color="blue">התשלום אומת. פרטי ההזמנה יוצגו לאחר טעינת האישור מהשרת.
-        <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>טעינת האישור</Button></Alert>
+        <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>לבדוק שוב את האישור</Button></Alert>
       : <><Alert color="blue">ההזמנה נשמרה וממתינה לתשלום. פרטי ההזמנה יוצגו לאחר שהתשלום יאומת.</Alert>
         <Stack gap="xs" aria-label="סיכום לתשלום">
           {details?.subtotal !== undefined && <Text>מוצרים: {details.subtotal} ₪</Text>}
@@ -21,15 +26,16 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
           <Text fw={700}>סך הכול לתשלום: {store.created.total} ₪</Text>
         </Stack>
         <IcreditPayment /></>}
-    {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
-      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}
+    {!store.paymentAccessUnavailable && store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את מצב התשלום כרגע.
+      <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>לנסות שוב</Button><OrderSupportContacts /></Alert>}
   </Stack></Container>;
   const result = details;
   const address = details?.deliveryAddress;
   return <Container size="sm" py="xl"><Stack gap="lg">
     <Text>תודה שהזמנתם זיס<br />ושנפגש בשמחות</Text><Text>צוות זיס</Text>
-    <Button component={Link} to="/" onClick={() => store.dispose()}>להזמנות נוספות</Button>
+    <Button component={Link} to="/" onClick={() => store.dispose()}>להזמנה נוספת</Button>
     <Title order={1}>ההזמנה אושרה · מספר {result.orderNumber}</Title>
+    <OrderSupportContacts />
     <Paper withBorder radius="md" p="md"><Stack gap="sm"><Title order={2} size="h4">פרטי ההזמנה</Title>
       {details?.bundles?.map(bundle => <Stack key={bundle.orderBundleId} gap={2}>
         <Group justify="space-between"><div><Text fw={700}>{bundle.bundleName}</Text><BundleCount quantity={bundle.quantity} /></div><Text>{bundle.lineTotal} ₪</Text></Group>
@@ -62,6 +68,6 @@ export const CheckoutConfirmation = observer(function CheckoutConfirmation() {
       <Group justify="space-between"><Text>דמי משלוח</Text><Text>{details?.shippingTotal !== undefined ? `${details.shippingTotal} ₪` : 'ממתין לפירוט'}</Text></Group>
       <Group justify="space-between"><Text fw={700}>סך הכול</Text><Text fw={700}>{result.total} ₪</Text></Group><Text>מצב תשלום: שולם</Text>
     </Stack></Paper>
-    {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את כל פרטי ההזמנה כרגע. <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>נסו שוב</Button></Alert>}
+    {store.confirmationError && <Alert color="orange" role="alert">לא ניתן לטעון את כל פרטי ההזמנה כרגע. <Button variant="subtle" onClick={() => void store.refreshConfirmation()}>לנסות שוב</Button></Alert>}
   </Stack></Container>;
 });

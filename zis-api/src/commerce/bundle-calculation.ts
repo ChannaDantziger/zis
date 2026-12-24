@@ -1,5 +1,5 @@
 import { ApiError } from '../http/api-error.js';
-import type { BundleOrderInput, OrderBundleSnapshot } from '../contracts/commerce.contracts.js';
+import type { BundleOrderInput, OrderBundleSnapshot, BundleCompositionMode, BundleComponentInput } from '../contracts/commerce.contracts.js';
 
 export interface BundleForSale {
   bundleId: string;
@@ -9,6 +9,8 @@ export interface BundleForSale {
   imagePath?: string | null;
   unitCount: number;
   active: boolean;
+  compositionMode?: BundleCompositionMode;
+  defaultComponents?: BundleComponentInput[];
 }
 
 export interface BundleProductForSale {
@@ -35,7 +37,7 @@ const MAX_MONEY = 999_999_999_999;
 
 /** Validate complete bundle composition and total physical stock across the whole order. */
 export function calculateBundleOrder(
-  inputs: BundleOrderInput[], bundles: BundleForSale[], products: BundleProductForSale[], loose: LooseProductQuantity[], snapshots: OrderBundleSnapshot[] = [],
+  inputs: BundleOrderInput[], bundles: BundleForSale[], products: BundleProductForSale[], loose: LooseProductQuantity[], snapshots: OrderBundleSnapshot[] = [], inventoryEnabled = true,
 ): { bundles: CalculatedBundle[]; subtotalAgorot: number } {
   const byBundle = new Map(bundles.map(item => [item.bundleId, item]));
   const byProduct = new Map(products.map(item => [item.productId, item]));
@@ -57,8 +59,11 @@ export function calculateBundleOrder(
     const saved = input.orderBundleId ? snapshots.find(snapshot => snapshot.orderBundleId === input.orderBundleId) : undefined;
     if (input.orderBundleId && (!saved || saved.bundleId !== input.bundleId)) invalid('המארז אינו שייך להזמנה');
     const currentBundle = saved ? { ...bundle, name: saved.bundleName, categoryId: saved.categoryId, categoryName: saved.categoryName,
-      unitCount: saved.unitCount, imagePath: saved.imagePath } : bundle;
+      unitCount: saved.unitCount, imagePath: saved.imagePath, compositionMode: saved.compositionMode ?? 'automatic', defaultComponents: saved.components } : bundle;
     if (!input.components.length || input.components.length > 100) invalid('הרכב המארז אינו תקין');
+    if (currentBundle.compositionMode === 'fixed' && !sameComposition(input.components, currentBundle.defaultComponents ?? [])) {
+      throw new ApiError(422, 'BUNDLE_COMPOSITION_CHANGED', 'הרכב המארז הקבוע השתנה או אינו ניתן לשינוי. יש לבחור בהרכב הקבוע.');
+    }
     const seen = new Set<string>();
     let units = 0, unitPriceAgorot = 0;
     const components = input.components.map(component => {
@@ -85,10 +90,10 @@ export function calculateBundleOrder(
   const shortages: Record<string, string> = {};
   for (const [id, quantity] of required) {
     const product = byProduct.get(id);
-    if (!product || !product.active || !Number.isSafeInteger(product.availableItems) || product.availableItems < 0) {
+    if (!product || !product.active || (inventoryEnabled && (!Number.isSafeInteger(product.availableItems) || product.availableItems < 0))) {
       throw new ApiError(422, 'STOCK_UNAVAILABLE', 'מוצר בהזמנה אינו זמין');
     }
-    if (quantity > product.availableItems) shortages[id] = `${product.name}: נדרשות ${quantity}, זמינות ${product.availableItems}`;
+    if (inventoryEnabled && quantity > product.availableItems) shortages[id] = `${product.name}: נדרשות ${quantity}, זמינות ${product.availableItems}`;
   }
   if (Object.keys(shortages).length) throw new ApiError(422, 'STOCK_UNAVAILABLE', 'אין מספיק מלאי למוצרים בהזמנה', shortages);
   return { bundles: lines, subtotalAgorot };
@@ -105,3 +110,8 @@ function money(value: string): number {
   return amount;
 }
 function invalid(message: string): never { throw new ApiError(400, 'VALIDATION_ERROR', message); }
+
+function sameComposition(actual: BundleComponentInput[], expected: BundleComponentInput[]) {
+  const quantities = new Map(expected.map(component => [component.productId, component.quantity]));
+  return actual.length === expected.length && actual.every(component => quantities.get(component.productId) === component.quantity);
+}

@@ -61,6 +61,7 @@ if (existsSync(envFilePath) && typeof process.loadEnvFile === 'function') {
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 const serverConfig = readServerConfig();
+const inventoryEnabled = serverConfig.inventoryEnabled === true;
 const icreditConfig = readIcreditConfig(process['env']);
 const configurationErrors = validateServerConfig(serverConfig);
 if (configurationErrors.length > 0) {
@@ -81,31 +82,32 @@ const app = hasServerDependencies
       const resolveAdminUserId = createSupabaseAuthResolver(supabase);
       const storage = createSupabaseStorageService(supabase);
       const catalogRepository = createPostgresCatalogRepository(createPostgresClientFactory(pool));
-      const adminCatalogRepository = createPostgresAdminCatalogRepository(createPostgresClientFactory(pool));
+      const adminCatalogRepository = createPostgresAdminCatalogRepository(createPostgresClientFactory(pool), inventoryEnabled);
       const dashboardRepository = createPostgresDashboardRepository(createPostgresClientFactory(pool));
       const orderStatusRepository = createPostgresOrderStatusRepository(createPostgresClientFactory(pool));
       const commerceSettingsRepository = createPostgresCommerceSettingsRepository(createPostgresClientFactory(pool));
-      const commerceRepository = createPostgresCommerceRepository(createPostgresClientFactory(pool));
+      const commerceRepository = createPostgresCommerceRepository(createPostgresClientFactory(pool), inventoryEnabled);
       const catalogService = createCatalogService(
         catalogRepository,
         (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
       );
       return createApp({
+        chatDatabase: createPostgresClientFactory(pool),
         faqService: createFaqService(createPostgresClientFactory(pool)),
-        manualPaymentService: createManualPaymentService(createPostgresClientFactory(pool)),
-        orderService: createOrderService(createPostgresOrderRepository(createPostgresClientFactory(pool)),
+        manualPaymentService: createManualPaymentService(createPostgresClientFactory(pool), inventoryEnabled, serverConfig.inventoryBaselineAt),
+        orderService: createOrderService(createPostgresOrderRepository(createPostgresClientFactory(pool), inventoryEnabled),
           serverConfig.orderConfirmationTokenTtlSeconds && serverConfig.orderConfirmationTokenSecret ? {
             confirmationTokenTtlSeconds: serverConfig.orderConfirmationTokenTtlSeconds,
             confirmationTokenSecret: serverConfig.orderConfirmationTokenSecret,
           } : undefined, { bundlesEnabled: bundleOrderingEnabled(serverConfig) }),
-        icreditService: icreditConfig ? createIcreditService(createPostgresClientFactory(pool), icreditConfig) : null,
+        icreditService: icreditConfig ? createIcreditService(createPostgresClientFactory(pool), icreditConfig, undefined, inventoryEnabled) : null,
         notificationsService: createNotificationsService(createPostgresNotificationsRepository(createPostgresClientFactory(pool))),
-        inventoryAdminService: createInventoryAdminService(createPostgresInventoryAdminRepository(createPostgresClientFactory(pool))),
+        inventoryAdminService: inventoryEnabled ? createInventoryAdminService(createPostgresInventoryAdminRepository(createPostgresClientFactory(pool))) : undefined,
         operationsReportsService: createOperationsReportsService(createPostgresOperationsReportsRepository(createPostgresClientFactory(pool))),
         tasksService: createTasksService(createPostgresTasksRepository(createPostgresClientFactory(pool))),
         supabase,
         authSupabase,
-        inventoryService,
+        inventoryService: inventoryEnabled ? inventoryService : undefined,
         resolveAdminUserId,
         catalogService,
         eventGalleryService: createEventGalleryService(
@@ -122,7 +124,7 @@ const app = hasServerDependencies
         homeTasksService: createHomeTasksService(createPostgresHomeTasksRepository(createPostgresClientFactory(pool))),
         orderCorrectionService: createOrderCorrectionService(createPostgresClientFactory(pool)),
         orderStatusService: createOrderStatusService(orderStatusRepository),
-        commerceSettingsService: createCommerceSettingsService(commerceSettingsRepository),
+        commerceSettingsService: createCommerceSettingsService(commerceSettingsRepository, inventoryEnabled),
         commerceService: createCommerceService(commerceRepository, { bundlesEnabled: bundleOrderingEnabled(serverConfig) }),
         bundleOrderingEnabled: bundleOrderingEnabled(serverConfig),
         allowedOrigins: serverConfig.allowedOrigins,

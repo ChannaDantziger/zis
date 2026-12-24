@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Accordion, Alert, Badge, Button, Card, Group, Modal, Radio, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
-import { Link, useParams } from 'react-router-dom';
+import { TransitionReview } from '../admin-chat/TransitionReview.js';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { request } from '../../shared/api/http-client.js';
 import { ErrorState, LoadingState } from '../../shared/components/StateMessage.js';
 import { OrderStatusBadge, statusColors, statusIcons, statusLabels } from '../../shared/components/OrderStatusBadge.js';
@@ -18,6 +19,9 @@ const missing = 'לא צוין';
 
 export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { selectedOrderId?: string; itemImages?: HomeItem[] } = {}) {
   const params = useParams(), client = useQueryClient();
+  const location = useLocation(), navigate = useNavigate();
+  const review = !selectedOrderId ? location.state?.transition : null;
+  const closeReview = () => navigate(location.pathname, { replace: true, state: null });
   const orderId = selectedOrderId ?? params.orderId;
   const [correctionTarget, setCorrectionTarget] = useState<OrderStatus | null>(null);
   const [correctionNote, setCorrectionNote] = useState('');
@@ -26,9 +30,9 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
   const query = useQuery({ queryKey: ['order-details', orderId], gcTime: 0,
     queryFn: ({ signal }) => request<OrderDetails>(`/admin/orders/${encodeURIComponent(orderId ?? '')}`, { signal }) });
   const refresh = () => Promise.all(['order-details', 'orders', 'dashboard', 'home-orders', 'production'].map(key => client.invalidateQueries({ queryKey: [key] })));
-  const advance = useMutation({ mutationFn: ({ target, packageCount }: { target: OrderStatus; packageCount?: number }) => request<BulkStatusResponse>('/admin/orders/bulk-status', {
-    method: 'POST', body: JSON.stringify({ targetStatus: target, items: [{ orderId, version: query.data?.version, ...(packageCount ? { packageCount } : {}) }] }),
-  }), onSuccess: async data => { if (data.results.every(result => result.ok)) setPackageTarget(null); await refresh(); } });
+  const advance = useMutation({ mutationFn: ({ target, packageCount, version }: { target: OrderStatus; packageCount?: number; version?: string }) => request<BulkStatusResponse>('/admin/orders/bulk-status', {
+    method: 'POST', body: JSON.stringify({ targetStatus: target, items: [{ orderId, version: version ?? query.data?.version, ...(packageCount ? { packageCount } : {}) }] }),
+  }), onSuccess: async data => { if (data.results.every(result => result.ok)) { setPackageTarget(null); if (review) closeReview(); } await refresh(); } });
   const correction = useMutation({ mutationFn: (target: OrderStatus) => request(`/admin/orders/${encodeURIComponent(orderId ?? '')}/correct-status`, {
     method: 'POST', body: JSON.stringify({ targetStatus: target, version: query.data?.version, note: correctionNote.trim() || null, ...(resetPackages === null ? {} : { resetPackageCount: resetPackages }) }),
   }), onSuccess: async () => { setCorrectionTarget(null); setCorrectionNote(''); await refresh(); } });
@@ -41,6 +45,9 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
     {!selectedOrderId && <Button component={Link} to="/orders" variant="subtle" w="fit-content">חזרה להזמנות</Button>}
     <Group justify="space-between"><Title order={1}>פרטים · {order.orderNumber}</Title><OrderStatusBadge order={order} /></Group>
     {order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
+    {review && review.orderId === orderId && <TransitionReview key={location.key} order={order} target={review.target} count={review.count} busy={advance.isPending}
+      error={advance.error?.message ?? advanceFailure?.reason} onClose={closeReview}
+      onConfirm={(version,count) => advance.mutate({target:review.target,packageCount:count,version})} />}
     <ManualPaymentControl order={order} />
     <Card withBorder radius="lg"><Title order={2} mb="sm">מידע חשוב לשלב הזה</Title>{stageSummary(order)}</Card>
     {advance.isError && <Alert color="zisBrown">{advance.error.message}</Alert>}

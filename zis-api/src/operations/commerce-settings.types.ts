@@ -28,6 +28,10 @@ export interface AdminStoreClosure {
 }
 
 export interface AdminBusinessSettings {
+  inventoryEnabled?: boolean;
+  orderSupportPhone: string | null;
+  orderSupportEmail: string | null;
+  orderSupportWhatsapp: string | null;
   storeOpen: boolean;
   lockMode: 'open' | 'closed' | 'scheduled';
   lockMessage: string | null;
@@ -50,6 +54,9 @@ export interface AdminCommerceSettings {
 }
 
 export interface UpdateBusinessSettingsInput {
+  orderSupportPhone?: string | null;
+  orderSupportEmail?: string | null;
+  orderSupportWhatsapp?: string | null;
   storeOpen?: boolean;
   lockMode?: 'open' | 'closed' | 'scheduled';
   lockMessage?: string | null;

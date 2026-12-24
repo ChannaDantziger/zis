@@ -1,5 +1,9 @@
 # ERD וסכמת בסיס הנתונים למערכת ZIS
 
+עדכון 22.12.2026: [מיגרציה 025](../zis-db/migrations/025_catalog_soft_delete.sql) מוסיפה `products.deleted_at`, `catalog_bundles.is_deleted` ו־`catalog_bundles.deleted_at`, ואינדקס הפוך של `catalog_bundle_default_components(product_id,bundle_id)`. `products.is_deleted` כבר קיים. במוצר תאריך המחיקה נשמר לאחר שחזור מוסתר ונמחק בעת פרסום מחדש; הוא מאפשר להמשיך בחסימת הרכבים תלויים. רשומות ההזמנות וה־FK נשמרים. המיגרציה הוכנה בלבד.
+
+עדכון 21.12.2026: [מיגרציה 024](../zis-db/migrations/024_bundle_composition_modes.sql) מוסיפה `catalog_bundles.composition_mode`, טבלת `catalog_bundle_default_components` עם PK משולב של מארז ומוצר וכמות חיובית, ו־`order_bundles.composition_mode_snapshot`. מיגרציה זו הוכנה בלבד. [פרטי סכמת המארז](planning/BUNDLES_REMAINING_WORK_PLAN.md#database--שינויים-בסכמה).
+
 ## מטרת המסמך
 
 מסמך זה מגדיר את מבנה בסיס הנתונים הראשוני עבור ZIS. מיגרציה 014 מסירה את ישות שיטות המשלוח מהיעד; המסמך אינו הוכחה שהסכמה חלה במסד או תואמת למימוש.
