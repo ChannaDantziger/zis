@@ -33,14 +33,15 @@ export class CatalogStore {
     const now = Date.now();
     if (this.loading || now - this.lastImageRefresh < IMAGE_RETRY_COOLDOWN_MS) return;
     this.lastImageRefresh = now;
-    void this.load();
+    void this.load(this.page, true);
   }
   reset() { this.savedProductId = ''; this.generation++; this.loadSequence++; this.catalog = null; this.product = null; this.category = null; this.selectedCategoryId = ''; this.editorMode = 'basic'; this.page = 1; this.loading = false; this.saving = false; this.error = this.success = ''; }
-  async load(page = this.page) {
+  async load(page = this.page, freshImages = false) {
     const generation = this.generation, sequence = ++this.loadSequence;
     this.loading = true; this.error = ''; this.page = page;
     const params = new URLSearchParams({ page: String(page) });
     if (this.selectedCategoryId) params.set('categoryId', this.selectedCategoryId);
+    if (freshImages) params.set('freshImages', '1');
     try { const data = await request<ManagedCatalog>(`/admin/products?${params}`); runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.catalog = data; }); }
     catch (error) { runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.error = message(error); }); }
     finally { runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.loading = false; }); }

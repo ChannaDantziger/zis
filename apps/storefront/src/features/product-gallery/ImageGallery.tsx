@@ -27,7 +27,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
           {images.map((image, index) => <UnstyledButton key={image.imageId} onClick={() => setActiveImage(index)}
             aria-label={`הצגת ${image.altText || `תמונה ${index + 1}`}`} aria-pressed={index === activeImage}
             className={`product-gallery-thumbnail${index === activeImage ? ' is-active' : ''}`}>
-            <SafeImage src={image.url} alt="" w={86} h={64} fit="contain" />
+            <SafeImage loading="lazy" decoding="async" src={image.url} alt="" w={86} h={64} fit="contain" />
           </UnstyledButton>)}
         </Group>
       </>}
@@ -53,7 +53,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
     <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: columns }} spacing="lg">
       {images.map((image, index) => <UnstyledButton key={image.imageId} onClick={() => setSelected(index)}
         aria-label={`הגדלת ${image.altText || title}`} style={{ overflow: 'hidden', borderRadius: '0 0 0 var(--mantine-radius-md)' }}>
-        <AspectRatio ratio={4 / 3}><SafeImage src={image.url} alt={image.altText || title} fit="cover" /></AspectRatio>
+        <AspectRatio ratio={4 / 3}><SafeImage loading="lazy" decoding="async" src={image.url} alt={image.altText || title} fit="cover" /></AspectRatio>
       </UnstyledButton>)}
     </SimpleGrid>
     <Modal opened={Boolean(current)} onClose={() => setSelected(null)} title={title} size="xl" centered
@@ -71,7 +71,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
           <Group gap="xs" justify="center">{images.map((image, index) => <UnstyledButton key={image.imageId}
             onClick={() => setSelected(index)} aria-label={`בחירת ${image.altText || `תמונה ${index + 1}`}`} aria-pressed={index === selected}
             style={{ border: index === selected ? '2px solid var(--mantine-primary-color-filled)' : '2px solid transparent' }}>
-            <SafeImage src={image.url} alt="" w={60} h={48} fit="cover" />
+            <SafeImage loading="lazy" decoding="async" src={image.url} alt="" w={60} h={48} fit="cover" />
           </UnstyledButton>)}</Group>
         </>}
       </Stack>}

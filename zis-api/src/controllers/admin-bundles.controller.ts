@@ -12,7 +12,8 @@ export function createAdminBundlesController(repo: BundlesRepository, resolve: A
     if (user.status === 'unauthenticated') throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Authentication required');
     if (user.status === 'forbidden' || user.role !== 'operations_manager') throw new ApiError(403, 'OPERATIONS_MANAGER_REQUIRED', 'Operations manager access required');
     res.setHeader('Cache-Control', 'no-store');
-    await handler(req, res, user.adminUserId);
+    try { await handler(req, res, user.adminUserId); }
+    finally { if (req.method && req.method !== 'GET') storage?.invalidateAdminMediaCache?.(); }
   };
   return {
     list: guard(async (req, res) => {

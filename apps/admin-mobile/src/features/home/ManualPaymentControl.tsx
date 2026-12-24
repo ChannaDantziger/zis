@@ -1,5 +1,7 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconCash, IconRestore, IconCheck } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Alert, Button, Modal, Stack, Text, Textarea } from '@mantine/core';
+import { Alert, Modal, Stack, Text, Textarea } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OrderDetails } from '../../entities/admin.types.js';
 import { request } from '../../shared/api/http-client.js';
@@ -31,14 +33,14 @@ export function ManualPaymentControl({ order, inlineConfirm = false }: { order: 
         <Text>{action === 'confirm' ? 'אשרי רק לאחר שהתשלום התקבל בפועל מחוץ לאתר.' : 'הפעולה מבטלת את האישור הידני ומחזירה את ההזמנה להמתנה לתשלום. אין בה החזר כספי.'}</Text>
         <Textarea required label={action === 'confirm' ? 'כיצד התקבל התשלום?' : 'מדוע התשלום אינו מוסדר?'} description={action === 'confirm' ? 'למשל: מזומן או העברה בנקאית' : undefined} value={note} maxLength={1000} onChange={event => setNote(event.currentTarget.value)} />
         {mutation.isError && <Alert color="zisBrown" role="alert">{paymentError(mutation.error.message)}</Alert>}
-        <Button loading={mutation.isPending} disabled={!note.trim() || mutation.isSuccess} onClick={() => mutation.mutate()}>{action === 'confirm' ? 'אישור תשלום' : 'החזרה להמתנה'}</Button>
+        <IconAction icon={IconCheck} variant="filled" label={action === 'confirm' ? 'אישור תשלום' : 'החזרה להמתנה'} loading={mutation.isPending} disabled={!note.trim() || mutation.isSuccess} onClick={() => mutation.mutate()} />
       </Stack>
   );
   if (inlineConfirm) return canConfirm ? form : null;
   return <>
-    {canConfirm && <Button variant="light" onClick={() => open('confirm')}>אישור תשלום שהתקבל מחוץ לאתר</Button>}
-    {canRevert && <Button variant="light" color="zisBrown" onClick={() => open('revert')}>החזרה לממתינה לתשלום</Button>}
-    <Modal opened={action !== null} onClose={() => { if (!mutation.isPending) setAction(null); }} title={action === 'confirm' ? 'אישור תשלום חיצוני' : 'החזרה לממתינה לתשלום'}>
+    {canConfirm && <IconAction icon={IconCash} label="אישור תשלום שהתקבל מחוץ לאתר" onClick={() => open('confirm')} />}
+    {canRevert && <IconAction icon={IconRestore} label="החזרה לממתינה לתשלום" color="zisBrown" onClick={() => open('revert')} />}
+    <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={action !== null} onClose={() => { if (!mutation.isPending) setAction(null); }} title={action === 'confirm' ? 'אישור תשלום חיצוני' : 'החזרה לממתינה לתשלום'}>
       {form}
     </Modal>
   </>;

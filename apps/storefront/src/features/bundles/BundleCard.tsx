@@ -10,7 +10,7 @@ export function BundleCard({ bundle, products, initial, onOpen }: { bundle: Bund
   const fixed = bundle.compositionMode === 'fixed';
   return <Card className="product-card" withBorder p="md" h="100%">
     <button type="button" className="product-card-link" onClick={onOpen} aria-label={`פרטי ${bundle.name}`} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}>
-      <AspectRatio ratio={4 / 3}>{image ? <SafeImage src={image.url} alt={image.altText || bundle.name} fit="contain" /> : <Text c="dimmed">תמונה תתווסף בהמשך</Text>}</AspectRatio>
+      <AspectRatio ratio={4 / 3}>{image ? <SafeImage loading="lazy" decoding="async" src={image.url} alt={image.altText || bundle.name} fit="contain" /> : <Text c="dimmed">תמונה תתווסף בהמשך</Text>}</AspectRatio>
     </button>
     <Stack gap="xs" mt="md" flex={1}>
       <Title order={3} size="h4">{bundle.name}</Title>

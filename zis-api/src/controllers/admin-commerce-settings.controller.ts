@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { ApiError } from '../http/api-error.js';
+import { resolveConnectedRead, sendConnectedRead } from '../http/connected-read.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { CommerceSettingsService } from '../operations/commerce-settings.types.js';
 import { MAX_DELIVERY_ADVANCE_DAYS } from '../operations/delivery-horizon.js';
@@ -10,6 +11,11 @@ const LOCK_MODES = ['open', 'closed', 'scheduled'] as const;
 
 export function createAdminCommerceSettingsController(service: CommerceSettingsService, resolveAdminUserId: AdminUserResolver) {
   return {
+    getShell: withAdmin(resolveAdminUserId, async (_request, response) => {
+      await sendConnectedRead(response, () => service.getShellSettings(), payload => {
+        response.setHeader('Cache-Control', 'no-store'); response.status(200).json(payload);
+      });
+    }, true),
     get: withAdmin(resolveAdminUserId, async (_request, response) => {
       response.setHeader('Cache-Control', 'no-store');
       response.status(200).json(await service.getSettings());
@@ -77,9 +83,10 @@ function readRule(body: Record<string, unknown>) {
   return { shippingZoneId: uuid(body.shippingZoneId, 'shippingZoneId'), basePrice: money(body.basePrice, 'basePrice'), sizeFromSets, sizeToSets, sizeSurcharge: money(body.sizeSurcharge || '0', 'sizeSurcharge'), timeSurcharge: money(body.timeSurcharge || '0', 'timeSurcharge'), urgencySurcharge: money(body.urgencySurcharge || '0', 'urgencySurcharge'), isActive: requiredBoolean(body.isActive, 'isActive') };
 }
 
-function withAdmin(resolve: AdminUserResolver, handler: (request: Request, response: Response, adminUserId: string) => Promise<Response | void>) {
+function withAdmin(resolve: AdminUserResolver, handler: (request: Request, response: Response, adminUserId: string) => Promise<Response | void>, connectedRead = false) {
   return async (request: Request, response: Response): Promise<void> => {
-    const identity = await resolve(request);
+    const identity = connectedRead ? await resolveConnectedRead(request, response, resolve) : await resolve(request);
+    if (!identity) return;
     if (identity.status === 'unauthenticated') throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Authentication required');
     if (identity.status === 'forbidden') throw new ApiError(403, 'ADMIN_ACCESS_REQUIRED', 'Active admin access required');
     await handler(request, response, identity.adminUserId);

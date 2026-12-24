@@ -1,6 +1,7 @@
+import { IconAction } from '../shared/components/IconAction.js';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Button, Card, Group, Stack, Text, TextInput, Title } from '@mantine/core';
-import { IconAlertTriangle, IconChefHat, IconRefresh } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendar, IconChefHat, IconPrinter, IconRefresh } from '@tabler/icons-react';
 import { observer } from 'mobx-react-lite';
 import { Link } from 'react-router-dom';
 import { currentBusinessDate, request } from '../shared/api/http-client.js';
@@ -22,15 +23,15 @@ export const ProductionPage = observer(function ProductionPage() {
         <Title order={1}>מה צריך להכין</Title>
       </div></Group>
       <Group>
-        <Button component={Link} to={`/production/print?${new URLSearchParams({ date })}`} variant="default">רשימה להדפסה / PDF</Button>
-        <Button variant="subtle" leftSection={<IconRefresh size={16} />} loading={query.isFetching} onClick={() => query.refetch()}>רענון</Button>
+        <IconAction icon={IconPrinter} label="רשימה להדפסה / PDF"  to={`/production/print?${new URLSearchParams({ date })}`} variant="default" />
+        <IconAction icon={IconRefresh} label="רענון"  variant="subtle" loading={query.isFetching} onClick={() => query.refetch()} />
       </Group>
     </Group>
     <Group align="end">
       <TextInput type="date" label="תאריך ייצור / אספקה" value={date} onChange={(event) => {
         if (event.currentTarget.value) adminUiStore.setProductionDate(event.currentTarget.value);
       }} />
-      <Button variant="subtle" onClick={() => adminUiStore.setProductionDate(currentBusinessDate())}>חזרה להיום</Button>
+      <IconAction icon={IconCalendar} label="חזרה להיום"  variant="subtle" onClick={() => adminUiStore.setProductionDate(currentBusinessDate())} />
     </Group>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState message={query.error.message} /> :
       products?.length ? <Stack>{products.map((item) => <Card key={item.key} withBorder radius="lg">

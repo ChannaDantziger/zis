@@ -7,9 +7,11 @@ const catalogUrl = await loadSource('../src/features/catalog/catalog.store.ts', 
   mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl,
 });
 const { CatalogStore, catalogStore } = await import(catalogUrl);
+const thumbnailUrl = await loadSource('../src/features/catalog/product-thumbnail.ts');
 const mediaUrl = await loadSource('../src/features/catalog/catalog-media.store.ts', {
   mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl,
   './catalog.store.js': catalogUrl,
+  './product-thumbnail.js': thumbnailUrl,
 });
 const { CatalogMediaStore } = await import(mediaUrl);
 const product = { productId: 'product', categoryId: 'category', name: 'Fixture', description: null, setSize: 1, minimumSets: 1, status: 'draft', version: '1', variants: [], images: [] };

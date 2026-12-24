@@ -1,7 +1,8 @@
+import { IconAction } from '../../shared/components/IconAction.js';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Group, Modal, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
-import { IconAlertCircle, IconClock, IconCircleCheck } from '@tabler/icons-react';
+import { Alert, Card, Group, Modal, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { IconAlertCircle, IconCircleCheck, IconClock, IconDeviceFloppy, IconPlus } from '@tabler/icons-react';
 import { changeHomeTask, createHomeTask } from './home-data.js';
 import type { HomeTask, TaskStage } from './home.types.js';
 
@@ -30,7 +31,7 @@ export function HomeTasks({ tasks, error }: { tasks: HomeTask[]; error?: string 
       <SimpleGrid cols={{ base: 1, sm: 3 }}><TextInput label="מה צריך לעשות?" required maxLength={200} value={title} onChange={event => setTitle(event.currentTarget.value)} />
         <Textarea label="פרטים נוספים" maxLength={5000} value={description} onChange={event => setDescription(event.currentTarget.value)} />
         <Select label="מצב התחלתי" value={initial} data={STAGES} onChange={value => setInitial(value as TaskStage)} /></SimpleGrid>
-      <Button type="submit" mt="sm" loading={create.isPending} disabled={!title.trim() || Boolean(error)}>הוספת משימה</Button>
+      <IconAction icon={IconPlus} label="הוספת משימה"  type="submit" mt="sm" loading={create.isPending} disabled={!title.trim() || Boolean(error)} />
     </form>
     {create.isError && <Alert color="zisBrown" mt="sm">{create.error.message}</Alert>}
     <SimpleGrid cols={{ base: 1, sm: 3 }} mt="xl" spacing="sm">{STAGES.map(stage => <div className="home-task-column" data-task-stage={stage.value} key={stage.value}>
@@ -41,12 +42,12 @@ export function HomeTasks({ tasks, error }: { tasks: HomeTask[]; error?: string 
       </button>)}
       {!tasks.some(task => task.status === stage.value) && <Text size="sm" c="dimmed">אין משימות במצב זה</Text>}
     </div>)}</SimpleGrid>
-    <Modal opened={Boolean(selected)} onClose={() => setSelectedId(null)} title={selected?.title ?? 'פרטי משימה'} size="lg">
-      {selected && <Stack><Text size="sm">{selected.source === 'system' ? 'משימת מערכת' : 'משימה ידנית'} · מצב נוכחי: {labels[selected.status]}</Text>
+    <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={Boolean(selected)} onClose={() => setSelectedId(null)} title={selected?.title ?? 'פרטי משימה'} size="lg">
+      {selected && <Stack><Group justify="end"><IconAction icon={IconDeviceFloppy} label="שמירת מצב והערה (בראש הטופס)" tooltip="שמירת מצב והערה" variant="filled" loading={update.isPending} disabled={next === selected.status && !note.trim()} onClick={() => update.mutate()} /></Group><Text size="sm">{selected.source === 'system' ? 'משימת מערכת' : 'משימה ידנית'} · מצב נוכחי: {labels[selected.status]}</Text>
         <Title order={3}>כל מה שנכתב</Title><ol className="home-task-history">{selected.history.map((entry, index) => <li key={`${entry.createdAt}-${index}`}><b>{labels[entry.status]}</b> · {new Date(entry.createdAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}<Text>{entry.note || 'ללא הערה'}</Text></li>)}</ol>
         <Select label="מצב חדש" value={next} data={STAGES} onChange={value => setNext(value as TaskStage)} />
         <Textarea label="הערה למעבר או למצב הנוכחי" value={note} maxLength={5000} onChange={event => setNote(event.currentTarget.value)} />
-        <Button loading={update.isPending} disabled={next === selected.status && !note.trim()} onClick={() => update.mutate()}>שמירת מצב והערה</Button>
+        <IconAction icon={IconDeviceFloppy} label="שמירת מצב והערה" variant="filled" loading={update.isPending} disabled={next === selected.status && !note.trim()} onClick={() => update.mutate()} />
         {update.isError && <Alert color="zisBrown">{update.error.message}</Alert>}
       </Stack>}
     </Modal>

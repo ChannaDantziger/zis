@@ -1,4 +1,6 @@
-import { Alert, Badge, Button, Checkbox, Group, Image, NumberInput, Select, Stack, Text, Title } from '@mantine/core';
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconEqual, IconTrash } from '@tabler/icons-react';
+import { Alert, Badge, Checkbox, Group, Image, NumberInput, Select, Stack, Text, Title } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
 import { bundlesStore as bundles, type Bundle, type BundleCompositionMode } from './bundles.store.js';
 import type { ManagedProduct } from './catalog.types.js';
@@ -42,16 +44,16 @@ export const BundleCompositionEditor = observer(function BundleCompositionEditor
       {list.map(product => <Group key={product.productId} justify="space-between" wrap="wrap" align="center">
         <Group gap="xs" wrap="nowrap"><Checkbox aria-label={`בחירת ${product.name}`} checked={quantities.has(product.productId)} disabled={disabled}
           onChange={event => bundles.setComponentQuantity(product.productId, event.currentTarget.checked ? 1 : 0)} />
-          {product.images.find(image => image.imageType === 'primary')?.url && <Image w={48} h={48} fit="contain" radius="sm" src={product.images.find(image => image.imageType === 'primary')?.url} alt="" />}
+          {product.images.find(image => image.imageType === 'primary')?.url && <Image loading="lazy" decoding="async" w={48} h={48} fit="contain" radius="sm" src={product.images.find(image => image.imageType === 'primary')?.url} alt="" />}
           <Stack gap={2}><Text fw={600}>{product.name}</Text><Text size="xs" c="dimmed">{product.pricePerUnit === null ? 'מחיר טרם הוגדר' : `₪${product.pricePerUnit} ליחידה`}</Text>
             {!eligible(product) && <Badge color="gray" size="xs">נדרש פרסום מוצר</Badge>}</Stack></Group>
         <NumberInput aria-label={`כמות ${product.name} במארז אחד`} w={105} min={0} max={1_000_000} allowDecimal={false} disabled={disabled}
           value={quantities.get(product.productId) ?? 0} onChange={value => bundles.setComponentQuantity(product.productId, typeof value === 'number' ? value : 0)} />
       </Group>)}
-      {missing.map(component => <Group key={component.productId} justify="space-between"><Text size="sm" c="red">רכיב שהוגדר בעבר אינו זמין בקטגוריה ({component.quantity} יחידות)</Text><Button color="red" variant="light" disabled={disabled} onClick={() => bundles.setComponentQuantity(component.productId, 0)}>הסרת רכיב</Button></Group>)}
+      {missing.map(component => <Group key={component.productId} justify="space-between"><Text size="sm" c="red">רכיב שהוגדר בעבר אינו זמין בקטגוריה ({component.quantity} יחידות)</Text><IconAction icon={IconTrash} label="הסרת רכיב"  color="red" variant="light" disabled={disabled} onClick={() => bundles.setComponentQuantity(component.productId, 0)} /></Group>)}
       <Group justify="space-between"><Text fw={600} c={complete ? 'teal' : 'dimmed'}>{total} מתוך {form.unitCount} יחידות{total < form.unitCount ? ` – חסרות ${form.unitCount - total}` : total > form.unitCount ? ` – עודפות ${total - form.unitCount}` : ''}</Text>
         <Text fw={600}>{complete ? `₪${price.toFixed(2)} למארז` : 'מחיר מלא לאחר השלמת הרכב'}</Text></Group>
-      <Button variant="light" disabled={disabled || !components.length || components.length > form.unitCount || !!missing.length} onClick={distribute}>חלוקה שווה בין הנבחרים</Button>
+      <IconAction icon={IconEqual} label="חלוקה שווה בין הנבחרים"  variant="light" disabled={disabled || !components.length || components.length > form.unitCount || !!missing.length} onClick={distribute} />
       {!complete && <Text size="sm" c="orange">אפשר לשמור כטיוטה. פרסום מחייב הרכב מלא ומוצרים פעילים.</Text>}
     </>}
   </Stack>;

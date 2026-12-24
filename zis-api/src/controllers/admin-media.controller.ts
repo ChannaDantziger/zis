@@ -4,6 +4,7 @@ import {
   ALLOWED_MEDIA_TYPES,
   MAX_MEDIA_BYTES,
   PRODUCT_MEDIA_BUCKET,
+  MAX_THUMBNAIL_BYTES, isProductOriginalPath,
   type MediaBucket,
 } from '../contracts/media.contracts.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
@@ -24,6 +25,15 @@ export function createAdminMediaController(
 
     if (adminResolution.role !== 'operations_manager') throw new ApiError(403, 'OPERATIONS_MANAGER_REQUIRED', 'Operations manager access required');
     response.setHeader('Cache-Control', 'no-store');
+    if (request.path === '/admin/media/thumbnail') {
+      const original = request.header('X-File-Name');
+      if (!storage.uploadProductThumbnail) throw new ApiError(503, 'MEDIA_STORAGE_UNAVAILABLE', 'Thumbnail storage is unavailable');
+      if (!original || !isProductOriginalPath(original) || request.header('Content-Type') !== 'image/webp' || !Buffer.isBuffer(request.body) || !request.body.length || request.body.length > MAX_THUMBNAIL_BYTES) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product thumbnail');
+      }
+      response.status(201).json(await storage.uploadProductThumbnail(original, request.body));
+      return;
+    }
     const bucket = request.path.includes('event-gallery') ? 'zis-event-gallery' : PRODUCT_MEDIA_BUCKET;
     const contentType = request.header('Content-Type');
     const fileName = request.header('X-File-Name');

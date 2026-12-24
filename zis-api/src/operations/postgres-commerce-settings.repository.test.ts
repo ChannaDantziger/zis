@@ -89,3 +89,20 @@ test('order support settings can be saved, published, and cleared independently'
   assert.equal(status.orderSupportEmail, null);
   assert.equal(status.orderSupportWhatsapp, null);
 });
+
+test('shell settings query only support keys, uses existing validation and releases connection', async () => {
+  let calls = 0, released = false;
+  let value: unknown = 'invalid-email';
+  const client = { query: async (sql: string, params: unknown[]) => {
+    calls++;
+    assert.match(sql, /from public.system_defaults/);
+    assert.deepEqual(params, [['order_support_phone', 'order_support_email', 'order_support_whatsapp']]);
+    return { rows: [{ default_key: 'order_support_email', default_value: value }] };
+  }, release: () => { released = true; } } as unknown as SqlClient;
+  const repository = createPostgresCommerceSettingsRepository(async () => client);
+  assert.deepEqual(await repository.getShellSettings(), { orderSupportConfigured: false });
+  assert.equal(calls, 1); assert.ok(released);
+  value = 'test@example.invalid';
+  assert.deepEqual(await repository.getShellSettings(), { orderSupportConfigured: true });
+  assert.equal(calls, 2);
+});

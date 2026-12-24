@@ -1,4 +1,5 @@
 import { ApiError } from '../http/api-error.js';
+import { productThumbnailPath, isProductOriginalPath } from '../contracts/media.contracts.js';
 import { createCatalogManagementRepository } from './postgres-catalog-management.repository.js';
 import type { SqlClient, SqlClientFactory } from '../inventory/postgres-inventory.repository.js';
 import type {
@@ -106,7 +107,8 @@ async function createVariant(factory: SqlClientFactory, input: CreateVariantInpu
 }
 
 async function createImage(factory: SqlClientFactory, input: CreateImageInput, adminUserId: string) {
-  if (!input.storagePath.startsWith('zis-product-media/') || input.storagePath.includes('..')) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product image path');
+  if (!input.storagePath.startsWith('zis-product-media/') || input.storagePath.includes('..') || input.storagePath.endsWith('.thumb.webp')) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product image path');
+  if (input.thumbnailStoragePath && (!isProductOriginalPath(input.storagePath) || input.thumbnailStoragePath !== productThumbnailPath(input.storagePath))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product thumbnail path');
   return withTransaction(factory, async (client) => {
     const product = await client.query('select product_id,is_deleted from public.products where product_id=$1 for update', [input.productId]);
     if (!product.rows[0] || product.rows[0].is_deleted) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product not found');
@@ -134,6 +136,7 @@ async function createImage(factory: SqlClientFactory, input: CreateImageInput, a
     );
     const imageId = result.rows[0]?.id;
     if (!imageId) throw new Error('Product image creation failed');
+    if (input.thumbnailStoragePath) await client.query('update public.product_images set thumbnail_storage_path=$2 where product_image_id=$1', [imageId, input.thumbnailStoragePath]);
     await insertAudit(client, adminUserId, 'product_image.created', 'product_images', imageId, null, input);
     await publishIfReady(client, input.productId);
     return { imageId };
@@ -157,6 +160,7 @@ async function updateImage(factory: SqlClientFactory, input: UpdateImageInput, a
     );
     const before = beforeResult.rows[0];
     if (!before) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product image not found');
+    if (input.thumbnailStoragePath && (typeof before.storage_path !== 'string' || !isProductOriginalPath(before.storage_path) || input.thumbnailStoragePath !== productThumbnailPath(before.storage_path))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product thumbnail path');
     if (before.version !== input.version) throw new ApiError(409, 'CATALOG_VERSION_CONFLICT', 'התמונה השתנתה. רעננו לפני שמירה');
     if (input.isPrimary && before.image_type !== 'primary') {
       await client.query(`update public.product_images set image_type='gallery', updated_at=clock_timestamp()
@@ -175,6 +179,7 @@ async function updateImage(factory: SqlClientFactory, input: UpdateImageInput, a
     );
     const imageId = afterResult.rows[0]?.id;
     if (!imageId) throw new Error('Product image update failed');
+    if (input.thumbnailStoragePath) await client.query('update public.product_images set thumbnail_storage_path=$2 where product_image_id=$1', [imageId, input.thumbnailStoragePath]);
     await insertAudit(client, adminUserId, 'product_image.updated', 'product_images', imageId, before, input);
     return { imageId };
   });
@@ -234,14 +239,16 @@ async function setGalleryFeatured(factory: SqlClientFactory, id: string, actor: 
 
 async function deleteImage(factory: SqlClientFactory, id: string, actor: string) {
   return withTransaction(factory, async (client) => {
-    const product = await client.query<{ storage_path: string; is_deleted: boolean }>('select storage_path,is_deleted from public.product_images where product_image_id=$1 for update', [id]);
+    const product = await client.query<{ storage_path: string; thumbnail_storage_path?: string | null; is_deleted: boolean }>("select storage_path,is_deleted,to_jsonb(product_images)->>'thumbnail_storage_path' as thumbnail_storage_path from public.product_images where product_image_id=$1 for update", [id]);
     if (product.rows[0]) {
       const path = product.rows[0].storage_path;
-      if (product.rows[0].is_deleted) return { bucket: 'zis-product-media' as const, storagePath: path };
+      const thumbnail = product.rows[0].thumbnail_storage_path;
+      const result = { bucket: 'zis-product-media' as const, storagePath: path, ...(thumbnail ? { thumbnailStoragePath: thumbnail } : {}) };
+      if (product.rows[0].is_deleted) return result;
       const refs = await client.query<{ count: string }>('select count(*)::text as count from public.product_images where storage_path=$1 and not is_deleted', [path]);
       if (Number(refs.rows[0]?.count) > 1) throw new ApiError(409, 'MEDIA_SHARED', 'The image file is shared and cannot be deleted');
       await client.query('update public.product_images set is_deleted=true where product_image_id=$1', [id]);
-      return { bucket: 'zis-product-media' as const, storagePath: path };
+      return result;
     }
     const gallery = await client.query<{ storage_path: string; is_deleted: boolean }>('select storage_path,is_deleted from public.event_gallery_images where event_gallery_image_id=$1 for update', [id]);
     if (!gallery.rows[0]) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Image not found');

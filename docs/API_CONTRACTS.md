@@ -30,10 +30,11 @@
 | `GET /bundle-preview` | ציבורי | מארזים פעילים שאינם מחוקים או חסומים עקב מחיקת רכיב, עם תמונה וקטגוריה פעילה ומוצרים פשוטים בקטגוריותיהם; `categoryId` אופציונלי; מחירי יחידה ומלאי פיזי; `compositionMode`, `defaultComponents`, `compositionReady`; ללא נתיבי אחסון |
 | `GET /faq` | ציבורי | רשומות `active` לפי `sortOrder` |
 | `POST /admin/media/upload` | Admin | גוף בינארי; `X-Media-Bucket`, `X-File-Name`, `Content-Type`; העלאה חדשה וקבלת URL חתום קצר־תוקף |
+| `POST /admin/media/thumbnail` | operations_manager | WebP binary עד 200KiB, `X-File-Name` = נתיב מקור מוצר שנוצר בשרת; נגזרת בלתי נדרסת. לאחר 026, POST/PATCH מטא־דאטה של תמונת מוצר מקבלים `thumbnailStoragePath` אופציונלי, קשור לנתיב המקור; GET קטלוג Admin מציג `thumbnailSupported` ומעדיף נגזרת קיימת. |
 | `POST /admin/products/:id/images` | Admin | יצירת metadata לאחר העלאה מאומתת |
 | `PATCH /admin/product-images/:id` | Admin | alt, סדר, סוג או ארכוב לוגי; החלפה מתבצעת בהעלאה חדשה ואז עדכון metadata |
 | `POST /admin/products` | Admin | יצירת מוצר במצב טיוטה ורישום Audit |
-| `GET /admin/products` | מנהלת תפעול | `page` ו־`categoryId` אופציונלי מסוג UUID; עמוד של 25 מוצרים וספירה ללא מוצרים מחוקים, וכל הקטגוריות |
+| `GET /admin/products` | מנהלת תפעול | `page` ו־`categoryId` אופציונלי מסוג UUID; עמוד של 25 מוצרים וספירה ללא מוצרים מחוקים, וכל הקטגוריות; `freshImages=1` אופציונלי עוקף ומאפס מטמון חתימות ניהול בכשל תמונה |
 | `PATCH /admin/products/:id` | מנהלת תפעול | עריכת מוצר עם גרסה; `pricePerUnit` יכול להישאר `null` למוצר עם מחירי וריאציות. פרסום נבדק בשרת |
 | `GET /admin/categories/:categoryId/products/bulk` | מנהלת תפעול | `{ categoryId, categoryName, products }`; כל המוצרים הפשוטים שאינם מחוקים בקטגוריה, שם, מחיר ליחידה, תיאור, גודל סט, סטטוס וגרסה |
 | `PATCH /admin/categories/:categoryId/products/bulk` | מנהלת תפעול | `{ updates: [{ productId, version, pricePerUnit?, description?, setSize?, status? }] }` → `{ products, updated }`; `setSize` מספר שלם חיובי, `status` אחד ממצבי הפרסום הקיימים. בדיקת שיוך, גרסאות ותקינות פרסום; עדכון ו־Audit באותה טרנזקציה. `description: null` מסיר תיאור; שדה שלא נשלח נשמר. ניסיון חוזר על ערכים תואמים מוחזר ללא כתיבה נוספת |
@@ -93,6 +94,7 @@
 
 ## Admin תפעולי
 
+| `GET /admin/commerce/shell-settings` | Admin פעיל | `{ inventoryEnabled: boolean, orderSupportConfigured: boolean }`; Cache-Control: no-store; [הגדרות](ADMIN_COMMERCE_SETTINGS.md) |
 | `GET /admin/commerce/settings` | Admin פעיל | הגדרות עסק, אזורי משלוח, כללי תמחור וסגירות |
 | `PATCH /admin/commerce/settings` | מנהל תפעול | cutoff, שעת יציאה כללית, טווח הזמנה, סגירת חנות ומינימום סכום מוצרים להזמנה (ללא דמי משלוח) |
 | `POST/PATCH /admin/shipping/zones/:id` | מנהל תפעול | יצירת אזור מחייבת מחיר בסיס באותה פעולה; תוספות וכללי כמות ברירת מחדל מירושלים, ערך תוספת חסר = 0. עדכון אזור ושעת יציאה אזורית |
@@ -101,6 +103,7 @@
 
 | שיטה ונתיב | הרשאה | חוזה |
 |---|---|---|
+| `GET /admin/notifications/unread-count` | מנהל תפעול פעיל | `{ unreadCount: number }`, זהות מהשרת בלבד, Cache-Control: no-store; [התראות](ADMIN_NOTIFICATIONS.md) |
 | `GET /admin/dashboard?date=YYYY-MM-DD` | Admin פעיל | סיכום יום, משימות פתוחות, הזמנות הבאות וסיכום ייצור |
 | `GET /admin/orders?deliveryDate=YYYY-MM-DD` | Admin פעיל | שורות הזמנה, סינון/מיון, `allowedNextStatuses` ו־`version` |
 | `GET /admin/orders/page` | מנהל תפעול פעיל | `{ data, page, variants }`; עימוד 24 עד 50, מסנני יום/סטטוס/עיר/וריאציה ו־no-store; [פרטים](ADMIN_ORDERS.md) |

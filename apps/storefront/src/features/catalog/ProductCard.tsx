@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
     style={{ cursor: 'pointer' }} onClick={() => navigate(`/products/${product.productId}`)}
     onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/products/${product.productId}`); } }}>
       <AspectRatio ratio={4 / 3}>
-        {product.primaryImage ? <SafeImage src={product.primaryImage.url} alt={product.primaryImage.altText || product.name} fit="contain" />
+        {product.primaryImage ? <SafeImage loading="lazy" decoding="async" src={product.primaryImage.url} alt={product.primaryImage.altText || product.name} fit="contain" />
           : <Text c="dimmed" ta="center">תמונה תתווסף בהמשך</Text>}
       </AspectRatio>
     <Stack gap="xs" mt="md" flex={1}>

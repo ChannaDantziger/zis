@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Badge, Button, Card, Group, NumberInput, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Card, Group, NumberInput, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { IconDeviceFloppy, IconPencil, IconPlus, IconX } from '@tabler/icons-react';
+import { IconAction } from '../shared/components/IconAction.js';
 import { request } from '../shared/api/http-client.js';
 import { ErrorState, LoadingState } from '../shared/components/StateMessage.js';
 
@@ -29,7 +31,7 @@ export function FaqPage() {
   });
   const edit = (entry: FaqEntry) => { mutation.reset(); setDraft({ ...entry }); };
   return <Stack maw={900} mx="auto">
-    <Group justify="space-between"><Title order={1}>שאלות ותשובות</Title><Button disabled={mutation.isPending} onClick={() => edit({ ...EMPTY, sortOrder: (query.data?.items.length ?? 0) * 10 })}>הוספת שאלה</Button></Group>
+    <Group justify="space-between"><Title order={1}>שאלות ותשובות</Title><IconAction icon={IconPlus} label="הוספת שאלה" disabled={mutation.isPending} onClick={() => edit({ ...EMPTY, sortOrder: (query.data?.items.length ?? 0) * 10 })} /></Group>
     <Text c="dimmed">רק שאלות במצב מפורסמת מוצגות בחנות, לפי סדר התצוגה.</Text>
     {mutation.isError && <Alert color="zisBrown" title="השמירה נכשלה">{mutation.error.message}</Alert>}
     {draft && !draft.faqEntryId && <FaqForm draft={draft} pending={mutation.isPending} onChange={setDraft} onSave={() => mutation.mutate(draft)} onCancel={() => setDraft(null)} />}
@@ -40,7 +42,7 @@ export function FaqPage() {
         : <Card key={entry.faqEntryId} withBorder><Stack gap="xs">
           <Group justify="space-between"><Title order={2} size="h4">{entry.question}</Title><Badge>{STATUSES.find((status) => status.value === entry.status)?.label}</Badge></Group>
           <Text style={{ whiteSpace: 'pre-wrap' }}>{entry.answer}</Text><Text size="sm" c="dimmed">סדר תצוגה: {entry.sortOrder}</Text>
-          <Button variant="light" disabled={mutation.isPending} onClick={() => edit(entry)}>עריכה / שינוי פרסום</Button>
+          <Group justify="end"><IconAction icon={IconPencil} label={`עריכת שאלה ושינוי פרסום: ${entry.question}`} disabled={mutation.isPending} onClick={() => edit(entry)} /></Group>
         </Stack></Card>)}
     </>}
   </Stack>;
@@ -50,11 +52,11 @@ function FaqForm({ draft, pending, onChange, onSave, onCancel }: {
   draft: FaqEntry; pending: boolean; onChange: (entry: FaqEntry) => void; onSave: () => void; onCancel: () => void;
 }) {
   return <Card withBorder component="form" onSubmit={(event) => { event.preventDefault(); if (draft.question.trim() && draft.answer.trim() && !pending) onSave(); }}><Stack>
-    <Title order={2}>{draft.faqEntryId ? 'עריכת שאלה' : 'שאלה חדשה'}</Title>
+    <Group justify="space-between"><Title order={2}>{draft.faqEntryId ? 'עריכת שאלה' : 'שאלה חדשה'}</Title><IconAction icon={IconDeviceFloppy} type="submit" loading={pending} variant="filled" label={("שמירת שאלה") + ' (בראש הטופס)'} tooltip="שמירת שאלה" /></Group>
     <TextInput required maxLength={500} label="שאלה" disabled={pending} value={draft.question} onChange={(event) => onChange({ ...draft, question: event.currentTarget.value })} />
     <Textarea required autosize minRows={3} maxLength={10000} label="תשובה" disabled={pending} value={draft.answer} onChange={(event) => onChange({ ...draft, answer: event.currentTarget.value })} />
     <Group grow><Select label="פרסום" allowDeselect={false} disabled={pending} data={STATUSES} value={draft.status} onChange={(status) => status && onChange({ ...draft, status: status as FaqEntry['status'] })} />
       <NumberInput label="סדר תצוגה" min={0} allowDecimal={false} required disabled={pending} value={draft.sortOrder} onChange={(value) => onChange({ ...draft, sortOrder: Number(value) })} /></Group>
-    <Group><Button type="submit" loading={pending}>שמירת שאלה</Button><Button variant="subtle" disabled={pending} onClick={onCancel}>ביטול</Button></Group>
+    <Group><IconAction icon={IconDeviceFloppy} label="שמירת שאלה" variant="filled" type="submit" loading={pending} /><IconAction icon={IconX} label="ביטול"  variant="subtle" disabled={pending} onClick={onCancel} /></Group>
   </Stack></Card>;
 }

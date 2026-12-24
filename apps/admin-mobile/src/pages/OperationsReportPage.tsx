@@ -1,9 +1,10 @@
+import { IconAction } from '../shared/components/IconAction.js';
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { observer, useLocalObservable } from 'mobx-react-lite';
-import { Accordion, Alert, Badge, Button, Checkbox, Group, Image, NumberInput, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowRight, IconPrinter, IconRefresh } from '@tabler/icons-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Accordion, Alert, Badge, Checkbox, Group, Image, NumberInput, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { IconArrowRight, IconFilter, IconFilterOff, IconPrinter, IconRefresh, IconTruckDelivery } from '@tabler/icons-react';
+import { useSearchParams } from 'react-router-dom';
 import type { OperationReport, OperationReportKind, OperationReportOrder } from '../entities/operations-reports.types.js';
 import { BundleCount } from '../features/home/BundleCount.js';
 import { MAX_PACKAGE_COUNT, minimumPackageCount, packageCountError, packageCountFor, validPackageCount } from '../features/home/package-count.js';
@@ -78,23 +79,23 @@ const OperationsReportPage = observer(function OperationsReportPage({ kind }: { 
   };
   return <Stack className={`operations-report-page ${kind}-report`} gap="lg" maw={1000} mx="auto">
     <Group className="operations-report-controls" justify="space-between">
-      <Button component={Link} to="/orders" variant="subtle" leftSection={<IconArrowRight size={16} />}>חזרה להזמנות</Button>
+      <IconAction icon={IconArrowRight} label="חזרה להזמנות"  to="/orders" variant="subtle" />
       <Group>
-        <Button variant="default" loading={query.isFetching} leftSection={<IconRefresh size={16} />} onClick={() => query.refetch()}>רענון</Button>
-        {ui.selected.size > 0 && <Button disabled={ui.selected.size > MAX_SELECTION || query.isFetching} onClick={() => updateFilters(date, city, [...ui.selected].join(','))}>הכנת {ui.selected.size} הזמנות להדפסה</Button>}
-        <Button disabled={!query.isSuccess || query.isFetching || ui.selected.size > 0 || advanceMutation.isPending || (kind === 'packing' && (report?.orders ?? []).some(order => !validCount(order)))} loading={advanceMutation.isPending} leftSection={<IconPrinter size={16} />} onClick={printAndAdvance}>הדפסה / שמירה כ־PDF</Button>
+        <IconAction icon={IconRefresh} label="רענון"  variant="default" loading={query.isFetching} onClick={() => query.refetch()} />
+        {ui.selected.size > 0 && <IconAction icon={IconPrinter} label={`הכנת ${ui.selected.size} הזמנות להדפסה`}  disabled={ui.selected.size > MAX_SELECTION || query.isFetching} onClick={() => updateFilters(date, city, [...ui.selected].join(','))} />}
+        <IconAction icon={IconPrinter} label="הדפסה / שמירה כ־PDF"  disabled={!query.isSuccess || query.isFetching || ui.selected.size > 0 || advanceMutation.isPending || (kind === 'packing' && (report?.orders ?? []).some(order => !validCount(order)))} loading={advanceMutation.isPending} onClick={printAndAdvance} />
       </Group>
     </Group>
     <Group className="operations-report-controls" align="end">
       <TextInput type="date" label={dateLabel} value={date} onChange={(event) => updateFilters(event.currentTarget.value, city)} />
-      {(city || selectedIds) && <Button variant="light" onClick={() => updateFilters(date, '')}>ניקוי הסינון והצגת כל ההזמנות</Button>}
+      {(city || selectedIds) && <IconAction icon={IconFilterOff} label="ניקוי הסינון והצגת כל ההזמנות"  variant="light" onClick={() => updateFilters(date, '')} />}
       {city && <Badge>עיר: {city}</Badge>}{selectedIds && <Badge>מוצגות ההזמנות שנבחרו בלבד</Badge>}
     </Group>
     <Accordion className="operations-report-controls" variant="contained"><Accordion.Item value="filters"><Accordion.Control>סינון והדפסה של חלק מההזמנות</Accordion.Control><Accordion.Panel>
     <Group align="end">
       <TextInput label="סינון לפי עיר" value={ui.city} maxLength={120} onChange={(event) => ui.setCity(event.currentTarget.value)} />
-      <Button variant="default" onClick={() => updateFilters(date, ui.city)}>סינון</Button>
-      {selectedIds && <Button variant="subtle" onClick={() => updateFilters(date, city)}>כל ההזמנות המתאימות</Button>}
+      <IconAction icon={IconFilter} label="סינון"  variant="default" onClick={() => updateFilters(date, ui.city)} />
+      {selectedIds && <IconAction icon={IconFilterOff} label="כל ההזמנות המתאימות" onClick={() => updateFilters(date, city)} />}
     </Group>
     </Accordion.Panel></Accordion.Item></Accordion>
     <Text className="operations-report-controls" size="sm" c="dimmed">להדפסה חלקית, סמני עד {MAX_SELECTION} הזמנות ולחצי למעלה על הכנת ההזמנות להדפסה.</Text>
@@ -122,7 +123,7 @@ const OperationsReportPage = observer(function OperationsReportPage({ kind }: { 
           </Group>
           <Group mt="sm"><Badge color={order.status === 'cancelled' ? 'zisBrown' : 'blue'}>{statusLabels[order.status]}</Badge><Text size="sm">{kind === 'packing' ? 'תאריך אריזה' : 'יצאה'}: {kind === 'packing' ? formatDate(order.transitionedAt) : formatTime(order.transitionedAt)}</Text>
             {kind === 'delivery' && <Text size="sm">אריזות: {order.packageCount ?? 'לא תועד'}</Text>}
-            {kind === 'packing' && order.status === 'packed' && <Button className="operations-report-controls" size="xs" disabled={!validCount(order)} loading={advanceMutation.isPending} onClick={() => { if (window.confirm(`להעביר את הזמנה ${order.orderNumber} לסטטוס יצאה?`)) void advanceMutation.mutateAsync([order]); }}>העברה ידנית ליצאה</Button>}
+            {kind === 'packing' && order.status === 'packed' && <IconAction icon={IconTruckDelivery} label="העברה ידנית ליצאה" className="operations-report-controls" disabled={!validCount(order)} loading={advanceMutation.isPending} onClick={() => { if (window.confirm(`להעביר את הזמנה ${order.orderNumber} לסטטוס יצאה?`)) void advanceMutation.mutateAsync([order]); }} />}
           </Group>
           {kind === 'packing' && packageIndex === 0 && <NumberInput className="operations-report-controls" mt="sm" label="מספר אריזות למשלוח" description={`המינימום לפי תכולת ההזמנה הוא ${minimumPackageCount(order)}. הכמות תישמר במעבר ליצאה.`}
             value={countFor(order)} min={minimumPackageCount(order)} max={MAX_PACKAGE_COUNT} allowDecimal={false} allowNegative={false}

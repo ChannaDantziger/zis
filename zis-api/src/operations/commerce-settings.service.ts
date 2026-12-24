@@ -2,6 +2,7 @@ import type { CommerceSettingsRepository, CommerceSettingsService } from './comm
 
 export function createCommerceSettingsService(repository: CommerceSettingsRepository, inventoryEnabled = true): CommerceSettingsService {
   return {
+    getShellSettings: async () => ({ ...await repository.getShellSettings(), inventoryEnabled }),
     getSettings: async () => {
       const settings = await repository.getSettings();
       return { ...settings, business: { ...settings.business, inventoryEnabled } };

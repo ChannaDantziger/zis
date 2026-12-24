@@ -10,10 +10,11 @@ export interface ManagedProduct {
   setSize: number; pricePerUnit: string | null; availableItems: number; displayOrder: number; status: ProductStatus; version: string;
   isVisible: boolean; visibilityReasons: string[]; variants: ManagedVariant[]; images: ManagedImage[];
 }
-export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
+export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; thumbnailStoragePath?: string | null; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
 export interface ManagedGalleryImage { imageId: string; storagePath: string; isActive: boolean; isFeatured: boolean; sortOrder: number; }
 export interface ManagedCatalog {
-  data: ManagedProduct[]; categories: Array<{ categoryId: string; name: string; sortOrder: number; status: 'active' | 'hidden'; productCount?:number; previewImages?: Array<{productId:string;productName:string;storagePath:string;url?:string}> }>;
+  data: ManagedProduct[]; categories: Array<{ categoryId: string; name: string; sortOrder: number; status: 'active' | 'hidden'; productCount?:number; previewImages?: Array<{productId:string;productName:string;storagePath:string;thumbnailStoragePath?:string|null;url?:string}> }>;
+  thumbnailSupported?: boolean;
   page: number; pageSize: number; totalItems: number;
 }
 export interface UpdateProductInput {

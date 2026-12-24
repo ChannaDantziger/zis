@@ -105,6 +105,7 @@ test('an admin response from a replaced session is discarded before callers can 
   const { adminSessionStore } = await import(sessionUrl);
   const clientUrl = await loadSource('../src/shared/api/http-client.ts', {
     './business-date.js': dateUrl, '../../stores/admin-session.store.js': sessionUrl,
+    './performance.js': await loadSource('../src/shared/api/performance.ts'),
   });
   const { request } = await import(clientUrl);
   adminSessionStore.setSession('old-fixture');

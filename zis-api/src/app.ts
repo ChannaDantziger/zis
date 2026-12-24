@@ -16,6 +16,7 @@ import type { OperationsReportsService } from './operations-reports/operations-r
 import { DEFAULT_RATE_LIMIT_MAX_REQUESTS, DEFAULT_RATE_LIMIT_WINDOW_MS } from './constants/http.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { requestContext } from './middleware/request-context.js';
+import { requestPerformance } from './http/request-performance.js';
 import { createCorsMiddleware } from './middleware/cors.js';
 import { createRateLimitMiddleware } from './middleware/rate-limit.js';
 import { createHealthRouter } from './routes/health.routes.js';
@@ -94,6 +95,7 @@ export function createApp(dependencies: AppDependencies = {}) {
 
   app.disable('x-powered-by');
   app.use(requestContext);
+  app.use(requestPerformance);
   app.use(createCorsMiddleware(dependencies.allowedOrigins ?? []));
   app.use(createRateLimitMiddleware({
     windowMilliseconds: DEFAULT_RATE_LIMIT_WINDOW_MS,

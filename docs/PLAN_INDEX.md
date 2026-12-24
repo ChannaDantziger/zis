@@ -19,7 +19,7 @@
 | המשימה | נקודת התחלה |
 |---|---|
 | בניית החנות ושליפת מוצרים ותמונות | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P1–P4 |
-| קטלוג בניהול — ניווט בין מוצרים ועריכה מרוכזת של מחירים, תיאורים, כמות לסט ומצב פרסום לפי קטגוריה | [ניהול קטלוג ועריכה מרוכזת](ADMIN_CATALOG.md) · [חוזי API](API_CONTRACTS.md) |
+| קטלוג בניהול — ניווט בין מוצרים ועריכה מרוכזת בכרטיסיות למחירים, תיאורים, כמות לסט ומצב פרסום לפי קטגוריה | [ניהול קטלוג ועריכה מרוכזת](ADMIN_CATALOG.md) · [חוזי API](API_CONTRACTS.md) |
 | מחיקה לוגית של מוצר ומארז, שחזור וחסימת הרכבים תלויים | [אפיון והפעלה](ADMIN_CATALOG.md#מחיקה-לוגית-ושחזור--22122026) · [מארזים](ADMIN_BUNDLES.md) · [מיגרציה 025](../zis-db/migrations/025_catalog_soft_delete.sql) |
 | מארזים — ניהול, חנות, רכישה ותוכניות | [ניהול מארזים](ADMIN_BUNDLES.md), [מצב ובדיקת ענף 3](BUNDLE_PHASE_3_TESTING.md), [תוכניות הענפים](planning/BUNDLES_REMAINING_WORK_PLAN.md) |
 | מארזים — הרכב ברירת מחדל או הרכב קבוע | [אפיון ומימוש מקומי 21.12](planning/BUNDLES_REMAINING_WORK_PLAN.md#אפיון-הרכב-ברירת-מחדל-והרכב-קבוע--21122026); [מיגרציה 024](../zis-db/migrations/024_bundle_composition_modes.sql) לפני פריסה |
@@ -27,6 +27,7 @@
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
 | מלאי — השהיה, הגדרות והפעלה מחדש | [מדיניות מלאי, מימוש ובדיקות](INVENTORY_AND_STATUS.md) · [ניהול מלאי](ADMIN_INVENTORY.md) |
+| ביצועי ניהול וחנות — מדידה, מטמון תמונות ו־Lazy Loading | [מסלול היום: מדידות ותוכנית](ADMIN_HOME_IMPLEMENTATION.md) · [כללי פיתוח](GUIDELINES.md) |
 | ניהול, הכנה, אריזה ומשלוח | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P7 |
 | Docker, פריסה וגיבויים | [מדריך GitHub באתר](GITHUB_WEB_DEPLOYMENT.md), [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
 | פתיחת שיחת עבודה | [START_NEW_CHAT](START_NEW_CHAT.md) |
@@ -64,7 +65,7 @@
 | [ADMIN_MOBILE_SPEC](planning/ADMIN_MOBILE_SPEC.md) | שלושת מסכי הליבה בניהול נייד: מסלול היום, הזמנות וייצור | מפרט יעד והחלטות 24.09 |
 | [ADMIN_REDESIGN_PLAN](planning/ADMIN_REDESIGN_PLAN.md) · [תצוגת HTML](planning/ADMIN_REDESIGN_PLAN.html) | סקירת כלל הניהול, מפת מסכים ושערי אישור: תוכנית → מסכים → תכנון שרת → חיבור | תוכנית לאישור 10.11; אין שינוי יישום |
 | [ADMIN_OPERATIONS_INTEGRATION_PLAN](planning/ADMIN_OPERATIONS_INTEGRATION_PLAN.md) · [תצוגת HTML](planning/ADMIN_OPERATIONS_INTEGRATION_PLAN.html) | שילוב ששת מסכי “תפעול שוטף” במסלולים הקיימים, סדר עבודה, החלטות חדשות ותלויות | מסך הבית מומש בקוד; יתר המסכים מתוכננים |
-| [ADMIN_HOME_IMPLEMENTATION](ADMIN_HOME_IMPLEMENTATION.md) | מימוש מסך הבית `/`, קיצורים לדוחות, API, מיגרציה 018 וגבולות אימות | קוד מקומי; typecheck עבר 17.11; זרימות הזמנה ו־DB ישיר לא אומתו |
+| [ADMIN_HOME_IMPLEMENTATION](ADMIN_HOME_IMPLEMENTATION.md) | מסלול היום, API, מיגרציה 018, מדידות ותוכנית ביצועים | מימוש מקומי 24.12; Pool reuse חי אומת, guard Auth ו־role-only אומתו בחי, default בקוד; עומס, תמונות וחנות פתוחים |
 | [ADMIN_HOME_PREVIEW](planning/ADMIN_HOME_PREVIEW.html) · [CSS](planning/admin-home-preview.css) · [JS](planning/admin-home-preview.js) · [CSS משימות](planning/admin-home-tasks-preview.css) · [JS משימות](planning/admin-home-tasks-preview.js) | מסך בית B1.1 לאישור: “פרטים” מלאים עם תקציר לפי שלב, תיקון סטטוס סגור בתוך פרטים נוספים, כתובות לפי עיר, ייצור ומשימות; נתוני המחשה | מסך קודם להסבר קצר; 10.11 |
 | [ADMIN_ORDERS_PREVIEW](planning/ADMIN_ORDERS_PREVIEW.html) | מסך הזמנות B1.2: סינון, מיון, תמונות, צבעי שלב, קיבוץ משלוחים לפי אזור ופרטי הזמנה מלאים; נתוני המחשה | מסך לאישור 10.11 |
 | [OPERATIONS_DELIVERY_PLAN](planning/OPERATIONS_DELIVERY_PLAN.md) | תאריכי אספקה, סגירת חנות, סטטוסים, מסמכי PDF, התראות, הרשאות ועצי בדיקה | מפרט ותור עבודה 24.09 |
@@ -145,7 +146,7 @@
 | [BUNDLES_REMAINING_WORK_PLAN](planning/BUNDLES_REMAINING_WORK_PLAN.md) | אפיון ומימוש מקומי 21.12 להרכב ברירת מחדל והרכב קבוע, וענפים 3–5 לעגלה, הזמנה ותפעול |
 | [BUNDLES_COMPLETION_PLAN](planning/BUNDLES_COMPLETION_PLAN.md) | תוכנית סגירה לאישור מ־28.11: ייצור, הגנות אריזה, חוויית הוספה, משלוח ואימות מחובר |
 | [BUNDLE_PHASE_3_TESTING](BUNDLE_PHASE_3_TESTING.md) | מצב חלקי של ענף 3, דיווח על החלת 022 וניסוי מקומי שאושר על מסד החנות |
-| [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; קוד ובדיקות מקומיות 21.10, DB חי פתוח |
+| [ADMIN_UX_SIMPLIFICATION](ADMIN_UX_SIMPLIFICATION.md) | פישוט קטלוג/ניהול והסרת בחירת שיטת משלוח; כרטיסיות, פעולות אייקון בלבד ושמירה בראש/בתחתית 24.12; DB חי פתוח |
 | [ADMIN_OPERATION_REPORTS](ADMIN_OPERATION_REPORTS.md) | תוויות אריזה ודוחות אספקה לפי מוצרים פשוטים, כתובות ומספרי הזמנה; הדפסה ובחירה מדויקת; אימות חי פתוח |
 | [ADMIN_QUALITY_AUDIT](ADMIN_QUALITY_AUDIT.md) | הרשאות מנהל, התראות אישיות, בידוד Session ותאריכים; בדיקות ממוקדות מקומיות |
 | [ADMIN_PRODUCTION_REPORT](ADMIN_PRODUCTION_REPORT.md) | רשימת ייצור להדפסה/שמירה כ־PDF בדפדפן; תצוגה ריקה ופתיחת הדפסה אומתו, PDF עם נתונים פתוח |
@@ -211,6 +212,7 @@
 | [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; בעלת האתר דיווחה על החלה ב־09.12, טרם אומתה |
 | [024](../zis-db/migrations/024_bundle_composition_modes.sql) | מצבי הרכב, רכיבים מוגדרים מראש ו־Snapshot בהזמנה; הוכנה להפעלה ידנית |
 | [025](../zis-db/migrations/025_catalog_soft_delete.sql) | מחיקה לוגית, תאריך מחיקה ואינדקס תלויות; הוכנה להפעלה ידנית אחרי 024 |
+| [026](../zis-db/migrations/026_product_image_thumbnails.sql) | מטא־דאטה של נגזרות תמונות מוצר; הוכנה בלבד להפעלה ידנית אחרי 025. [הפעלה](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026) |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |

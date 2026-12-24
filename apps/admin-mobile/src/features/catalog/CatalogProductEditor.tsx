@@ -1,5 +1,7 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconArrowRight, IconDeviceFloppy, IconPlus, IconRefresh } from '@tabler/icons-react';
 import { observer } from 'mobx-react-lite';
-import { Badge, Button, Card, Group, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Badge, Card, Group, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { catalogStore as store } from './catalog.store.js';
 import { CatalogMediaEditor } from './CatalogMediaEditor.js';
 import type { ProductStatus } from './catalog.types.js';
@@ -23,7 +25,7 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
       <SegmentedControl aria-label="סוג עריכת מוצר" disabled={store.saving} value={store.editorMode}
         data={[{ value: 'basic', label: 'עריכה רגילה' }, { value: 'advanced', label: 'עריכה מתקדמת' }]}
         onChange={(value) => store.setEditorMode(value as 'basic' | 'advanced')} />
-      <Group><Button variant="subtle" disabled={store.saving} onClick={() => store.close()}>חזרה למוצרים</Button>
+      <Group><IconAction icon={IconArrowRight} label="חזרה למוצרים"  variant="subtle" disabled={store.saving} onClick={() => store.close()} />
         {form.productId && <DeleteCatalogItemButton kind="product" id={form.productId} disabled={disabled || store.productHasChanges} onDeleted={affected => {
           if (store.product?.productId !== form.productId) return;
           store.close(false); void store.load(); void bundlesStore.load(form.categoryId);
@@ -33,7 +35,7 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
     {form.productId && <Group><Badge color={form.isVisible ? 'green' : 'gray'}>{form.isVisible ? 'מוצג באתר' : 'לא מוצג באתר'}</Badge>
       {!form.isVisible && <Text size="sm" c="dimmed">{form.visibilityReasons.join(' · ')}</Text>}</Group>}
     <Card withBorder radius="lg" component="form" onSubmit={(event) => { event.preventDefault(); void store.saveProduct(); }}><Stack>
-      <Title order={2} size="h3">פרטי המוצר</Title>
+      <Group justify="space-between"><Title order={2} size="h3">פרטי המוצר</Title><IconAction icon={store.productNeedsRefresh ? IconRefresh : IconDeviceFloppy} type="submit" loading={store.saving} disabled={!form.categoryId || !form.name.trim()} variant="filled" label={(store.productNeedsRefresh ? 'רענון המוצר שנשמר' : form.productId ? 'שמירת שינויים' : 'שמירה והוספת תמונה') + ' (בראש הטופס)'} tooltip={store.productNeedsRefresh ? 'רענון המוצר שנשמר' : form.productId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'} /></Group>
       <TextInput disabled={disabled} label="שם המוצר" required maxLength={200} value={form.name} onChange={(event) => store.setProduct('name', event.currentTarget.value)} />
       <Textarea disabled={disabled} label="תיאור המוצר" autosize minRows={2} value={form.description ?? ''} onChange={(event) => store.setProduct('description', event.currentTarget.value || null)} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -49,10 +51,8 @@ export const CatalogProductEditor = observer(function CatalogProductEditor() {
         </SimpleGrid>
       </Stack>}
       {!form.productId && <Text size="sm" c="dimmed">לאחר השמירה הוסיפי תמונה. המוצר יוצג באתר כשהפרטים והתמונות יהיו מוכנים.</Text>}
-      <Group><Button type="submit" loading={store.saving} disabled={!form.categoryId || !form.name.trim()}>
-        {store.productNeedsRefresh ? 'רענון המוצר שנשמר' : form.productId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'}
-      </Button></Group>
-      <Button type="button" variant="light" loading={store.saving} disabled={store.productNeedsRefresh || !form.categoryId || !form.name.trim()} onClick={() => void store.saveProduct(true)}>שמירה והוספת מוצר נוסף</Button>
+      <Group><IconAction icon={store.productNeedsRefresh ? IconRefresh : IconDeviceFloppy} label={store.productNeedsRefresh ? 'רענון המוצר שנשמר' : form.productId ? 'שמירת שינויים' : 'שמירה והוספת תמונה'} type="submit" loading={store.saving} disabled={!form.categoryId || !form.name.trim()} /></Group>
+      <IconAction icon={IconPlus} label="שמירה והוספת מוצר נוסף"  type="button" variant="light" loading={store.saving} disabled={store.productNeedsRefresh || !form.categoryId || !form.name.trim()} onClick={() => void store.saveProduct(true)} />
     </Stack></Card>
     {form.productId && <CatalogMediaEditor />}
   </Stack>;

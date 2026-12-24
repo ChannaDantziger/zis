@@ -5,10 +5,11 @@ export interface ManagedProduct {
   isVisible: boolean; visibilityReasons: string[]; images: ManagedImage[];
   variants?: Array<{ productVariantId: string }>;
 }
-export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
+export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; thumbnailStoragePath?: string | null; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
 export interface ManagedGalleryImage { imageId: string; storagePath: string; url?: string; isActive: boolean; isFeatured: boolean; sortOrder: number; }
 export interface ManagedCatalog {
   data: ManagedProduct[]; categories: ManagedCategory[];
+  thumbnailSupported?: boolean;
   page: number; pageSize: number; totalItems: number;
 }
 export interface ManagedCategory { productCount?: number; previewImages?: Array<{ productId: string; productName: string; url?: string; storagePath: string }>; categoryId: string; name: string; sortOrder: number; status: 'active' | 'hidden'; }

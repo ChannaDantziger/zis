@@ -1,6 +1,8 @@
+import { IconAction } from '../shared/components/IconAction.js';
+import { IconDeviceFloppy } from '@tabler/icons-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Accordion, Alert, Button, Card, Checkbox, Group, NumberInput, Select, SimpleGrid, Stack, Switch, Tabs, Text, TextInput, Title } from '@mantine/core';
+import { Accordion, Alert, Card, Checkbox, Group, NumberInput, Select, SimpleGrid, Stack, Switch, Tabs, Text, TextInput, Title } from '@mantine/core';
 import { request } from '../shared/api/http-client.js';
 import type { AdminBusinessSettings, AdminCommerceSettings } from '../entities/admin.types.js';
 import { ErrorState, LoadingState } from '../shared/components/StateMessage.js';
@@ -39,7 +41,7 @@ function BusinessSettings({ value, onSave, saving, closures }: { closures: React
     event.preventDefault();
     if (!saving && form.maxAdvanceDays !== null) onSave({ storeOpen: form.storeOpen, lockMode: form.lockMode, lockMessage: form.lockMessage, minimumProductSubtotal: form.minimumProductSubtotal, maxAdvanceDays: form.maxAdvanceDays, dispatchTime: form.dispatchTime, sameDayCutoffTime: form.sameDayCutoffTime, workingDays: form.workingDays });
   }}><Stack>
-    <Title order={2}>החנות והזמנות</Title>
+    <Group justify="space-between"><Title order={2}>החנות והזמנות</Title><IconAction icon={IconDeviceFloppy} type="submit" loading={saving} variant="filled" label={("שמירת הגדרות החנות") + ' (בראש הטופס)'} tooltip="שמירת הגדרות החנות" /></Group>
     <Text size="sm" c="dimmed">השינויים נכנסים לתוקף לאחר שמירה.</Text>
     <Switch label="קבלת הזמנות בחנות" disabled={saving} checked={form.storeOpen && form.lockMode === 'open'} onChange={(event) => {
       const open = event.currentTarget.checked;
@@ -53,25 +55,25 @@ function BusinessSettings({ value, onSave, saving, closures }: { closures: React
       <TextInput type="time" label="עד איזו שעה אפשר להזמין להיום?" required disabled={saving} value={form.sameDayCutoffTime} onChange={(event) => set('sameDayCutoffTime', event.currentTarget.value)} />
     </SimpleGrid>
     <Checkbox.Group label="ימי חלוקה" value={form.workingDays} onChange={(next) => set('workingDays', next)}><Group mt="xs">{days.map((day) => <Checkbox key={day.value} value={day.value} label={day.label} disabled={saving} />)}</Group></Checkbox.Group>
-    <Group><Button type="submit" loading={saving}>שמירת הגדרות החנות</Button></Group>
+    <Group><IconAction icon={IconDeviceFloppy} label="שמירת הגדרות החנות" variant="filled" type="submit" loading={saving} /></Group>
   </Stack></form>
     <form onSubmit={(event) => {
       event.preventDefault();
       if (!saving) onSave({ orderSupportPhone: form.orderSupportPhone, orderSupportEmail: form.orderSupportEmail, orderSupportWhatsapp: form.orderSupportWhatsapp });
     }}><Stack>
-      <Title order={3}>פרטי קשר אחרי הזמנה</Title>
+      <Group justify="space-between"><Title order={3}>פרטי קשר אחרי הזמנה</Title><IconAction icon={IconDeviceFloppy} type="submit" loading={saving} variant="filled" label={("שמירת פרטי הקשר") + ' (בראש הטופס)'} tooltip="שמירת פרטי הקשר" /></Group>
       <Text size="sm" c="dimmed">הפרטים יוצגו ללקוחות במסך ההזמנה ובמקרה של קושי בתשלום.</Text>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <TextInput type="tel" label="טלפון ליצירת קשר" maxLength={40} disabled={saving} value={form.orderSupportPhone ?? ''} onChange={(event) => set('orderSupportPhone', event.currentTarget.value || null)} />
         <TextInput type="tel" label="וואטסאפ ליצירת קשר" description="מספר עם קידומת מדינה, למשל ‎+972 בלי האפס הראשון" maxLength={40} disabled={saving} value={form.orderSupportWhatsapp ?? ''} onChange={(event) => set('orderSupportWhatsapp', event.currentTarget.value || null)} />
         <TextInput type="email" label="מייל ליצירת קשר" maxLength={254} disabled={saving} value={form.orderSupportEmail ?? ''} onChange={(event) => set('orderSupportEmail', event.currentTarget.value || null)} />
       </SimpleGrid>
-      <Group><Button type="submit" loading={saving}>שמירת פרטי הקשר</Button></Group>
+      <Group><IconAction icon={IconDeviceFloppy} label="שמירת פרטי הקשר" variant="filled" type="submit" loading={saving} /></Group>
     </Stack></form>
     <Accordion variant="contained"><Accordion.Item value="advanced"><Accordion.Control>הגדרות מתקדמות</Accordion.Control><Accordion.Panel><Stack>
       <Select label="מצב נעילה" allowDeselect={false} disabled={saving} data={[{ value: 'open', label: 'פתוחה' }, { value: 'closed', label: 'סגורה' }, { value: 'scheduled', label: 'מתוזמנת' }]} value={form.lockMode} onChange={(value) => value && set('lockMode', value as AdminBusinessSettings['lockMode'])} />
       <Text size="sm" c="dimmed">אזור זמן: {form.businessTimezone}</Text>
-      <Button type="submit" form="business-settings-form" disabled={saving}>שמירת הגדרות החנות</Button>
+      <IconAction icon={IconDeviceFloppy} label="שמירת הגדרות החנות" variant="filled" type="submit" form="business-settings-form" disabled={saving} />
       {closures}
     </Stack></Accordion.Panel></Accordion.Item></Accordion>
   </Stack></Card>;

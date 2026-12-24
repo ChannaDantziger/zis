@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import { request } from '../../shared/api/http-client.js';
 import { catalogStore } from './catalog.store.js';
 import type { ManagedImage, ManagedProduct } from './catalog.types.js';
+import { createProductThumbnail } from './product-thumbnail.js';
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export class CatalogMediaStore {
@@ -15,7 +16,7 @@ export class CatalogMediaStore {
   isPrimary = false;
   altText = '';
   sortOrder = 0;
-  uploaded: { storagePath: string; url: string } | null = null;
+  uploaded: { storagePath: string; url: string; thumbnailStoragePath?: string } | null = null;
   saving = false;
   error = '';
   success = '';
@@ -60,7 +61,16 @@ export class CatalogMediaStore {
           if (generation !== this.generation) return;
           runInAction(() => { this.uploaded = uploaded; });
         }
-        await request(`/admin/products/${productId}/images`, { method: 'POST', body: JSON.stringify({ storagePath: this.uploaded!.storagePath, altText: this.altText || catalogStore.product?.name || '', sortOrder: this.sortOrder, isPrimary: this.isPrimary }) });
+        if (catalogStore.catalog?.thumbnailSupported && this.file && !this.uploaded!.thumbnailStoragePath) {
+          const thumbnail = await createProductThumbnail(this.file);
+          if (generation !== this.generation) return;
+          if (thumbnail) {
+            const derivative = await request<{ storagePath: string }>('/admin/media/thumbnail', { method: 'POST', body: thumbnail, headers: { 'Content-Type': 'image/webp', 'X-File-Name': this.uploaded!.storagePath } });
+            if (generation !== this.generation) return;
+            runInAction(() => { this.uploaded!.thumbnailStoragePath = derivative.storagePath; });
+          }
+        }
+        await request(`/admin/products/${productId}/images`, { method: 'POST', body: JSON.stringify({ storagePath: this.uploaded!.storagePath, thumbnailStoragePath: this.uploaded!.thumbnailStoragePath, altText: this.altText || catalogStore.product?.name || '', sortOrder: this.sortOrder, isPrimary: this.isPrimary }) });
       }
       if (generation !== this.generation) return;
       runInAction(() => { this.metadataSaved = true; });

@@ -5,7 +5,6 @@ import { useMediaQuery } from '@mantine/hooks';
 import { IconBell } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { currentBusinessDate, request } from '../../shared/api/http-client.js';
-import type { Dashboard } from '../../entities/admin.types.js';
 import type { DisplayStage } from './order-stage.js';
 import { ErrorState, LoadingState } from '../../shared/components/StateMessage.js';
 import { HomeStageChart } from './HomeStageChart.js';
@@ -13,6 +12,7 @@ import { HomeProductionChart } from './HomeProductionChart.js';
 import { HomeCityChart } from './HomeCityChart.js';
 import { HomeTasks } from './HomeTasks.js';
 import { getHomeOrders, getHomeTasks, range } from './home-data.js';
+import { useHomePerformance } from './useHomePerformance.js';
 import { DetailedOrderPage } from './DetailedOrderPage.js';
 import './home.css';
 
@@ -29,13 +29,15 @@ export function HomeDashboardPage() {
   const productionQuery = useQuery({ queryKey: ['home-orders', productionFrom, productionTo], queryFn: ({ signal }) => getHomeOrders(productionFrom, productionTo, signal) });
   const cityQuery = useQuery({ queryKey: ['home-orders', cityFrom, cityTo], queryFn: ({ signal }) => getHomeOrders(cityFrom, cityTo, signal) });
   const taskQuery = useQuery({ queryKey: ['home-tasks'], queryFn: ({ signal }) => getHomeTasks(signal) });
-  const summaryQuery = useQuery({ queryKey: ['dashboard', today], queryFn: ({ signal }) => request<Dashboard>(`/admin/dashboard?date=${today}`, { signal }) });
+  const summaryQuery = useQuery({ queryKey: ['dashboard', 'unread-notifications'], queryFn: ({ signal }) => request<{ unreadCount: number }>('/admin/notifications/unread-count', { signal }) });
+  useHomePerformance({ orders: todayQuery.isSuccess, production: productionQuery.isSuccess,
+    cities: cityQuery.isSuccess, tasks: taskQuery.isSuccess, notifications: summaryQuery.isSuccess });
   const todayOrders = todayQuery.data?.orders ?? [];
   const activeToday = todayOrders.filter(order => order.status !== 'cancelled');
   const activeTasks = (taskQuery.data ?? []).filter(task => task.status !== 'closed');
   return <Stack gap="lg" className="home-page">
     <Group justify="space-between" align="end"><div><Text size="sm" c="dimmed">מסלול היום · {today}</Text><Title order={1}>בוקר טוב, מתחילים לזוז</Title><Text c="dimmed">ההזמנות, ההכנות והמשימות של היום.</Text></div>
-      <Button component={Link} to="/notifications" variant="light" leftSection={<IconBell size={16} />}>{summaryQuery.data?.unreadNotificationCount ?? 0} התראות שלא נקראו</Button></Group>
+      <Button component={Link} to="/notifications" variant="light" leftSection={<IconBell size={16} />}>{summaryQuery.data?.unreadCount ?? 0} התראות שלא נקראו</Button></Group>
     {todayQuery.isPending ? <LoadingState /> : todayQuery.isError ? <ErrorState message={todayQuery.error.message} /> : <>
       <SimpleGrid cols={{ base: 2, sm: 4 }}>
         <Metric label="הזמנות היום" count={activeToday.length} note="לא כולל הזמנות שבוטלו" emphasis />
@@ -56,7 +58,7 @@ export function HomeDashboardPage() {
       <Card withBorder radius="lg" className="home-panel home-reserved"><Title order={2}>חוסרים וחריגים</Title><Text c="dimmed">נגדיר יחד בהמשך.</Text></Card>
     </SimpleGrid>
     {taskQuery.isPending ? <LoadingState /> : <HomeTasks tasks={taskQuery.data ?? []} error={taskQuery.isError ? taskQuery.error.message : undefined} />}
-    <Modal opened={Boolean(openOrderId)} onClose={() => setOpenOrderId(null)} title="פרטי הזמנה" size="xl" fullScreen={Boolean(mobile)}>
+    <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={Boolean(openOrderId)} onClose={() => setOpenOrderId(null)} title="פרטי הזמנה" size="xl" fullScreen={Boolean(mobile)}>
       {openOrderId && <DetailedOrderPage selectedOrderId={openOrderId} itemImages={todayOrders.find(order => order.orderId === openOrderId)?.items ?? productionQuery.data?.orders.find(order => order.orderId === openOrderId)?.items ?? cityQuery.data?.orders.find(order => order.orderId === openOrderId)?.items ?? []} />}
     </Modal>
     {summaryQuery.isError && <Alert color="zisBrown">מונה ההתראות אינו זמין כרגע.</Alert>}

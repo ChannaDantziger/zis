@@ -6,6 +6,7 @@ import type { CommerceSettingsService } from '../operations/commerce-settings.ty
 export function createAdminCommerceSettingsRouter(service: CommerceSettingsService, resolveAdminUserId: AdminUserResolver): Router {
   const router = Router();
   const controller = createAdminCommerceSettingsController(service, resolveAdminUserId);
+  router.get('/admin/commerce/shell-settings', controller.getShell);
   router.get('/admin/commerce/settings', controller.get);
   router.patch('/admin/commerce/settings', controller.updateBusiness);
   router.post('/admin/shipping/zones', controller.createZone);

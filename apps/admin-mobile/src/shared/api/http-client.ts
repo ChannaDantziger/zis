@@ -1,6 +1,18 @@
+import { startApiTiming } from './performance.js';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const timing = startApiTiming(path, init?.method ?? 'GET');
+  let outcome: 'success' | 'failed' = 'failed';
+  try {
+    const payload = await requestCore<T>(path, init, timing);
+    outcome = 'success';
+    return payload;
+  } finally { timing?.finish(outcome); }
+}
+
+async function requestCore<T>(path: string, init?: RequestInit, timing?: ReturnType<typeof startApiTiming>): Promise<T> {
   const token = adminSessionStore.accessToken;
   let response: Response;
   try {
@@ -8,6 +20,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers },
     });
+    timing?.headers(response);
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error('לא ניתן להתחבר לשרת. ודאי ששרת ה־API פעיל ושכתובת החיבור שלו מוגדרת נכון.');

@@ -1,3 +1,5 @@
+import { IconAction } from '../shared/components/IconAction.js';
+import { IconArrowRight } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { Link, useParams } from 'react-router-dom';
@@ -26,13 +28,13 @@ export function OrderDetailsPage({ selectedOrderId }: { selectedOrderId?: string
     onSuccess: () => { setPackageDialogOpen(false); for (const key of ['order-details', 'orders', 'orders-status-count', 'dashboard', 'production']) client.invalidateQueries({ queryKey: [key] }); },
   });
   if (query.isPending) return <LoadingState />;
-  if (query.isError) return <Stack>{!selectedOrderId && <Button component={Link} to="/orders" variant="subtle">חזרה להזמנות</Button>}<ErrorState message={query.error.message} /></Stack>;
+  if (query.isError) return <Stack>{!selectedOrderId && <IconAction icon={IconArrowRight} label="חזרה להזמנות"  to="/orders" variant="subtle" />}<ErrorState message={query.error.message} /></Stack>;
   const order = query.data;
   const target = order.allowedNextStatuses[0];
   const address = order.deliveryAddress;
   const failure = mutation.data?.results.find((result) => !result.ok);
   return <Stack gap="lg" maw={900} mx="auto">
-    <Group justify="space-between">{!selectedOrderId && <Button component={Link} to="/orders" variant="subtle">חזרה להזמנות</Button>}<OrderStatusBadge order={order} /></Group>
+    <Group justify="space-between">{!selectedOrderId && <IconAction icon={IconArrowRight} label="חזרה להזמנות"  to="/orders" variant="subtle" />}<OrderStatusBadge order={order} /></Group>
     <Title order={1}>הזמנה {order.orderNumber}</Title>{order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
     <ManualPaymentControl order={order} />
     <Group><Text fw={700}>₪ {order.total}</Text><Text>אספקה: {order.deliveryDate}</Text><Text>{paymentLabels[order.paymentStatus] ?? order.paymentStatus}</Text></Group>

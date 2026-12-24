@@ -42,26 +42,48 @@ test('category filter is validated before catalog data access', async () => {
   assert.deepEqual(f.calls, [[2, undefined, id]]);
 });
 
-test('category pagination applies the same scope to the count and the page in a read-only snapshot', async () => {
+test('category pagination applies the same scope to count and page in one consistent statement', async () => {
   const statements: Array<{ sql: string; values?: unknown[] }> = [];
   let released = false;
+  const row = { total: '31', categories: [{ categoryId: id, name: 'Category', previewImages: [] }],
+    data: [{ productId: id, categoryId: id }] };
   const client = { query: async (sql: string, values?: unknown[]) => {
     statements.push({ sql, values });
-    return { rows: sql.includes('count(*)') ? [{ total: '31' }] : sql.includes('as product') ? [{ product: { productId: id, categoryId: id } }] : [] };
+    return { rows: [row] };
   }, release: () => { released = true; } } as unknown as SqlClient;
   const result = await createCatalogManagementRepository(async () => client).listProducts(2, undefined, id);
-  const count = statements.find((statement) => statement.sql.includes('count(*)'))!;
-  const products = statements.find((statement) => statement.sql.includes('as product'))!;
-  assert.deepEqual(count.values, [null, id]);
-  assert.match(count.sql, /category_id=\$2/);
-  assert.match(count.sql, /not is_deleted/);
-  assert.deepEqual(products.values, [25, 25, null, id]);
-  assert.match(products.sql, /p\.category_id=\$4/);
-  assert.match(products.sql, /where not p\.is_deleted/);
+  assert.equal(statements.length, 1);
+  const { sql, values } = statements[0];
+  assert.deepEqual(values, [25, 25, null, id]);
+  assert.match(sql, /with count_row as/);
+  assert.match(sql, /where not is_deleted and \(\$3::uuid is null or product_id=\$3\) and \(\$4::uuid is null or category_id=\$4\)/);
+  assert.match(sql, /where not p\.is_deleted and \(\$3::uuid is null or p\.product_id=\$3\) and \(\$4::uuid is null or p\.category_id=\$4\)/);
+  assert.match(sql, /limit \$1 offset \$2/);
+  assert.match(sql, /jsonb_agg\(p\.product order by p\.display_order,p\.product_name,p\.product_id\)/);
+  assert.match(sql, /jsonb_agg\(to_jsonb\(c\) order by c\."sortOrder",c\.name,c\."categoryId"\)/);
   assert.equal(result.totalItems, 31); assert.equal(result.page, 2);
-  assert.match(statements[0]!.sql, /read only/); assert.equal(statements.at(-1)?.sql, 'commit');
+  assert.deepEqual(result.data, row.data); assert.deepEqual(result.categories, row.categories);
   assert.equal(released, true);
 });
+
+test('empty catalog page retains total and categories; failed SELECT releases without transaction commands', async () => {
+  for (const fails of [false, true]) {
+    let calls = 0, released = false;
+    const categories = [{ categoryId: id, name: 'Category', previewImages: [] }];
+    const client = { query: async (_sql: string, values?: unknown[]) => {
+      calls++;
+      assert.deepEqual(values, [25, 100, id, null]);
+      if (fails) throw new Error('fixture read failed');
+      return { rows: [{ total: '3', categories, data: [] }] };
+    }, release: () => { released = true; } } as unknown as SqlClient;
+    const repo = createCatalogManagementRepository(async () => client);
+    if (fails) await assert.rejects(repo.listProducts(5, id), /fixture read failed/);
+    else assert.deepEqual(await repo.listProducts(5, id), { data: [], categories, page: 5, pageSize: 25, totalItems: 3 });
+    assert.equal(calls, 1);
+    assert.ok(released);
+  }
+});
+
 test('variant edits cannot overwrite inventory or internal product code', async () => {
   const f = fixture();
   await f.controller.updateVariant({ params: { productVariantId: id }, body: { name: ' שוקולד ', pricePerUnit: '24.5', lowStockThresholdSets: 3, defaultProductionQuantitySets: 10, status: 'hidden', version, availableSets: 999, productCode: 'spoofed' } } as never, f.response);

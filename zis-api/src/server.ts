@@ -12,7 +12,7 @@ import { createInventoryAdminService } from './inventory-admin/inventory-admin.s
 import { createPostgresInventoryAdminRepository } from './inventory-admin/postgres-inventory-admin.repository.js';
 import { createOperationsReportsService } from './operations-reports/operations-reports.service.js';
 import { createPostgresOperationsReportsRepository } from './operations-reports/postgres-operations-reports.repository.js';
-import { readServerConfig, validateServerConfig } from './config/server-config.js';
+import { getPoolPolicy, readServerConfig, validateServerConfig } from './config/server-config.js';
 import { createSupabaseServerClient } from './auth/supabase.client.js';
 import { createSupabaseAuthResolver } from './auth/supabase-auth.resolver.js';
 import { DEFAULT_PORT } from './constants/http.js';
@@ -76,10 +76,20 @@ const app = hasServerDependencies
   ? (() => {
       const supabase = createSupabaseServerClient();
       const authSupabase = createSupabaseServerClient();
-      const pool = createPostgresPool({ connectionString: databaseUrl as string });
+      // Approved 60s default; explicit 10s override is the rollback.
+      const poolPolicy = getPoolPolicy(serverConfig);
+      const pool = createPostgresPool({ connectionString: databaseUrl as string,
+        idleTimeoutMillis: poolPolicy.idleTimeoutMillis });
+      console.info(JSON.stringify({ event: 'db-pool-config',
+        applicationMode: poolPolicy.applicationMode, databaseTarget: poolPolicy.databaseTarget,
+        idleTimeoutSource: poolPolicy.idleTimeoutSource,
+        idleTimeoutMillis: pool.options.idleTimeoutMillis, max: pool.options.max }));
       const repository = createPostgresInventoryRepository(createPostgresClientFactory(pool));
       const inventoryService = createInventoryService(repository);
-      const resolveAdminUserId = createSupabaseAuthResolver(supabase);
+      const sharePendingReads = serverConfig.authSharePendingReads === true;
+      const sharePendingRoles = serverConfig.authSharePendingRoles === true;
+      console.info(JSON.stringify({ event: 'auth-performance-config', sharePendingReads, sharePendingRoles: sharePendingReads || sharePendingRoles }));
+      const resolveAdminUserId = createSupabaseAuthResolver(supabase, sharePendingReads, sharePendingRoles);
       const storage = createSupabaseStorageService(supabase);
       const catalogRepository = createPostgresCatalogRepository(createPostgresClientFactory(pool));
       const adminCatalogRepository = createPostgresAdminCatalogRepository(createPostgresClientFactory(pool), inventoryEnabled);

@@ -1,5 +1,7 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconCheck, IconCalendar } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Group, Modal, Text } from '@mantine/core';
+import { Group, Modal, Text } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
 import { adminUiStore } from '../../stores/admin-ui.store.js';
 
@@ -27,8 +29,8 @@ export const OrderDateReminder = observer(function OrderDateReminder() {
   }, [opened]);
   const close = () => { openRef.current = false; lastActivity.current = Date.now(); setOpened(false); };
   const date = adminUiStore.deliveryDate;
-  return <Modal opened={opened} onClose={close} title="התאריך שנבחר להזמנות" closeOnClickOutside={false}>
+  return <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={opened} onClose={close} title="התאריך שנבחר להזמנות" closeOnClickOutside={false}>
       <Text>המסך נשאר פתוח ללא פעילות במשך 10 דקות. תאריך ההזמנות שנבחר הוא <b>{date}</b>. האם להמשיך בתאריך זה?</Text>
-      <Group mt="md"><Button onClick={close}>המשך באותו תאריך</Button><Button variant="light" onClick={close}>בדיקת התאריך</Button></Group>
+      <Group mt="md"><IconAction icon={IconCheck} variant="filled" label="המשך באותו תאריך" onClick={close} /><IconAction icon={IconCalendar} label="בדיקת התאריך" onClick={close} /></Group>
     </Modal>;
 });

@@ -53,7 +53,7 @@
 - התראה על הזמנה עם סיכון מלאי
 - Push Notification בנייד של Admin
 
-מדדי ביצועים מתקדמים, APM ובדיקות עומס יתווספו בעתיד.
+מדדי API בשלבים, pool lifecycle, Auth wait ו־shared lookups מומשו מקומית (24.12.2026); [פרוטוקול מדידה](ADMIN_HOME_IMPLEMENTATION.md). auth-performance-config מציג sharePendingReads ו־sharePendingRoles האפקטיבי (full sharing false, role-only true ב־APP_ENV מוכר כברירת מחדל לאחר A/B; override false להחזרה), ללא cache; חציון max של ארבע קריאות חמות 976.2→847.8ms, 13/20 role.shared; ניטור tail ו־rollback שני דגלים false + restart; request-read-disconnected כולל before-auth/before-role/before-read/after-read עבור ארבע קריאות GET של הבית; מדדים ללא פרטי משתמש; מדידות APM ובדיקות עומס מלאות נשארות להמשך; אין להסיק מוכנות לייצור מבדיקות סינתטיות.
 
 ## מיגרציות ו־Deployment
 
@@ -63,3 +63,9 @@
 - לא אומתה סביבת Staging; נדרשת סביבת ניסוי לפני השקה לפי P8.
 - לא אומתו גיבויים אוטומטיים; נדרשים גיבוי ותרגיל שחזור לפני השקה לפי P8.
 - בדיקות עומס, יעד זמינות וזמן התאוששות יוגדרו בעתיד.
+
+### מדיניות Pool - 24.12.2026
+
+משתנה תהליך אופציונלי `DB_POOL_IDLE_TIMEOUT_MS` מקבל רק 10000 או 60000. ללא הגדרה: 60000 בכל שילוב APP_ENV ו־DB מוכר (fallback 10000 אם לא מזוהה); max=10 לכל תהליך API. 24.12.2026: בעלת האתר דיווחה max_connections=60, current_client_connections=8 ומופע אחד; אושר ניסוי 60s. יש למדוד בפועל ולבדוק מחדש קיבולת לפני הגדלת מספר מופעים או max; החזרה: 10000 ו־restart. לוג db-pool-config חושף רק תוויות סביבה ומספרים. ראו [פרוטוקול](ADMIN_HOME_IMPLEMENTATION.md).
+
+עדכון 24.12.2026: `storage.sign.batch` מודד בקשות Storage לחתימה מרוכזת (עד 100 נתיבים ייחודיים למנה). בדגימה חיה 774.3ms למנה, GET /admin/products 2170.9ms לעומת דגימה קודמת 8086.6ms; חם 1181.8ms. נפרד ממדידת HTTP של התמונות. תמונות ממוזערות ללא transform בתשלום: [הפעלה ידנית ו־backfill](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026); מיגרציה 026 טרם הופעלה, אין שינוי DB אוטומטי.

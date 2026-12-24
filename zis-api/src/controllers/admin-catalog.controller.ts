@@ -2,27 +2,32 @@ import type { Request, Response } from 'express';
 import { ApiError } from '../http/api-error.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { AdminCatalogService } from '../catalog/admin-catalog.types.js';
-import type { StorageService } from '../storage/storage.service.js';
-import { PRODUCT_MEDIA_BUCKET } from '../contracts/media.contracts.js';
+import type { StorageService, AdminMediaScope } from '../storage/storage.service.js';
+import { PRODUCT_MEDIA_BUCKET, productThumbnailPath, isProductOriginalPath } from '../contracts/media.contracts.js';
 import type { BulkProductUpdate, ManagedCatalog } from '../catalog/admin-catalog-management.types.js';
 
 export function createAdminCatalogController(service: AdminCatalogService, resolveAdminUserId: AdminUserResolver, storage?: StorageService) {
+  const guard = (handler: (request: Request, response: Response, actor: string) => Promise<void>) =>
+    withAdmin(resolveAdminUserId, async (request, response, actor) => {
+      try { await handler(request, response, actor); }
+      finally { if (request.method && request.method !== 'GET') storage?.invalidateAdminMediaCache?.(); }
+    });
   return {
-    listDeleted: withAdmin(resolveAdminUserId, async (_request, response) => { response.json(await service.listDeleted()); }),
-    deletionImpact: withAdmin(resolveAdminUserId, async (request, response) => {
+    listDeleted: guard(async (_request, response) => { response.json(await service.listDeleted()); }),
+    deletionImpact: guard(async (request, response) => {
       response.json(await service.deletionImpact(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId')));
     }),
-    deleteCatalogItem: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    deleteCatalogItem: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       if (!Array.isArray(body.confirmedBundleIds)) throw new ApiError(400, 'VALIDATION_ERROR', 'נדרש אישור המארזים שייחסמו');
       response.json(await service.deleteCatalogItem(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId'),
         readText(body.version, 'version'), body.confirmedBundleIds.map(id => readUuid(id, 'bundleId').toLowerCase()), actor));
     }),
-    restoreCatalogItem: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    restoreCatalogItem: guard(async (request, response, actor) => {
       await service.restoreCatalogItem(readEnum(request.params.kind, ['product', 'bundle'] as const, 'kind'), readUuid(request.params.itemId, 'itemId'), readText(asRecord(request.body).version, 'version'), actor);
       response.status(204).end();
     }),
-    saveCategory: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    saveCategory: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       const result = await service.saveCategory({
         categoryId: request.params.categoryId === undefined ? undefined : readUuid(request.params.categoryId, 'categoryId'),
@@ -32,17 +37,19 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
       }, actor);
       response.status(request.params.categoryId ? 200 : 201).json(result);
     }),
-    listProducts: withAdmin(resolveAdminUserId, async (request, response) => {
+    listProducts: guard(async (request, response, actor) => {
       const raw = request.query.page ?? '1';
       if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) > 100000) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid page');
       const categoryId = request.query.categoryId === undefined ? undefined : readUuid(request.query.categoryId, 'categoryId');
       const catalog = categoryId ? await service.listProducts(Number(raw), undefined, categoryId) : await service.listProducts(Number(raw));
-      response.json(await withImageUrls(catalog, storage));
+      const fresh = request.query.freshImages === '1';
+      if (fresh) storage?.invalidateAdminMediaCache?.();
+      response.json(await withImageUrls(catalog, storage, fresh ? undefined : { policy: 'admin-product-catalog', adminUserId: actor }));
     }),
-    listBulkProducts: withAdmin(resolveAdminUserId, async (request, response) => {
+    listBulkProducts: guard(async (request, response) => {
       response.json(await service.listBulkProducts(readUuid(request.params.categoryId, 'categoryId')));
     }),
-    updateBulkProducts: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    updateBulkProducts: guard(async (request, response, actor) => {
       const categoryId = readUuid(request.params.categoryId, 'categoryId');
       const body = asRecord(request.body);
       if (!Array.isArray(body.updates) || !body.updates.length) throw new ApiError(400, 'VALIDATION_ERROR', 'יש לבחור לפחות מוצר אחד לעדכון');
@@ -50,12 +57,12 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
       if (new Set(updates.map(update => update.productId)).size !== updates.length) throw new ApiError(400, 'VALIDATION_ERROR', 'מוצר מופיע יותר מפעם אחת');
       response.json(await service.updateBulkProducts(categoryId, updates, actor));
     }),
-    productDetails: withAdmin(resolveAdminUserId, async (request, response) => {
+    productDetails: guard(async (request, response, actor) => {
       const catalog = await service.listProducts(1, readUuid(request.params.productId, 'productId'));
       if (!catalog.data[0]) throw new ApiError(404, 'CATALOG_ITEM_NOT_FOUND', 'Product not found');
-      response.json((await withImageUrls(catalog, storage)).data[0]);
+      response.json((await withImageUrls(catalog, storage, { policy: 'admin-product-catalog', adminUserId: actor })).data[0]);
     }),
-    updateProduct: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    updateProduct: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       response.json(await service.updateProduct({
         productId: readUuid(request.params.productId, 'productId'),
@@ -67,7 +74,7 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
         version: readText(body.version, 'version'),
       }, actor));
     }),
-    updateVariant: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    updateVariant: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       response.json(await service.updateVariant({
         productVariantId: readUuid(request.params.productVariantId, 'productVariantId'),
@@ -78,7 +85,7 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
         version: readText(body.version, 'version'),
       }, actor));
     }),
-    createProduct: withAdmin(resolveAdminUserId, async (request, response, adminUserId) => {
+    createProduct: guard(async (request, response, adminUserId) => {
       const body = asRecord(request.body);
       const result = await service.createProduct({
         categoryId: readUuid(body.categoryId, 'categoryId'),
@@ -89,62 +96,81 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
       }, adminUserId);
       response.status(201).json(result);
     }),
-    createVariant: withAdmin(resolveAdminUserId, async () => {
+    createVariant: guard(async () => {
       throw new ApiError(422, 'VARIANTS_DISABLED', 'יצירת וריאציות חדשות אינה זמינה כעת; יש ליצור מוצר פשוט');
     }),
-    createImage: withAdmin(resolveAdminUserId, async (request, response, adminUserId) => {
+    createImage: guard(async (request, response, adminUserId) => {
       const body = asRecord(request.body);
+      const original = readText(body.storagePath, 'storagePath');
+      const thumbnail = body.thumbnailStoragePath === undefined ? undefined : readText(body.thumbnailStoragePath, 'thumbnailStoragePath');
+      if (thumbnail && (!isProductOriginalPath(original) || thumbnail !== productThumbnailPath(original))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product thumbnail path');
+      if (thumbnail) {
+        if (!storage) throw new ApiError(503, 'MEDIA_STORAGE_UNAVAILABLE', 'Media storage is unavailable');
+        await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, thumbnail);
+      }
       const result = await service.createImage({
         productId: readUuid(request.params.productId, 'productId'),
         productVariantId: body.productVariantId === null || body.productVariantId === undefined
           ? null : readUuid(body.productVariantId, 'productVariantId'),
-        storagePath: readText(body.storagePath, 'storagePath'),
+        storagePath: original,
+        ...(thumbnail ? { thumbnailStoragePath: thumbnail } : {}),
         altText: readText(body.altText, 'altText'),
         sortOrder: readNonNegativeInteger(body.sortOrder, 'sortOrder'),
         isPrimary: body.isPrimary === undefined ? undefined : readBoolean(body.isPrimary, 'isPrimary'),
       }, adminUserId);
       response.status(201).json(result);
     }),
-    updateImage: withAdmin(resolveAdminUserId, async (request, response, adminUserId) => {
+    updateImage: guard(async (request, response, adminUserId) => {
       const body = asRecord(request.body);
+      const thumbnail = body.thumbnailStoragePath === undefined ? undefined : readText(body.thumbnailStoragePath, 'thumbnailStoragePath');
+      if (thumbnail) {
+        const original = thumbnail.slice(0, -'.thumb.webp'.length);
+        if (!isProductOriginalPath(original) || thumbnail !== productThumbnailPath(original)) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid product thumbnail path');
+        if (!storage) throw new ApiError(503, 'MEDIA_STORAGE_UNAVAILABLE', 'Media storage is unavailable');
+        await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, thumbnail);
+      }
       const result = await service.updateImage({
         imageId: readUuid(request.params.imageId, 'imageId'),
         version: readText(body.version, 'version'),
         altText: body.altText === undefined ? undefined : readText(body.altText, 'altText'),
         sortOrder: body.sortOrder === undefined ? undefined : readNonNegativeInteger(body.sortOrder, 'sortOrder'),
         isPrimary: body.isPrimary === undefined ? undefined : readBoolean(body.isPrimary, 'isPrimary'),
+        ...(thumbnail ? { thumbnailStoragePath: thumbnail } : {}),
       }, adminUserId);
       response.status(200).json(result);
     }),
-    listGallery: withAdmin(resolveAdminUserId, async (_request, response) => {
+    listGallery: guard(async (_request, response) => {
       const images = await service.listGallery();
       response.json(await Promise.all(images.map(async (image) => ({ ...image,
         url: storage ? (await storage.createSignedUrl('zis-event-gallery', image.storagePath)).url : undefined,
       }))));
     }),
-    reorderGallery: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    reorderGallery: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       if (!Array.isArray(body.imageIds)) throw new ApiError(400, 'VALIDATION_ERROR', 'imageIds must be an array');
       await service.reorderGallery(body.imageIds.map((id) => readUuid(id, 'imageId')), actor);
       response.status(204).end();
     }),
-    addGalleryImage: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    addGalleryImage: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       response.status(201).json(await service.addGalleryImage(readText(body.storagePath, 'storagePath'), readNonNegativeInteger(body.sortOrder, 'sortOrder'), actor));
     }),
-    setGalleryActive: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    setGalleryActive: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
       await service.setGalleryActive(readUuid(request.params.imageId, 'imageId'), readBoolean(body.isActive, 'isActive'), actor);
       response.status(204).end();
     }),
-    setGalleryFeatured: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    setGalleryFeatured: guard(async (request, response, actor) => {
       await service.setGalleryFeatured(readUuid(request.params.imageId, 'imageId'), actor);
       response.status(204).end();
     }),
-    deleteImage: withAdmin(resolveAdminUserId, async (request, response, actor) => {
+    deleteImage: guard(async (request, response, actor) => {
       if (!storage) throw new ApiError(503, 'MEDIA_STORAGE_UNAVAILABLE', 'Media storage is unavailable');
       const result = await service.deleteImage(readUuid(request.params.imageId, 'imageId'), actor);
-      try { await storage.remove(result.bucket, result.storagePath); }
+      try {
+        if (result.thumbnailStoragePath) await storage.remove(result.bucket, result.thumbnailStoragePath);
+        await storage.remove(result.bucket, result.storagePath);
+      }
       catch { throw new ApiError(503, 'MEDIA_DELETE_RETRY_REQUIRED', 'Image cleanup failed in storage'); }
       await service.completeImageDelete(readUuid(request.params.imageId, 'imageId'), actor);
       response.status(204).end();
@@ -152,17 +178,28 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
   };
 }
 
-async function withImageUrls(catalog: ManagedCatalog, storage?: StorageService): Promise<ManagedCatalog> {
+async function withImageUrls(catalog: ManagedCatalog, storage?: StorageService, scope?: AdminMediaScope): Promise<ManagedCatalog> {
   if (!storage) return catalog;
-  return { ...catalog, categories:await Promise.all(catalog.categories.map(async category=>({...category,
-    previewImages:await Promise.all((category.previewImages??[]).map(async image=>({...image,url:(await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET,image.storagePath)).url}))),
-  }))), data: await Promise.all(catalog.data.map(async (product) => ({
-    ...product,
-    images: await Promise.all(product.images.map(async (image) => ({
-      ...image,
-      url: (await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, image.storagePath)).url,
-    }))),
-  }))) };
+  const images = [...catalog.categories.flatMap(category => category.previewImages ?? []), ...catalog.data.flatMap(product => product.images)];
+  const sign = (paths: string[]) => storage.createSignedUrls
+    ? storage.createSignedUrls(PRODUCT_MEDIA_BUCKET, [...new Set(paths)], scope)
+    : Promise.all([...new Set(paths)].map(async path => [path, await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path, scope)] as const)).then(entries => new Map(entries));
+  const preferred = (image: { storagePath: string; thumbnailStoragePath?: string | null }) => image.thumbnailStoragePath || image.storagePath;
+  let urls;
+  try { urls = await sign(images.map(preferred)); }
+  catch (error) {
+    if (!images.some(image => image.thumbnailStoragePath)) throw error;
+    urls = await sign(images.map(image => image.storagePath));
+  }
+  const withUrl = <T extends { storagePath: string; thumbnailStoragePath?: string | null }>(image: T) => {
+    const signed = urls.get(preferred(image)) ?? urls.get(image.storagePath);
+    if (!signed) throw new Error('Media URL generation failed');
+    return { ...image, url: signed.url };
+  };
+  return { ...catalog,
+    categories: catalog.categories.map(category => ({ ...category, previewImages: (category.previewImages ?? []).map(withUrl) })),
+    data: catalog.data.map(product => ({ ...product, images: product.images.map(withUrl) })),
+  };
 }
 
 function withAdmin(resolveAdminUserId: AdminUserResolver, handler: (request: Request, response: Response, adminUserId: string) => Promise<void>) {

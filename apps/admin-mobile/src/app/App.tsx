@@ -1,9 +1,10 @@
+import { IconAction } from '../shared/components/IconAction.js';
 import { AdminChat } from '../features/admin-chat/AdminChat.js';
-import { Alert, AppShell, Badge, Burger, Button, Divider, Group, NavLink, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { Alert, AppShell, Badge, Burger, Divider, Group, NavLink, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { IconBell, IconBox, IconChecklist, IconHome, IconSettings, IconTruck, IconPhoto } from '@tabler/icons-react';
+import { IconBell, IconBox, IconChecklist, IconHome, IconLogout, IconPhoto, IconSettings, IconTruck } from '@tabler/icons-react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Routes, Route } from 'react-router-dom';
 import { HomeDashboardPage } from '../features/home/HomeDashboardPage.js';
@@ -86,7 +87,7 @@ export function App() {
 function LogoutButton() {
   const navigate = useNavigate();
   const client = useQueryClient();
-  return <Button variant="subtle" color="gray" size="xs" onClick={() => { adminSessionStore.clearSession(); client.clear(); navigate('/login', { replace: true }); }}>יציאה</Button>;
+  return <IconAction icon={IconLogout} label="יציאה"  variant="subtle" color="gray" onClick={() => { adminSessionStore.clearSession(); client.clear(); navigate('/login', { replace: true }); }} />;
 }
 
 const ProtectedApp = observer(function ProtectedApp() {

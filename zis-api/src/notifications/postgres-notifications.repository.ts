@@ -10,6 +10,14 @@ const DEFAULT_PREFERENCES: NotificationPreferences = { pushNewOrderEnabled: true
 
 export function createPostgresNotificationsRepository(factory: SqlClientFactory): NotificationsRepository {
   return {
+    getUnreadCount: async (adminUserId) => {
+      const client = await factory();
+      try {
+        const result = await client.query<{ count: number }>(
+          'select count(*)::int as count from public.admin_notifications where admin_user_id = $1 and read_at is null', [adminUserId]);
+        return { unreadCount: Number(result.rows[0]?.count ?? 0) };
+      } finally { client.release?.(); }
+    },
     list: (query, adminUserId) => list(factory, query, adminUserId),
     markRead: (notificationId, adminUserId) => markRead(factory, notificationId, adminUserId),
     getPreferences: async (adminUserId) => {

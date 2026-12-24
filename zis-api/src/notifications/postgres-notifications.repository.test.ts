@@ -12,6 +12,18 @@ function mock(handler: (sql: string, values: readonly unknown[]) => unknown[]) {
   const client = { query: async (sql: string, values: readonly unknown[] = []) => { calls.push({ sql, values }); return { rows: handler(sql, values), rowCount: 0 }; }, release: () => { released = true; } } as unknown as SqlClient;
   return { calls, repository: createPostgresNotificationsRepository(async () => client), released: () => released };
 }
+test('unread count performs one user-scoped query and releases on success and failure', async () => {
+  const f = mock((sql, values) => {
+    assert.match(sql, /admin_user_id = \$1 and read_at is null/);
+    assert.deepEqual(values, [owner]);
+    return [{ count: 7 }];
+  });
+  assert.deepEqual(await f.repository.getUnreadCount(owner), { unreadCount: 7 });
+  assert.equal(f.calls.length, 1); assert.equal(f.released(), true);
+  const failed = mock(() => { throw new Error('query failed'); });
+  await assert.rejects(failed.repository.getUnreadCount(owner), /query failed/);
+  assert.equal(failed.released(), true);
+});
 test('inbox uses an owner-scoped snapshot for filtered count, unread count and stable page', async () => {
   const f = mock((sql) => sql.includes('count(*)') ? [{ count: 25, unread: 8 }] : sql.startsWith('select') ? [notification] : []);
   const result = await f.repository.list({ filter: 'read', page: 2, pageSize: 24 }, owner);
