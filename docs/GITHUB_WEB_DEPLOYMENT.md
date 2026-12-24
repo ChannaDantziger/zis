@@ -2,7 +2,7 @@
 
 עדכון 20.12.2026: `INVENTORY_ENABLED` הוא GitHub Actions Variable אופציונלי; בפריסה הקרובה יש להשאירו `false` או ללא ערך. בעתיד, לפני הפעלה, לבצע ספירה והתאמת הזמנות, להגדיר `INVENTORY_BASELINE_AT` בנקודת ההתחלה המתועדת עם אזור זמן, ואז `INVENTORY_ENABLED=true` ולפרוס את שלושת הרכיבים יחד. ההגדרות כבר מחוברות ל־Compose ול־workflow בקוד המקומי; פריסה בפועל טרם אומתה. [הוראות מעבר ובדיקות](INVENTORY_AND_STATUS.md).
 
-[אינדקס](PLAN_INDEX.md) · [מדיניות ענפים](PRODUCTION_GIT_BRANCHES.md) · [תשלום iCredit](ICREDIT_PAYMENT.md) · [נושאים פתוחים](OPEN_ISSUES.md).
+[אינדקס](PLAN_INDEX.md) · [פקודות הרצה והעלאה לפי הסדר](../פקודות%20הרצה.md) · [מדיניות ענפים](PRODUCTION_GIT_BRANCHES.md) · [תשלום iCredit](ICREDIT_PAYMENT.md) · [נושאים פתוחים](OPEN_ISSUES.md).
 
 עודכן ב־14.12.2026 לפי קובצי ה־workflow במאגר. זהו מדריך לפעולות אחרי פתיחת PR **מענף העבודה ישירות אל `production`**, ואז באתר GitHub. כתובת המאגר: [ChannaDantziger/zis](https://github.com/ChannaDantziger/zis). אין צורך להריץ Docker במחשב האישי: GitHub Actions בונה את התמונות, ו־Hostinger מושך אותן אם הפריסה מופעלת. יש לעצור לפני מיזוג ל־`production` עד שהגרסה מוכנה לשחרור.
 
@@ -51,7 +51,7 @@ gh pr create --base production --head (git branch --show-current) --fill
 ## 3. כשהגרסה מוכנה — מיזוג אל production
 
 1. בדקי שוב שה־PR מציג `base: production`, שהשינויים מוכנים וש־**API tests** ו־**build** ירוקים. בדקי שב־GitHub → **Settings → Secrets and variables → Actions → Variables** הערך של `HOSTINGER_DEPLOY_ENABLED` תואם את כוונתך: `true` מפעיל פריסה ל־Hostinger אחרי publish; ערך אחר גורם ל־job הפריסה להידלג. בדקי את **שמות** ההגדרות והסודות הנדרשים בלבד; אל תעתיקי ערכי סוד למסמך או לצ׳אט.
-2. תשלום iCredit בפריסה הנוכחית מוגדר ל־Sandbox בלבד (`ICREDIT_LIVE_ENABLED=false` ב־[Compose](../deploy/compose.hostinger.yml)). בדקי ש־`ICREDIT_MODE` נשאר `test` לניסוי. הודעת הצלחה בדף התשלום אינה הוכחה שההזמנה עודכנה; מצב תשלום ומלאי דורשים אימות ב־ZIS. [פערי תשלום פתוחים](ICREDIT_PAYMENT.md).
+2. לפני שחרור שינויי קטלוג ומארזים, בדקי בתהליך DB המאושר את מצב [מיגרציות 024 ו־025](../zis-db/README.md); הקוד החדש דורש אותן בסדר הזה, והן אינן מופעלות ב־GitHub Actions. תשלום iCredit בפריסה הנוכחית מוגדר ל־Sandbox בלבד (`ICREDIT_LIVE_ENABLED=false` ב־[Compose](../deploy/compose.hostinger.yml)). בדקי ש־`ICREDIT_MODE` נשאר `test` לניסוי. הודעת הצלחה בדף התשלום אינה הוכחה שההזמנה עודכנה; מצב תשלום ומלאי דורשים אימות ב־ZIS. [פערי תשלום פתוחים](ICREDIT_PAYMENT.md).
 3. רק כשהגרסה אושרה לשחרור לחצי **Merge pull request → Confirm merge** אל `production`. **זהו שלב הפריסה:** push ל־`production` מפעיל את workflow הפרסום אוטומטית. אין צורך בלחיצה ידנית נוספת על **Run workflow** לריצה רגילה.
 
 ## 4. מעקב אחרי Docker ו־Hostinger
