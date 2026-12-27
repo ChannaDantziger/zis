@@ -47,6 +47,7 @@ interface ImageRow {
   product_id: string;
   product_variant_id: string | null;
   storage_path: string;
+  thumbnail_path?: string | null;
   alt_text: string;
   image_type: 'primary' | 'gallery';
   sort_order: number;
@@ -168,7 +169,7 @@ async function attachDetails(client: SqlClient, productRows: ProductRow[], total
   );
   const imagesResult = await client.query<ImageRow>(
     `select product_image_id, product_id, product_variant_id, storage_path,
-            alt_text, image_type, sort_order
+            to_jsonb(product_images)->>'thumbnail_storage_path' as thumbnail_path, alt_text, image_type, sort_order
        from public.product_images
       where product_id = any($1::uuid[])
         and is_deleted = false
@@ -241,6 +242,7 @@ function mapImage(row: ImageRow): CatalogImageRecord {
     productId: row.product_id,
     productVariantId: row.product_variant_id,
     storagePath: row.storage_path,
+    thumbnailStoragePath: row.thumbnail_path,
     altText: row.alt_text,
     imageType: row.image_type,
     sortOrder: row.sort_order,

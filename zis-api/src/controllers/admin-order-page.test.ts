@@ -42,3 +42,14 @@ test('order page accepts the pending payment filter and rejects unsupported filt
   assert.equal((calls[0] as { paymentFilter: string }).paymentFilter, 'pending');
   await assert.rejects(controller.orderPage({ query: { deliveryDate: '2026-10-09', paymentFilter: 'invalid' } } as unknown as Request, response), { statusCode: 400 });
 });
+
+test('counts are opt-in and a malformed flag never starts a repository read', async () => {
+  const { calls, response, controller } = setup({ status: 'authenticated', adminUserId: 'manager', role: 'operations_manager' });
+  const run = (includeStatusCounts: unknown) => controller.orderPage({
+    query: { deliveryDate: '2026-10-09', includeStatusCounts },
+  } as unknown as Request, response);
+  await run('1');
+  await run('0');
+  await assert.rejects(run(['1','0']), (error: unknown) => error instanceof ApiError && error.statusCode === 400);
+  assert.deepEqual(calls.map(row => (row as {includeStatusCounts:boolean}).includeStatusCounts), [true,false]);
+});

@@ -102,4 +102,6 @@ erDiagram
 
 [חזרה לאינדקס](PLAN_INDEX.md).
 
-עדכון 24.12.2026: [026](../zis-db/migrations/026_product_image_thumbnails.sql) מוסיפה `product_images.thumbnail_storage_path` nullable עם CHECK לנתיב המקור + `.thumb.webp`. אינה משנה את המקור או רשומות קיימות. הוכנה בלבד להפעלה ידנית; מצב חיצוני לא אומת.
+עדכון 24.12.2026: [026](../zis-db/migrations/026_product_image_thumbnails.sql) מוסיפה `product_images.thumbnail_storage_path` nullable עם CHECK לנתיב המקור + `.thumb.webp`. במדגם הניהול שהתקבל מבעלת האתר ב־24.12.2026 השרת החזיר thumbnailSupported=true ושלוש תוצאות sample. העמודה זוהתה במסד המחובר לניהול. ב־25.12.2026 נקראו בניהול 24 נתיבי ממוזערות תואמים לנתיבי המקור, וכל הקבצים פוענחו. אכיפת ה־CHECK בכתיבה שגויה לא נבדקה בחי.
+
+24.12.2026 — בזוגות חדשים storage_path מצביע ל־Web. אפשר לזהות נגזרת לפי סיומת גם לפני 026. עמודת 026 מאפשרת לקשר נגזרת למוצר ישן. זיהוי העמודה אומת במדגם הניהול. [תמונות Web ותצוגה ממוזערת](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026).

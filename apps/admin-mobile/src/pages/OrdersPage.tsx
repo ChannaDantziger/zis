@@ -1,6 +1,6 @@
 import { IconAction } from '../shared/components/IconAction.js';
 import { useEffect, useState } from 'react';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Accordion, Alert, Badge, Button, Card, Checkbox, Group, Modal, NumberInput, Pagination, Select, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconArrowLeft, IconCalendar, IconCheck, IconEye, IconFilterOff, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '../shared/components/State
 import { OrderStatusBadge, statusColors, statusIcons, statusLabels } from '../shared/components/OrderStatusBadge.js';
 import { observer } from 'mobx-react-lite';
 import { adminUiStore } from '../stores/admin-ui.store.js';
+import { adminSessionStore } from '../stores/admin-session.store.js';
 import type { ReactNode } from 'react';
 import { getHomeOrders } from '../features/home/home-data.js';
 import type { HomeOrder } from '../features/home/home.types.js';
@@ -36,18 +37,12 @@ export const OrdersPage = observer(function OrdersPage() {
     if (statusFilter === PAYMENT_PENDING || statusFilter === 'ordered') params.set('paymentFilter', statusFilter === PAYMENT_PENDING ? 'pending' : 'not_pending');
   }
   if (location) params.set('location', location);
+  params.set('includeStatusCounts', '1');
   const locationPending = location !== adminUiStore.location.trim();
-  const query = useQuery({ queryKey: ['orders', date, statusFilter, location, sortBy, sortDirection, page], queryFn: ({ signal }) => request<OrderPageResponse>(`/admin/orders/page?${params}`, { signal }), gcTime: 0 });
+  const query = useQuery({ queryKey: ['orders', adminSessionStore.sessionVersion, date, statusFilter, location, sortBy, sortDirection, page], queryFn: ({ signal }) => request<OrderPageResponse>(`/admin/orders/page?${params}`, { signal }), enabled: !locationPending, gcTime: 60_000, staleTime: 0, refetchOnMount: 'always' });
   const images = useQuery({ queryKey: ['home-orders', date, date], queryFn: ({ signal }) => getHomeOrders(date, date, signal) });
-  const filterStages = [PAYMENT_PENDING, ...ORDER_STATUSES];
-  const statusCountQueries = useQueries({ queries: filterStages.map((status) => {
-    const countParams = new URLSearchParams({ deliveryDate: date, status: status === PAYMENT_PENDING ? 'ordered' : status, page: '1', pageSize: '1' });
-    if (status === PAYMENT_PENDING || status === 'ordered') countParams.set('paymentFilter', status === PAYMENT_PENDING ? 'pending' : 'not_pending');
-    if (location) countParams.set('location', location);
-    return { queryKey: ['orders-status-count', date, status, location], queryFn: () => request<OrderPageResponse>(`/admin/orders/page?${countParams}`), enabled: !locationPending };
-  }) });
-  const statusCounts = Object.fromEntries(filterStages.map((status, index) => [status, statusCountQueries[index]?.data?.page.totalItems ?? null])) as Record<string, number | null>;
-  const allCount = filterStages.every((status) => statusCounts[status] !== null) ? filterStages.reduce((total, status) => total + (statusCounts[status] ?? 0), 0) : null;
+  const statusCounts = query.data?.statusCounts;
+  const allCount = statusCounts ? Object.values(statusCounts).reduce((sum, count) => sum + count, 0) : null;
   const orders = query.data?.data ?? [];
   const totalPages = query.data?.page.totalPages;
   useEffect(() => { if (totalPages !== undefined && page > Math.max(1, totalPages)) adminUiStore.setOrderPage(Math.max(1, totalPages)); }, [page, totalPages]);
@@ -63,10 +58,10 @@ export const OrdersPage = observer(function OrdersPage() {
     onSuccess: (result) => {
       adminUiStore.selectOrders(result.results.filter((item) => !item.ok).map((item) => item.orderId));
       setPackageDialogOpen(false);
-      for (const key of ['orders', 'orders-status-count', 'dashboard', 'production']) client.invalidateQueries({ queryKey: [key] });
+      for (const key of ['orders', 'home-orders', 'dashboard', 'production']) client.invalidateQueries({ queryKey: [key] });
     },
   });
-  const busy = mutation.isPending;
+  const busy = mutation.isPending || query.isFetching;
   return <Stack gap="lg" maw={900} mx="auto">
     <OrderDateReminder />
     <Group justify="space-between"><div><Text c="dimmed" size="sm">{date}</Text><Title order={1}>הזמנות לפי יום</Title></div><IconAction icon={IconRefresh} label="רענון"  variant="subtle" disabled={busy} onClick={() => query.refetch()} /></Group>
@@ -75,10 +70,10 @@ export const OrdersPage = observer(function OrdersPage() {
     {date !== currentBusinessDate() && <Alert color="zisBrown" title="שימי לב: מוצגות הזמנות ליום אחר" role="status">התאריך שנבחר הוא {date}. הוא יישאר פעיל עד שתשני אותו.</Alert>}
     <Group gap="xs" className="orders-status-filters" role="group" aria-label="סינון לפי שלב ההזמנה">
       <StatusFilterButton label="הכול" count={allCount} active={!statusFilter} disabled={busy} onClick={() => adminUiStore.setStatusFilter(null)} />
-      <StatusFilterButton label="ממתינה לתשלום" count={statusCounts[PAYMENT_PENDING]} icon={<IconSearch size={16} />} color="#b36b1f" active={statusFilter === PAYMENT_PENDING} disabled={busy} onClick={() => adminUiStore.setStatusFilter(PAYMENT_PENDING)} />
+      <StatusFilterButton label="ממתינה לתשלום" count={statusCounts?.[PAYMENT_PENDING] ?? null} icon={<IconSearch size={16} />} color="#b36b1f" active={statusFilter === PAYMENT_PENDING} disabled={busy} onClick={() => adminUiStore.setStatusFilter(PAYMENT_PENDING)} />
       {ORDER_STATUSES.map((status) => {
         const Icon = statusIcons[status];
-        return <StatusFilterButton key={status} label={statusLabels[status]} count={statusCounts[status]} icon={<Icon size={16} />} color={statusColors[status]} active={statusFilter === status} disabled={busy} onClick={() => adminUiStore.setStatusFilter(status)} />;
+        return <StatusFilterButton key={status} label={statusLabels[status]} count={statusCounts?.[status] ?? null} icon={<Icon size={16} />} color={statusColors[status]} active={statusFilter === status} disabled={busy} onClick={() => adminUiStore.setStatusFilter(status)} />;
       })}
     </Group>
     <Group>
@@ -125,8 +120,8 @@ const OrderRowCard = observer(function OrderRowCard({ order, images, busy }: { o
   return <Card withBorder radius="lg"><Group align="flex-start" wrap="nowrap">
     {order.allowedNextStatuses.length > 0 && <Checkbox disabled={busy} checked={adminUiStore.selectedOrderIds.includes(order.orderId)} onChange={(event) => adminUiStore.toggleOrder(order.orderId, event.currentTarget.checked)} aria-label={`בחר ${order.orderNumber}`} />}
     <div className="grow"><Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>{order.isTest && <Badge color="zisBrown" mt="xs">הזמנת ניסוי · ללא חיוב</Badge>}<Text size="sm" c="dimmed">{order.location}</Text>
-      {images && <Group gap="xs" mt="xs">{images.bundles?.map(bundle => bundle.imageUrl ? <img key={bundle.orderBundleId} className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div key={bundle.orderBundleId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>)}
-        {images.items.map(item => item.imageUrl ? <img key={item.orderItemId} className="home-thumb" src={item.imageUrl} alt={item.productName} /> : <div key={item.orderItemId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.productName}`}>אין תמונה</div>)}</Group>}
+      {images && <Group gap="xs" mt="xs">{images.bundles?.map(bundle => bundle.imageUrl ? <img loading="lazy" decoding="async" key={bundle.orderBundleId} className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div key={bundle.orderBundleId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>)}
+        {images.items.map(item => item.imageUrl ? <img loading="lazy" decoding="async" key={item.orderItemId} className="home-thumb" src={item.imageUrl} alt={item.productName} /> : <div key={item.orderItemId} className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.productName}`}>אין תמונה</div>)}</Group>}
       <Text size="sm" truncate title={order.itemSummary}>{order.itemSummary}</Text><Group mt="xs"><Text size="sm">₪ {order.total}</Text>{order.hasOpenTask && <Badge color="zisBrown">שים לב · משימה פתוחה</Badge>}<IconAction icon={IconEye} label="פתח פרטים"  to={`/orders/${order.orderId}`} variant="subtle" disabled={busy} /></Group></div>
   </Group></Card>;
 });

@@ -12,7 +12,12 @@ export function createAdminDashboardController(service: DashboardService, resolv
       if (identity.status === 'unauthenticated') throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Authentication required');
       if (identity.status === 'forbidden' || identity.role !== 'operations_manager') throw new ApiError(403, 'OPERATIONS_MANAGER_REQUIRED', 'Operations manager access required');
       response.setHeader('Cache-Control', 'no-store');
+      const includeCounts = request.query.includeStatusCounts;
+      if (includeCounts !== undefined && includeCounts !== '1' && includeCounts !== '0') {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'includeStatusCounts is invalid');
+      }
       response.json(await service.listOrderPage({
+        includeStatusCounts: includeCounts === '1',
         deliveryDate: readDate(request.query.deliveryDate), status: readOptionalText(request.query.status) as OrderStatus | undefined,
         paymentFilter: readOptionalText(request.query.paymentFilter) as 'pending' | 'not_pending' | undefined,
         productVariantId: readOptionalText(request.query.productVariantId), location: readOptionalText(request.query.location),

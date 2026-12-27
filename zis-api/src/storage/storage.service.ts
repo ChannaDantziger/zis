@@ -8,7 +8,7 @@ import {
   EVENT_GALLERY_BUCKET,
   MAX_MEDIA_BYTES,
   PRODUCT_MEDIA_BUCKET,
-  MAX_THUMBNAIL_BYTES, productThumbnailPath, isProductOriginalPath,
+  gallerySidecars, pairedThumbnail, MAX_WEB_BYTES, MAX_THUMBNAIL_BYTES, productThumbnailPath, isProductOriginalPath,
   type MediaBucket,
   type MediaUploadInput,
   type MediaUploadResult,
@@ -21,6 +21,7 @@ export interface StorageService {
   uploadProductThumbnail?(original: string, content: Buffer): Promise<MediaUploadResult>;
   createSignedUrl(bucket: MediaBucket, storagePath: string, scope?: AdminMediaScope): Promise<MediaUploadResult>;
   createSignedUrls?(bucket: MediaBucket, storagePaths: string[], scope?: AdminMediaScope): Promise<Map<string, MediaUploadResult>>;
+  galleryPreviews?(originals: string[]): Promise<Map<string, MediaUploadResult>>;
   invalidateAdminMediaCache?(): void;
   remove(bucket: MediaBucket, storagePath: string): Promise<void>;
 }
@@ -36,11 +37,30 @@ export function createSupabaseStorageService(supabase: SupabaseClient): StorageS
     invalidateAdminMediaCache: () => adminCache.clear(),
     createSignedUrl,
     createSignedUrls,
+    galleryPreviews,
     remove,
   };
 
   async function upload(input: MediaUploadInput, content: Buffer): Promise<MediaUploadResult> {
     validateUpload(input, content);
+    if (input.variants) {
+      const { thumbnail, uploadId } = input.variants;
+      if (!/^[a-f0-9]{64}$/.test(uploadId) || input.contentType !== 'image/webp' || content.length > MAX_WEB_BYTES ||
+          !thumbnail.length || thumbnail.length > MAX_THUMBNAIL_BYTES) throw new Error('Invalid image pair');
+      validateImageSignature('image/webp', thumbnail);
+      const path = input.bucket + '/variants/' + uploadId + '.pair.webp';
+      // A retry after an interrupted upload can complete the missing object without overwriting either file.
+      const put = async (name: string, data: Buffer) => {
+        const { error } = await supabase.storage.from(input.bucket).upload(name, data, {
+          contentType: 'image/webp', cacheControl: '3600', upsert: false,
+        });
+        if (error && !('statusCode' in error && String(error.statusCode) === '409') &&
+            error.message !== 'The resource already exists') throw new Error('Media upload failed');
+      };
+      await put(path, content);
+      await put(productThumbnailPath(path), thumbnail);
+      return createSignedUrl(input.bucket, path);
+    }
     const storagePath = buildStoragePath(input.bucket, input.fileName, input.contentType);
     const { error } = await supabase.storage.from(input.bucket).upload(storagePath, content, {
       contentType: input.contentType,
@@ -107,7 +127,16 @@ export function createSupabaseStorageService(supabase: SupabaseClient): StorageS
     return new Map(entries);
   }
 
-  async function signMissingPaths(bucket: MediaBucket, paths: string[]): Promise<Map<string, MediaUploadResult>> {
+  async function galleryPreviews(originals: string[]) {
+    const paths = [...new Set(originals)].flatMap(path => {
+      const pair = gallerySidecars(path);
+      return pair ? [pair.web, pair.thumbnail] : [];
+    });
+    if (!paths.length) return new Map<string, MediaUploadResult>();
+    return signMissingPaths(EVENT_GALLERY_BUCKET, paths, true);
+  }
+
+  async function signMissingPaths(bucket: MediaBucket, paths: string[], optional = false): Promise<Map<string, MediaUploadResult>> {
     const chunks = Array.from({ length: Math.ceil(paths.length / MAX_SIGN_BATCH_SIZE) },
       (_, index) => paths.slice(index * MAX_SIGN_BATCH_SIZE, (index + 1) * MAX_SIGN_BATCH_SIZE));
     const results = await Promise.all(chunks.map(chunk => measureAsync('storage.sign.batch', async () => {
@@ -117,12 +146,13 @@ export function createSupabaseStorageService(supabase: SupabaseClient): StorageS
       const requested = new Set(chunk);
       const values = new Map<string, MediaUploadResult>();
       for (const item of data) {
+        if (optional && item.error) continue;
         if (item.error || !item.path || !item.signedUrl || !requested.has(item.path) || values.has(item.path))
           throw new Error('Media URL generation failed');
         values.set(item.path, { bucket, storagePath: item.path, url: item.signedUrl,
           expiresAt: new Date(startedAt + SIGNED_URL_TTL_SECONDS * 1000).toISOString() });
       }
-      if (values.size !== requested.size) throw new Error('Media URL generation failed');
+      if (!optional && values.size !== requested.size) throw new Error('Media URL generation failed');
       return values;
     })));
     return new Map(results.flatMap(values => [...values]));
@@ -131,7 +161,12 @@ export function createSupabaseStorageService(supabase: SupabaseClient): StorageS
   async function remove(bucket: MediaBucket, storagePath: string): Promise<void> {
     adminCache.clear();
     try {
-      const { error } = await supabase.storage.from(bucket).remove([storagePath]);
+      const thumb = pairedThumbnail(storagePath);
+      const legacy = bucket === EVENT_GALLERY_BUCKET && gallerySidecars(storagePath);
+      const paths = [storagePath];
+      if (thumb) paths.push(thumb);
+      if (legacy) paths.push(legacy.web, legacy.thumbnail);
+      const { error } = await supabase.storage.from(bucket).remove(paths);
       if (error) throw new Error('Media removal failed');
     } finally { adminCache.clear(); }
   }

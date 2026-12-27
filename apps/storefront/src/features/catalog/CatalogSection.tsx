@@ -90,34 +90,30 @@ export function CatalogSection() {
         <Text>בדקו את החיבור ונסו שוב.</Text><Button mt="sm" onClick={() => void products.refetch()}>לנסות שוב</Button>
       </Alert>}
       {bundles.isError && <Alert color="orange" title="לא ניתן לטעון את המארזים"><Button variant="subtle" onClick={() => void bundles.refetch()}>לנסות שוב</Button></Alert>}
-      {products.data && !bundles.isPending && <>
-          <Stack gap="xl">
-            <Stack component="section" aria-labelledby="catalog-bundles-title" gap="xs">
-              <Title id="catalog-bundles-title" order={3} size="h4">מארזים</Title>
-              <CategoryFilter label="מארזים" categories={categories.data?.data ?? []} selected={bundleCategorySlug}
-                onSelect={(categorySlug) => updateBundle('bundleCategorySlug', categorySlug)} />
-              {bundleItems.length > 0
-                ? <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="lg">
-                  {bundleItems.map(item => <BundleCard key={item.bundle.bundleId} bundle={item.bundle} products={item.items} initial={item.initial} onOpen={() => setSelectedId(item.bundle.bundleId)} />)}
-                </SimpleGrid>
-                : <Text c="dimmed">{bundles.isError ? 'המארזים לא נטענו.' : 'אין מארזים להצגה בעמוד זה.'}</Text>}
-              {bundlePages > 1 && <Pagination total={bundlePages} value={bundlePage}
-                onChange={(page) => updateBundle('bundlePage', page > 1 ? String(page) : undefined)} aria-label="עמודי מארזים" />}
-            </Stack>
-            <Stack component="section" aria-labelledby="catalog-products-title" gap="xs">
-              <Title id="catalog-products-title" order={3} size="h4">מוצרים</Title>
-              <CategoryFilter label="מוצרים" categories={categories.data?.data ?? []} selected={query.categorySlug}
-                onSelect={(categorySlug) => update({ categorySlug })} />
-              {productItems.length > 0
-                ? <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="lg">
-                  {productItems.map(product => <ProductCard key={product.productId} product={product} />)}
-                </SimpleGrid>
-                : <Text c="dimmed">אין מוצרים להצגה בעמוד זה.</Text>}
-              {products.data.page.totalPages > 1 && <Pagination total={products.data.page.totalPages} value={query.page}
-                onChange={(page) => update({ page: String(page) })} aria-label="עמודי מוצרים" />}
-            </Stack>
-          </Stack>
-      </>}
+      {bundles.data && <Stack component="section" aria-labelledby="catalog-bundles-title" gap="xs">
+        <Title id="catalog-bundles-title" order={3} size="h4">מארזים</Title>
+        <CategoryFilter label="מארזים" categories={categories.data?.data ?? []} selected={bundleCategorySlug}
+          onSelect={(categorySlug) => updateBundle('bundleCategorySlug', categorySlug)} />
+        {bundleItems.length > 0
+          ? <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="lg">
+            {bundleItems.map(item => <BundleCard key={item.bundle.bundleId} bundle={item.bundle} products={item.items} initial={item.initial} onOpen={() => setSelectedId(item.bundle.bundleId)} />)}
+          </SimpleGrid>
+          : <Text c="dimmed">{bundles.isError ? 'המארזים לא נטענו.' : 'אין מארזים להצגה בעמוד זה.'}</Text>}
+        {bundlePages > 1 && <Pagination total={bundlePages} value={bundlePage}
+          onChange={(page) => updateBundle('bundlePage', page > 1 ? String(page) : undefined)} aria-label="עמודי מארזים" />}
+      </Stack>}
+      {products.data && <Stack component="section" aria-labelledby="catalog-products-title" gap="xs">
+        <Title id="catalog-products-title" order={3} size="h4">מוצרים</Title>
+        <CategoryFilter label="מוצרים" categories={categories.data?.data ?? []} selected={query.categorySlug}
+          onSelect={(categorySlug) => update({ categorySlug })} />
+        {productItems.length > 0
+          ? <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="lg">
+            {productItems.map(product => <ProductCard key={product.productId} product={product} />)}
+          </SimpleGrid>
+          : <Text c="dimmed">אין מוצרים להצגה בעמוד זה.</Text>}
+        {products.data.page.totalPages > 1 && <Pagination total={products.data.page.totalPages} value={query.page}
+          onChange={(page) => update({ page: String(page) })} aria-label="עמודי מוצרים" />}
+      </Stack>}
       {selected && <BundleModal key={`${selected.bundle.bundleId}:${inventoryEnabled}`} bundle={selected.bundle} products={selected.items} initial={selected.initial} inventoryEnabled={inventoryEnabled} onClose={() => setSelectedId(null)}
         saveLabel="הוסף להזמנה" onSave={(selection: Record<string, number>, quantity: number) => {
           if (storeStatus.data?.storeOpen !== true || !bundles.data) return 'החנות סגורה להזמנות או שפרטי המארז אינם זמינים.';

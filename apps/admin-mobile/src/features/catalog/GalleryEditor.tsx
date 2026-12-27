@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Alert, Badge, Card, Checkbox, FileButton, Group, Image, NumberInput, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Badge, Card, Checkbox, FileButton, Group, Image, Modal, NumberInput, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPhotoPlus, IconPlus, IconRefresh, IconStar, IconStarFilled, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
 import { IconAction } from '../../shared/components/IconAction.js';
 import { galleryStore as store } from './gallery.store.js';
 
 export const GalleryEditor = observer(function GalleryEditor() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = store.images.find(image => image.imageId === selectedId);
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [uploadOpened, setUploadOpened] = useState(false);
@@ -20,7 +22,7 @@ export const GalleryEditor = observer(function GalleryEditor() {
       onDrop={(event) => { event.preventDefault(); setOver(false); if (!busy) store.selectFiles(Array.from(event.dataTransfer.files)); }}>
       <Stack align="center" justify="center" mih={210}>
         <Title order={3}>גררי לכאן כמה תמונות יחד</Title>
-        <Text c="dimmed" ta="center">או בחרי כמה תמונות מהמחשב · JPEG, PNG, WebP · עד 5 MiB לתמונה</Text>
+        <Text c="dimmed" ta="center">או בחרי כמה תמונות מהמחשב · JPEG, PNG, WebP · עד 20 MiB לתמונה</Text>
         <FileButton multiple accept="image/jpeg,image/png,image/webp" onChange={(files) => store.selectFiles(files)}>{(props) => <IconAction icon={IconPhotoPlus} label="בחירת תמונות"  {...props} disabled={busy} />}</FileButton>
       </Stack>
     </Card>}
@@ -40,7 +42,13 @@ export const GalleryEditor = observer(function GalleryEditor() {
         onDrop={(event) => { event.preventDefault(); if (dragged) void store.move(dragged, index + 1); setDragged(null); }}>
         <Stack gap="sm">
           <Group justify="space-between"><Badge variant="light">{index + 1}</Badge><Text size="xs" c="dimmed">גררי לשינוי מיקום</Text></Group>
-          <Image loading="lazy" decoding="async" src={image.url} alt={`תמונת גלריה ${index + 1}`} h={180} fit="contain" draggable={false} />
+          <UnstyledButton disabled={!image.url} onClick={() => setSelectedId(image.imageId)}
+            aria-label={`הגדלת תמונת גלריה ${index + 1}`}>
+            <Image loading="lazy" decoding="async" src={image.thumbnailUrl || image.url} alt={`תמונת גלריה ${index + 1}`}
+              h={180} fit="contain" draggable={false} onError={(event) => {
+                if (image.url && event.currentTarget.getAttribute('src') !== image.url) event.currentTarget.src = image.url;
+              }} />
+          </UnstyledButton>
           <Checkbox size="xs" label="מוצגת באתר" checked={image.isActive} disabled={busy} onChange={(event) => void store.setActive(image, event.currentTarget.checked)} />
           <IconAction icon={image.isFeatured ? IconStarFilled : IconStar} label={image.isFeatured ? `תמונה ${index + 1} היא התמונה הגדולה` : `בחירת תמונה ${index + 1} לתמונה הגדולה`}  variant={image.isFeatured ? 'filled' : 'light'} color="yellow" disabled={busy || image.isFeatured || !image.isActive} onClick={() => void store.setFeatured(image)} />
           <Group justify="space-between" align="end">
@@ -53,5 +61,9 @@ export const GalleryEditor = observer(function GalleryEditor() {
         </Stack>
       </Card>)}
     </SimpleGrid>
+    <Modal opened={Boolean(selected)} onClose={() => setSelectedId(null)} title="תמונת גלריה" size="xl" centered
+      closeButtonProps={{ 'aria-label': 'סגירת התמונה' }}>
+      {selected?.url && <Image src={selected.url} alt="תמונת גלריה מוגדלת" fit="contain" mah="75vh" />}
+    </Modal>
   </Stack>;
 });

@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import type { StoreStatus } from '../shared/store-status';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Container, Group, Loader, Stack, Stepper, Text, Textarea, Title } from '@mantine/core';
 import { observer } from 'mobx-react-lite';
@@ -16,7 +18,8 @@ const checkoutSteps = ['מוצרים', 'תאריך', 'משלוח', 'הקדשה',
 const nextStepLabels = ['לבחירת מועד אספקה', 'להזנת פרטי המשלוח', 'להוספת הקדשה', 'לתשלום מאובטח'];
 const FINAL_STEP = checkoutSteps.length - 1;
 
-export const CheckoutPage = observer(function CheckoutPage() {
+export const CheckoutPage = observer(function CheckoutPage({ enteredAt }: { enteredAt: number }) {
+  const client = useQueryClient();
   const store = checkoutStore;
   const minimumOrder = useMinimumOrderStatus();
   const [step, setStep] = useState(0);
@@ -32,7 +35,13 @@ export const CheckoutPage = observer(function CheckoutPage() {
     return () => observer.disconnect();
   }, [step, store.created]);
   useEffect(() => {
-    void cartStore.refresh(); if (!store.retryPending && !store.created) void store.load();
+    void cartStore.refresh();
+    if (!store.retryPending && !store.created) {
+      const status = client.getQueryState<StoreStatus>(['store-status']);
+      const current = status?.status === 'success' && !status.isInvalidated && status.fetchStatus === 'idle'
+        && status.dataUpdatedAt >= enteredAt;
+      void store.load(current ? status.data : undefined);
+    }
     let quoteTimer: ReturnType<typeof setTimeout>;
     const stopQuote = reaction(() => JSON.stringify([store.shippingZoneId, store.deliveryDate, store.status?.storeOpen, cartStore.items, cartStore.bundles, cartStore.canContinue]), () => {
       clearTimeout(quoteTimer);
@@ -47,7 +56,7 @@ export const CheckoutPage = observer(function CheckoutPage() {
     const warn = (event: BeforeUnloadEvent) => { if (store.retryPending || store.pendingUpdatePending) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', warn);
     return () => { clearTimeout(quoteTimer); stopQuote(); stop(); window.removeEventListener('beforeunload', warn); store.leave(); };
-  }, [store]);
+  }, [client, enteredAt, store]);
   if (store.created) return <CheckoutConfirmation />;
   return <Container size="sm" py="xl"><Stack gap="lg">
     <Title order={1}>פרטי ההזמנה</Title>

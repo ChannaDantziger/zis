@@ -1,10 +1,11 @@
 import { makeAutoObservable } from 'mobx';
 import { adminUiStore } from './admin-ui.store.js';
 
-const ACCESS_TOKEN_KEY = 'zis_admin_access_token';
+export const ACCESS_TOKEN_KEY = 'zis_admin_access_token';
 
 class AdminSessionStore {
   accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+  sessionVersion = 0;
 
   constructor() { makeAutoObservable(this); }
 
@@ -12,12 +13,14 @@ class AdminSessionStore {
 
   setSession(accessToken: string) {
     adminUiStore.reset();
+    this.sessionVersion++;
     this.accessToken = accessToken;
     window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   }
 
   clearSession() {
     adminUiStore.reset();
+    this.sessionVersion++;
     this.accessToken = null;
     window.localStorage.removeItem(ACCESS_TOKEN_KEY);
   }

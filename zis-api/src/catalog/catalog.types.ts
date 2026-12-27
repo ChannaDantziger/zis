@@ -5,6 +5,7 @@ export interface CatalogImageRecord {
   productId: string;
   productVariantId: string | null;
   storagePath: string;
+  thumbnailStoragePath?: string | null;
   altText: string;
   imageType: 'primary' | 'gallery';
   sortOrder: number;

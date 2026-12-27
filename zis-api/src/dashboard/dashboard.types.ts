@@ -80,8 +80,8 @@ export interface AdminOrdersQuery {
   sortDirection: 'asc' | 'desc';
 }
 
-export interface AdminOrderPageQuery extends AdminOrdersQuery, PaginationQuery {}
-export interface AdminOrderPage extends ApiListResponse<AdminOrderRow> { variants: Array<{ value: string; label: string }> }
+export interface AdminOrderPageQuery extends AdminOrdersQuery, PaginationQuery { includeStatusCounts?: boolean }
+export interface AdminOrderPage extends ApiListResponse<AdminOrderRow> { statusCounts?: Record<OrderStatus | 'payment_pending', number>; variants: Array<{ value: string; label: string }> }
 
 export interface DashboardRepository {
   getOrder(orderId: string): Promise<AdminOrderDetails | null>;

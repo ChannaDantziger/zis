@@ -25,21 +25,37 @@ export const CatalogPage = observer(function CatalogPage() {
   const category = store.selectedCategory;
   const editingBundle = !!bundlesStore.form;
   useEffect(() => {
-    if (wasEditingBundle.current && !editingBundle && store.selectedCategoryId) void store.load();
+    if (wasEditingBundle.current && !editingBundle) store.refreshListIfChanged();
     wasEditingBundle.current = editingBundle;
   }, [editingBundle]);
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     setRemainingProducts([]); setMoreError('');
     const catalog = store.catalog;
-    if (!catalog || !store.selectedCategoryId || store.loading) return () => { active = false; };
+    if (!catalog || !store.selectedCategoryId || store.loading) return;
     const pages = Math.ceil(catalog.totalItems / catalog.pageSize);
     const categoryId = store.selectedCategoryId;
-    void Promise.all(Array.from({ length: pages }, (_, i) => i + 1).filter(page => page !== catalog.page)
-      .map(page => request<ManagedCatalog>(`/admin/products?page=${page}&categoryId=${encodeURIComponent(categoryId)}`)))
-      .then(results => { if (active) setRemainingProducts(results.flatMap(result => result.data)); })
-      .catch(() => { if (active) setMoreError('טעינת יתר המוצרים נכשלה.'); });
-    return () => { active = false; };
+    if (pages <= 1) return;
+    const { signal } = controller;
+    const pending = Array.from({ length: pages }, (_, index) => index + 1).filter(page => page !== catalog.page);
+    const results: ManagedProduct[][] = [];
+    async function loadPages() {
+      while (!signal.aborted) {
+        const page = pending.shift();
+        if (!page) return;
+        const params = new URLSearchParams({ page: String(page), categoryId });
+        const result = await request<ManagedCatalog>(`/admin/products?${params}`, { signal });
+        results[page - 1] = result.data;
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(3, pending.length) }, loadPages))
+      .then(() => { if (!signal.aborted) setRemainingProducts(results.flat()); })
+      .catch(() => {
+        if (signal.aborted) return;
+        controller.abort();
+        setMoreError('טעינת יתר המוצרים נכשלה.');
+      });
+    return () => controller.abort();
   }, [store.selectedCategoryId, store.catalog, store.loading]);
   const categoryProducts = [...(store.catalog?.data ?? []), ...remainingProducts].filter(product => product.categoryId === store.selectedCategoryId);
   const productsReady = !!store.catalog && !store.loading && !moreError && categoryProducts.length === store.catalog.totalItems;

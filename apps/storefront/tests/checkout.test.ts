@@ -410,3 +410,40 @@ test('house number is optional in the customer form', async () => {
   try { await ready(store); store.setCustomer('houseNumber', ''); assert.equal(store.validCustomer, true); }
   finally { store.dispose(); }
 });
+
+test('public banner and checkout share only the concurrent store status read and recover after errors', async () => {
+  const { readStoreStatus } = await import('../src/shared/api/store-status');
+  const { checkoutApi } = await import('../src/features/checkout/checkout.api');
+  const original = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async (url, init) => {
+      assert.match(String(url),/\/store-status$/);
+      assert.equal(init?.cache,'no-store');
+      calls++;
+      if (calls === 2) throw new Error('offline');
+      return Response.json({storeOpen:calls===1});
+    };
+    const banner = readStoreStatus();
+    assert.equal(checkoutApi.status(),banner);
+    assert.equal((await banner).storeOpen,true);
+    await assert.rejects(checkoutApi.status());
+    assert.equal((await checkoutApi.status()).storeOpen,false);
+    assert.equal(calls,3);
+  } finally { globalThis.fetch = original; }
+});
+
+test('checkout uses the supplied entry response once and rechecks open state on retry', async () => {
+  let checks = 0;
+  const store = setup({ status: async () => {
+    checks++;
+    return { storeOpen: false, lockMessage: 'סגור', timezone: 'Asia/Jerusalem', dispatchTime: '14:00', sameDayCutoffTime: '10:00' };
+  } });
+  await store.load({ storeOpen: true, lockMessage: null, timezone: 'Asia/Jerusalem', dispatchTime: '14:00', sameDayCutoffTime: '10:00' });
+  assert.equal(checks, 0);
+  assert.equal(store.status?.storeOpen, true);
+  await store.load();
+  assert.equal(checks, 1);
+  assert.equal(store.status?.storeOpen, false);
+  store.leave();
+});

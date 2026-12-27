@@ -8,6 +8,7 @@ import { listTasks, refreshTaskQueries, resolveManualTask } from '../shared/api/
 import { ManualTaskForm } from '../shared/components/ManualTaskForm.js';
 import { EmptyState, ErrorState, LoadingState } from '../shared/components/StateMessage.js';
 import { adminUiStore } from '../stores/admin-ui.store.js';
+import { adminSessionStore } from '../stores/admin-session.store.js';
 import type { AdminTask, TaskStatus } from '../entities/admin.types.js';
 
 const statusOptions = [{ value: 'open', label: 'פתוחות' }, { value: 'done', label: 'בוצעו' }, { value: 'dismissed', label: 'בוטלו' }];
@@ -16,7 +17,7 @@ const priorityLabels = { normal: 'רגילה', high: 'גבוהה', critical: 'ד
 export const TasksPage = observer(function TasksPage() {
   const client = useQueryClient();
   const { taskStatus: status, taskPage: page } = adminUiStore;
-  const query = useQuery({ queryKey: ['tasks', status, page], queryFn: ({ signal }) => listTasks(status, page, signal), gcTime: 0 });
+  const query = useQuery({ queryKey: ['tasks', adminSessionStore.sessionVersion, status, page], queryFn: ({ signal }) => listTasks(status, page, signal), gcTime: 60_000, staleTime: 0, refetchOnMount: 'always' });
   const mutation = useMutation({
     mutationFn: ({ task, target }: { task: AdminTask; target: Exclude<TaskStatus, 'open'> }) => resolveManualTask(task, target),
     onSettled: () => refreshTaskQueries(client),
@@ -37,7 +38,7 @@ export const TasksPage = observer(function TasksPage() {
         <Text size="sm" c="dimmed">נוצרה: {new Date(task.createdAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</Text>
         {task.resolvedAt && <Text size="sm" c="dimmed">נסגרה: {new Date(task.resolvedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</Text>}
         <Group>{task.orderId && <IconAction icon={IconEye} label="פתח הזמנה לטיפול"  to={`/orders/${task.orderId}`} variant="light" />}
-          {task.source === 'manual' && task.status === 'open' && <><IconAction icon={IconCheck} label="בוצע"  disabled={mutation.isPending} onClick={() => mutation.mutate({ task, target: 'done' })} /><IconAction icon={IconX} label="בטל משימה"  variant="subtle" color="gray" disabled={mutation.isPending} onClick={() => mutation.mutate({ task, target: 'dismissed' })} /></>}
+          {task.source === 'manual' && task.status === 'open' && <><IconAction icon={IconCheck} label="בוצע"  disabled={mutation.isPending || query.isFetching} onClick={() => mutation.mutate({ task, target: 'done' })} /><IconAction icon={IconX} label="בטל משימה"  variant="subtle" color="gray" disabled={mutation.isPending || query.isFetching} onClick={() => mutation.mutate({ task, target: 'dismissed' })} /></>}
         </Group>
         {task.source === 'system' && task.status === 'open' && <Text size="sm" c="dimmed">משימת מערכת נסגרת דרך הטיפול באירוע שיצר אותה.</Text>}
       </Stack></Card>)}

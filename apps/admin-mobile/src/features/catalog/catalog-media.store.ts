@@ -1,9 +1,8 @@
+import { uploadImage, MAX_SOURCE_BYTES } from './product-thumbnail.js';
 import { makeAutoObservable, runInAction } from 'mobx';
 import { request } from '../../shared/api/http-client.js';
 import { catalogStore } from './catalog.store.js';
 import type { ManagedImage, ManagedProduct } from './catalog.types.js';
-import { createProductThumbnail } from './product-thumbnail.js';
-const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export class CatalogMediaStore {
   private generation = 0;
@@ -16,7 +15,7 @@ export class CatalogMediaStore {
   isPrimary = false;
   altText = '';
   sortOrder = 0;
-  uploaded: { storagePath: string; url: string; thumbnailStoragePath?: string } | null = null;
+  uploaded: { storagePath: string; url: string } | null = null;
   saving = false;
   error = '';
   success = '';
@@ -34,11 +33,11 @@ export class CatalogMediaStore {
     if (this.preview) URL.revokeObjectURL(this.preview);
     this.file = null; this.preview = ''; this.dimensions = ''; this.uploaded = null; this.error = '';
     if (!file) return;
-    if (!ALLOWED_TYPES.includes(file.type) || !file.size || file.size > MAX_BYTES) { this.error = 'ניתן להעלות JPEG, PNG או WebP עד 5 MiB'; return; }
+    if (!ALLOWED_TYPES.includes(file.type) || !file.size || file.size > MAX_SOURCE_BYTES) { this.error = 'ניתן להעלות JPEG, PNG או WebP עד 20 MiB'; return; }
     this.file = file; this.preview = URL.createObjectURL(file);
     const url = this.preview, image = new Image();
     image.onload = () => runInAction(() => { if (this.preview === url) this.dimensions = `${image.naturalWidth} × ${image.naturalHeight} פיקסלים`; });
-    image.onerror = () => runInAction(() => { if (this.preview === url) { this.error = 'לא ניתן לקרוא את התמונה'; this.file = null; } });
+    image.onerror = () => runInAction(() => { if (this.preview === url) { URL.revokeObjectURL(url); this.preview = ''; this.dimensions = 'התצוגה המקדימה אינה זמינה. השרת ינסה לעבד את התמונה בשמירה.'; } });
     image.src = url;
   }
   edit(image: ManagedImage) {
@@ -49,6 +48,7 @@ export class CatalogMediaStore {
     const productId = catalogStore.product?.productId;
     if (!productId || this.saving || catalogStore.saving) return;
     const generation = this.generation;
+    catalogStore.invalidateList();
     this.saving = true; catalogStore.saving = true; this.error = ''; this.success = '';
     try {
       if (!this.metadataSaved && this.imageId) {
@@ -57,20 +57,13 @@ export class CatalogMediaStore {
         if (!this.file && !this.uploaded) throw new Error('בחרו תמונה');
         if (!this.uploaded) {
           const file = this.file!;
-          const uploaded = await request<{ storagePath: string; url: string }>('/admin/media/upload', { method: 'POST', body: file, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) } });
+          const uploaded = await uploadImage(file, false, () => generation === this.generation);
           if (generation !== this.generation) return;
           runInAction(() => { this.uploaded = uploaded; });
         }
-        if (catalogStore.catalog?.thumbnailSupported && this.file && !this.uploaded!.thumbnailStoragePath) {
-          const thumbnail = await createProductThumbnail(this.file);
-          if (generation !== this.generation) return;
-          if (thumbnail) {
-            const derivative = await request<{ storagePath: string }>('/admin/media/thumbnail', { method: 'POST', body: thumbnail, headers: { 'Content-Type': 'image/webp', 'X-File-Name': this.uploaded!.storagePath } });
-            if (generation !== this.generation) return;
-            runInAction(() => { this.uploaded!.thumbnailStoragePath = derivative.storagePath; });
-          }
-        }
-        await request(`/admin/products/${productId}/images`, { method: 'POST', body: JSON.stringify({ storagePath: this.uploaded!.storagePath, thumbnailStoragePath: this.uploaded!.thumbnailStoragePath, altText: this.altText || catalogStore.product?.name || '', sortOrder: this.sortOrder, isPrimary: this.isPrimary }) });
+        const storagePath = this.uploaded!.storagePath;
+        const thumbnailStoragePath = catalogStore.catalog?.thumbnailSupported ? storagePath + '.thumb.webp' : undefined;
+        await request(`/admin/products/${productId}/images`, { method: 'POST', body: JSON.stringify({ storagePath, thumbnailStoragePath, altText: this.altText || catalogStore.product?.name || '', sortOrder: this.sortOrder, isPrimary: this.isPrimary }) });
       }
       if (generation !== this.generation) return;
       runInAction(() => { this.metadataSaved = true; });
@@ -86,6 +79,7 @@ export class CatalogMediaStore {
   async removeImage() {
     if (!this.imageId || this.saving || !catalogStore.product?.productId) return;
     const generation = this.generation, productId = catalogStore.product.productId;
+    catalogStore.invalidateList();
     this.saving = true; catalogStore.saving = true; this.error = '';
     try {
       await request(`/admin/product-images/${this.imageId}`, { method: 'DELETE' });
@@ -102,6 +96,7 @@ export class CatalogMediaStore {
     const productId = catalogStore.product?.productId;
     if (!productId || image.imageType === 'primary' || this.saving || catalogStore.saving) return;
     const generation = this.generation;
+    catalogStore.invalidateList();
     this.saving = true; catalogStore.saving = true; this.error = ''; this.success = '';
     try {
       await request(`/admin/product-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, isPrimary: true }) });

@@ -6,7 +6,7 @@ export interface ManagedProduct {
   variants?: Array<{ productVariantId: string }>;
 }
 export interface ManagedImage { imageId: string; productVariantId: string | null; storagePath: string; thumbnailStoragePath?: string | null; url?: string; altText: string; imageType: 'primary' | 'gallery'; sortOrder: number; version: string; }
-export interface ManagedGalleryImage { imageId: string; storagePath: string; url?: string; isActive: boolean; isFeatured: boolean; sortOrder: number; }
+export interface ManagedGalleryImage { imageId: string; storagePath: string; url?: string; thumbnailUrl?: string; isActive: boolean; isFeatured: boolean; sortOrder: number; }
 export interface ManagedCatalog {
   data: ManagedProduct[]; categories: ManagedCategory[];
   thumbnailSupported?: boolean;

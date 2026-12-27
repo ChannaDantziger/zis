@@ -25,7 +25,7 @@ export function OrderDetailsPage({ selectedOrderId }: { selectedOrderId?: string
     mutationFn: ({ targetStatus, packageCount }: { targetStatus: OrderStatus; packageCount?: number }) => request<BulkStatusResponse>('/admin/orders/bulk-status', {
       method: 'POST', body: JSON.stringify({ targetStatus, items: [{ orderId, version: query.data?.version, ...(packageCount ? { packageCount } : {}) }] }),
     }),
-    onSuccess: () => { setPackageDialogOpen(false); for (const key of ['order-details', 'orders', 'orders-status-count', 'dashboard', 'production']) client.invalidateQueries({ queryKey: [key] }); },
+    onSuccess: () => { setPackageDialogOpen(false); for (const key of ['order-details', 'orders', 'dashboard', 'production']) client.invalidateQueries({ queryKey: [key] }); },
   });
   if (query.isPending) return <LoadingState />;
   if (query.isError) return <Stack>{!selectedOrderId && <IconAction icon={IconArrowRight} label="חזרה להזמנות"  to="/orders" variant="subtle" />}<ErrorState message={query.error.message} /></Stack>;

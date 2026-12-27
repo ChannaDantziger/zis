@@ -14,7 +14,7 @@ export const CatalogMediaEditor = observer(function CatalogMediaEditor() {
     {catalogStore.productHasChanges && <Alert color="yellow">שמרי את השינויים בפרטי המוצר לפני עריכת התמונות.</Alert>}
     <fieldset disabled={catalogStore.saving || catalogStore.productHasChanges} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><Stack>
     {!product.productId && <Alert color="blue" title="אפשר להוסיף תמונות אחרי שמירת המוצר">שמרי את המוצר. לאחר השמירה אפשר להוסיף תמונות למוצר.</Alert>}
-    <Text size="sm" c="dimmed">JPEG, PNG או WebP עד 5 MiB. התצוגה המקדימה אינה חותכת את הקובץ.</Text>
+    <Text size="sm" c="dimmed">JPEG, PNG או WebP עד 20 MiB. התצוגה המקדימה אינה חותכת את הקובץ.</Text>
     {media.error && <Alert color="zisBrown">{media.error}{media.metadataSaved ? <Text size="sm">התמונה נשמרה. ניסיון נוסף ירענן את הרשימה בלבד.</Text> : media.uploaded && <Text size="sm">הקובץ כבר הועלה. ניסיון שמירה נוסף ישתמש באותו קובץ.</Text>}</Alert>}
     {media.success && <Alert color="green">{media.success}</Alert>}
     {product.productId && product.images.filter((image) => !image.productVariantId).map((image) => <Card withBorder key={image.imageId}><Group justify="space-between"><Group wrap="nowrap">

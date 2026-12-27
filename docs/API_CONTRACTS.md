@@ -29,8 +29,8 @@
 | `GET /catalog/:productId` | ציבורי | `CatalogProduct` פעיל בלבד |
 | `GET /bundle-preview` | ציבורי | מארזים פעילים שאינם מחוקים או חסומים עקב מחיקת רכיב, עם תמונה וקטגוריה פעילה ומוצרים פשוטים בקטגוריותיהם; `categoryId` אופציונלי; מחירי יחידה ומלאי פיזי; `compositionMode`, `defaultComponents`, `compositionReady`; ללא נתיבי אחסון |
 | `GET /faq` | ציבורי | רשומות `active` לפי `sortOrder` |
-| `POST /admin/media/upload` | Admin | גוף בינארי; `X-Media-Bucket`, `X-File-Name`, `Content-Type`; העלאה חדשה וקבלת URL חתום קצר־תוקף |
-| `POST /admin/media/thumbnail` | operations_manager | WebP binary עד 200KiB, `X-File-Name` = נתיב מקור מוצר שנוצר בשרת; נגזרת בלתי נדרסת. לאחר 026, POST/PATCH מטא־דאטה של תמונת מוצר מקבלים `thumbnailStoragePath` אופציונלי, קשור לנתיב המקור; GET קטלוג Admin מציג `thumbnailSupported` ומעדיף נגזרת קיימת. |
+| `POST /admin/media/variants/upload` ו־`POST /admin/event-gallery/media/variants/upload` | operations_manager | X-File-Name, Idempotency-Key (UUID לכל בחירה), Content-Type. שני קובצי WebP רצופים, Web ואז ממוזערת, application/octet-stream, או JPEG/PNG/WebP בודד לגיבוי שרת עד 20 MiB ו־40MP. נתיבי upload הקודמים עוברים גם הם המרה. תשובת 201 כוללת storagePath ו־URL חתום ל־Web. |
+| `POST /admin/media/thumbnail` | operations_manager | WebP binary עד 80,000 בתים, `X-File-Name` = נתיב מקור מוצר שנוצר בשרת; נגזרת בלתי נדרסת. לאחר 026, POST/PATCH מטא־דאטה של תמונת מוצר מקבלים `thumbnailStoragePath` אופציונלי, קשור לנתיב המקור; GET קטלוג Admin מציג `thumbnailSupported` ומעדיף נגזרת קיימת. |
 | `POST /admin/products/:id/images` | Admin | יצירת metadata לאחר העלאה מאומתת |
 | `PATCH /admin/product-images/:id` | Admin | alt, סדר, סוג או ארכוב לוגי; החלפה מתבצעת בהעלאה חדשה ואז עדכון metadata |
 | `POST /admin/products` | Admin | יצירת מוצר במצב טיוטה ורישום Audit |
@@ -46,7 +46,7 @@
 | `POST /admin/products/:id/variants` | Admin | יצירת וריאציה עם `pricePerUnit`, מלאי התחלתי ורישום Audit |
 | `GET /event-gallery` | ציבורי | תמונות אירועים שפורסמו בלבד |
 
-תמונת מוצר כוללת `imageId`, `url`, `altText`, `imageType` ו־`sortOrder`. URL מדיה נוצר מחדש על ידי השרת; הוא אינו אסמכתה קבועה. העלאה מותרת רק ל־JPEG/PNG/WebP עד 5 MiB. קובץ חדש נבדק ונרשם לפני הסרת הקודם.
+תמונת מוצר כוללת `imageId`, `url`, `altText`, `imageType` ו־`sortOrder`. URL מדיה נוצר מחדש על ידי השרת; הוא אינו אסמכתה קבועה. העלאה מותרת רק ל־JPEG/PNG/WebP עד 20 MiB לפני המרה. thumbnailUrl אופציונלי לצד url בקטלוג, בגלריה ובתמונות מארז. קובץ חדש נבדק ונרשם לפני הסרת הקודם.
 
 ## משלוח, זמינות ו־Quote
 
@@ -106,7 +106,7 @@
 | `GET /admin/notifications/unread-count` | מנהל תפעול פעיל | `{ unreadCount: number }`, זהות מהשרת בלבד, Cache-Control: no-store; [התראות](ADMIN_NOTIFICATIONS.md) |
 | `GET /admin/dashboard?date=YYYY-MM-DD` | Admin פעיל | סיכום יום, משימות פתוחות, הזמנות הבאות וסיכום ייצור |
 | `GET /admin/orders?deliveryDate=YYYY-MM-DD` | Admin פעיל | שורות הזמנה, סינון/מיון, `allowedNextStatuses` ו־`version` |
-| `GET /admin/orders/page` | מנהל תפעול פעיל | `{ data, page, variants }`; עימוד 24 עד 50, מסנני יום/סטטוס/עיר/וריאציה ו־no-store; [פרטים](ADMIN_ORDERS.md) |
+| `GET /admin/orders/page` | מנהל תפעול פעיל | `{ data, page, variants, statusCounts? } — includeStatusCounts=1 מוסיף מונים, ברירת המחדל 0`; עימוד 24 עד 50, מסנני יום/סטטוס/עיר/וריאציה ו־no-store; [פרטים](ADMIN_ORDERS.md) |
 | `GET /admin/orders/:orderId` | מנהל תפעול פעיל | פרטים מוגנים, Snapshot פריטים, הקדשה, משימות פתוחות והיסטוריה; UUID, 404 ו־`Cache-Control: no-store` |
 | `POST /admin/orders/:orderId/manual-payment` | מנהל תפעול פעיל | `action` הוא `confirm` או `revert`, נדרשים `version` ו־`note`. אישור ידני לתשלום שכבר התקבל מחוץ לאתר משנה מלאי ורושם תשלום והיסטוריה אטומית; החזרה מבטלת רק אישור ידני ומחזירה מלאי לפני הכנה. אין סליקה או החזר כספי. קוד ובדיקות מבודדות 19.11; מצב DB חי לא אומת. [פרטים](ORDER_CREATION.md) |
 | `GET /admin/production?date=YYYY-MM-DD` | Admin פעיל | קיבוץ יחידות פיזיות לפי מוצר/וריאציה בהזמנות ששולמו וממתינות או בהכנה. `requiredUnits` כולל רכיבי מארזים ומוצרים בודדים. `orderCount` סופר הזמנות ייחודיות בכל שורה. אותו חוזה חל על `dashboard.production`. |
@@ -139,3 +139,7 @@
 ## מימוש P5 — 10.10.2026
 
 POST /orders ואישור האורח נוספו בקוד ונבדקו מקומית; [תיעוד](ORDER_CREATION.md). מיגרציה 010 טרם הורצה. תצורת אסימון חסרה מחזירה 503 ORDER_CREATION_NOT_CONFIGURED. Quote/Checkout אינם קוראים שיעור מס; השדות tax_total/tax_rate נשמרים כאפס עד פיתוח החשבונית. אין ספק תשלום או אישור חיוב. בדיקות HTTP/DB ודפדפן מלא עדיין פתוחות.
+
+## 26.12.2026 — גלריית אירועים
+
+GET /admin/event-gallery מחזיר אחרי אימות מנהל url חתום להגדלה ו־thumbnailUrl אופציונלי לרשת. GET /event-gallery מחזיר את שני השדות רק עבור תמונות מפורסמות שאינן מחוקות. כתובות חתומות ל־15 דקות. רשומות ישנות בלי גרסאות נגזרות מקבלות את המקור הקיים. גרסאות ההצגה נחתמות בקבוצות עבור נתיבי הרשומות המורשות בלבד. [תפעול](BACKEND_OPERATIONS.md#26122026--גלריית-אירועים).

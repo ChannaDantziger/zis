@@ -1,9 +1,10 @@
+import { galleryUrls } from '../event-gallery/gallery-urls.js';
 import type { Request, Response } from 'express';
 import { ApiError } from '../http/api-error.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { AdminCatalogService } from '../catalog/admin-catalog.types.js';
 import type { StorageService, AdminMediaScope } from '../storage/storage.service.js';
-import { PRODUCT_MEDIA_BUCKET, productThumbnailPath, isProductOriginalPath } from '../contracts/media.contracts.js';
+import { PRODUCT_MEDIA_BUCKET, pairedThumbnail, productThumbnailPath, isProductOriginalPath } from '../contracts/media.contracts.js';
 import type { BulkProductUpdate, ManagedCatalog } from '../catalog/admin-catalog-management.types.js';
 
 export function createAdminCatalogController(service: AdminCatalogService, resolveAdminUserId: AdminUserResolver, storage?: StorageService) {
@@ -141,9 +142,8 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
     }),
     listGallery: guard(async (_request, response) => {
       const images = await service.listGallery();
-      response.json(await Promise.all(images.map(async (image) => ({ ...image,
-        url: storage ? (await storage.createSignedUrl('zis-event-gallery', image.storagePath)).url : undefined,
-      }))));
+      const urls = storage ? await galleryUrls(images.map(image => image.storagePath), storage) : [];
+      response.json(images.map((image, index) => ({ ...image, ...urls[index] })));
     }),
     reorderGallery: guard(async (request, response, actor) => {
       const body = asRecord(request.body);
@@ -168,7 +168,7 @@ export function createAdminCatalogController(service: AdminCatalogService, resol
       if (!storage) throw new ApiError(503, 'MEDIA_STORAGE_UNAVAILABLE', 'Media storage is unavailable');
       const result = await service.deleteImage(readUuid(request.params.imageId, 'imageId'), actor);
       try {
-        if (result.thumbnailStoragePath) await storage.remove(result.bucket, result.thumbnailStoragePath);
+        if (result.thumbnailStoragePath && !pairedThumbnail(result.storagePath)) await storage.remove(result.bucket, result.thumbnailStoragePath);
         await storage.remove(result.bucket, result.storagePath);
       }
       catch { throw new ApiError(503, 'MEDIA_DELETE_RETRY_REQUIRED', 'Image cleanup failed in storage'); }
@@ -184,11 +184,11 @@ async function withImageUrls(catalog: ManagedCatalog, storage?: StorageService, 
   const sign = (paths: string[]) => storage.createSignedUrls
     ? storage.createSignedUrls(PRODUCT_MEDIA_BUCKET, [...new Set(paths)], scope)
     : Promise.all([...new Set(paths)].map(async path => [path, await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path, scope)] as const)).then(entries => new Map(entries));
-  const preferred = (image: { storagePath: string; thumbnailStoragePath?: string | null }) => image.thumbnailStoragePath || image.storagePath;
+  const preferred = (image: { storagePath: string; thumbnailStoragePath?: string | null }) => image.thumbnailStoragePath || pairedThumbnail(image.storagePath) || image.storagePath;
   let urls;
   try { urls = await sign(images.map(preferred)); }
   catch (error) {
-    if (!images.some(image => image.thumbnailStoragePath)) throw error;
+    if (!images.some(image => preferred(image) !== image.storagePath)) throw error;
     urls = await sign(images.map(image => image.storagePath));
   }
   const withUrl = <T extends { storagePath: string; thumbnailStoragePath?: string | null }>(image: T) => {

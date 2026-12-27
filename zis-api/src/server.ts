@@ -1,3 +1,4 @@
+import { pairedThumbnail } from './contracts/media.contracts.js';
 import { createFaqService } from './faq/faq.service.js';
 import { createManualPaymentService } from './commerce/manual-payment.service.js';
 import { createApp } from './app.js';
@@ -99,7 +100,7 @@ const app = hasServerDependencies
       const commerceRepository = createPostgresCommerceRepository(createPostgresClientFactory(pool), inventoryEnabled);
       const catalogService = createCatalogService(
         catalogRepository,
-        (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
+        storage,
       );
       return createApp({
         chatDatabase: createPostgresClientFactory(pool),
@@ -122,15 +123,15 @@ const app = hasServerDependencies
         catalogService,
         eventGalleryService: createEventGalleryService(
           createPostgresEventGalleryRepository(createPostgresClientFactory(pool)),
-          (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
+          storage,
         ),
         storageService: storage,
         adminCatalogService: createAdminCatalogService(adminCatalogRepository),
         bundlesRepository: createBundlesRepository(createPostgresClientFactory(pool)),
         bundlePreviewService: createBundlePreviewService(createBundlePreviewRepository(createPostgresClientFactory(pool)), storage),
-        dashboardService: createDashboardService(dashboardRepository, (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path).then((result) => result.url)),
+        dashboardService: createDashboardService(dashboardRepository, (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, pairedThumbnail(path) ?? path).then((result) => result.url)),
         homeService: createHomeService(createPostgresHomeRepository(createPostgresClientFactory(pool)),
-          (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path).then((result) => result.url)),
+          (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, pairedThumbnail(path) ?? path).then((result) => result.url)),
         homeTasksService: createHomeTasksService(createPostgresHomeTasksRepository(createPostgresClientFactory(pool))),
         orderCorrectionService: createOrderCorrectionService(createPostgresClientFactory(pool)),
         orderStatusService: createOrderStatusService(orderStatusRepository),

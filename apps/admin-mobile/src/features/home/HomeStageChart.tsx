@@ -59,12 +59,12 @@ export function HomeStageChart({ orders, date, selected, onSelect, onOpen }: {
         <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">{visible.map(order => <Card key={order.orderId} withBorder radius="md" className="home-order-card" style={{ borderInlineStart: `4px solid ${statusColors[order.status]}` }}>
           <Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>
           <Stack gap="xs" mt="sm" className="home-order-products">{order.bundles?.map(bundle => <Group key={bundle.orderBundleId} wrap="nowrap" gap="sm">
-            {bundle.imageUrl ? <img className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>}
+            {bundle.imageUrl ? <img loading="lazy" decoding="async" className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>}
             <div><Text fw={700} size="sm">{bundle.bundleName}</Text><BundleCount quantity={bundle.quantity} /></div>
           </Group>)}
           {Boolean(order.items.length && order.bundles?.length) && <Text size="xs" fw={700}>מוצרים</Text>}
           {order.items.length ? groupOrderItems(order.items).map(item => <Group key={item.name} wrap="nowrap" gap="sm" className="home-order-product">
-            {item.imageUrl ? <img className="home-thumb" src={item.imageUrl} alt={item.name} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.name}`}>אין תמונה</div>}
+            {item.imageUrl ? <img loading="lazy" decoding="async" className="home-thumb" src={item.imageUrl} alt={item.name} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.name}`}>אין תמונה</div>}
             <div><Text size="sm" fw={600}>{item.name}</Text><Text size="xs" c="dimmed">{item.quantitySets} סטים</Text></div>
           </Group>) : !order.bundles?.length && <Text size="sm" c="dimmed">אין פריטי מוצר בהזמנה</Text>}
             <Text size="xs" c="dimmed">{summary(order)}</Text><Text size="xs" c="dimmed">{order.city} · {order.address}</Text></Stack>

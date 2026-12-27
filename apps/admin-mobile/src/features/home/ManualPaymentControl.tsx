@@ -19,7 +19,7 @@ export function ManualPaymentControl({ order, inlineConfirm = false }: { order: 
     }),
     onSuccess: async () => {
       setAction(null); setNote('');
-      await Promise.all(['order-details', 'orders', 'orders-status-count', 'home-orders', 'dashboard', 'production']
+      await Promise.all(['order-details', 'orders', 'home-orders', 'dashboard', 'production']
         .map(key => client.invalidateQueries({ queryKey: [key] })));
     },
   });

@@ -31,7 +31,7 @@ export const CartItems = observer(function CartItems() {
           <Card key={key} withBorder radius={0} p="md" className="cart-line">
             <Stack gap="sm">
               <Group wrap="nowrap" align="start">
-                {image && <Image src={image.url} alt={image.altText} w={72} h={72} fit="contain" style={{ borderRadius: '0 0 0 var(--mantine-radius-sm)' }} />}
+                {image && <Image loading="lazy" decoding="async" src={image.thumbnailUrl ?? image.url} alt={image.altText} w={72} h={72} fit="contain" style={{ borderRadius: '0 0 0 var(--mantine-radius-sm)' }} />}
                 <Stack gap={4} style={{ flex: 1 }}>
                   {details ? <>
                     <Text component={Link} to={`/products/${item.productId}`} fw={700} onClick={cartStore.close}>{details.product.name}</Text>

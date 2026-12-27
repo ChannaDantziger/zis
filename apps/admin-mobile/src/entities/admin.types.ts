@@ -37,4 +37,4 @@ export interface AdminShippingRule { shippingRuleId: string; shippingZoneId: str
 export interface AdminStoreClosure { storeClosureId: string; startsAt: string; endsAt: string; reason: string | null; isActive: boolean; }
 export interface AdminCommerceSettings { business: AdminBusinessSettings; shippingZones: AdminShippingZone[]; shippingRules: AdminShippingRule[]; closures: AdminStoreClosure[]; }
 
-export interface OrderPageResponse { data: OrderRow[]; page: TaskListResponse['page'] }
+export interface OrderPageResponse { statusCounts?: Record<OrderStatus | 'payment_pending', number>; data: OrderRow[]; page: TaskListResponse['page'] }

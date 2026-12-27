@@ -5,6 +5,10 @@
 
 [צ׳אט ניהול — הפעלה, פעולות ובדיקות](ADMIN_CHAT.md)
 
+[תמונות Web ותצוגה ממוזערת](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026) — שלב 2, מיפוי מסכים, מדידה והמרה מבוקרת.
+
+[26.12.2026 — גלריית אירועים](ADMIN_CATALOG.md#26122026--גלריית-אירועים) · [הכנת מקורות ישנים](BACKEND_OPERATIONS.md#26122026--גלריית-אירועים)
+
 ## מתחילים כאן
 
 1. [README](../README.md) — מטרת החנות והמצב הנוכחי.
@@ -27,7 +31,7 @@
 | שיפור HTML ופיצול לקומפוננטות | [תוכנית Frontend](FRONTEND_BUILD_PLAN.md), [מפת רכיבים](FRONTEND_ARCHITECTURE.md) |
 | עגלה, הזמנה, תשלום ומשלוח | [Commerce](BACKEND_COMMERCE.md), P5–P7 והפערים הרלוונטיים |
 | מלאי — השהיה, הגדרות והפעלה מחדש | [מדיניות מלאי, מימוש ובדיקות](INVENTORY_AND_STATUS.md) · [ניהול מלאי](ADMIN_INVENTORY.md) |
-| ביצועי ניהול וחנות — מדידה, מטמון תמונות ו־Lazy Loading | [מסלול היום: מדידות ותוכנית](ADMIN_HOME_IMPLEMENTATION.md) · [כללי פיתוח](GUIDELINES.md) |
+| ביצועי ניהול וחנות — מדידה, מטמון תמונות ו־Lazy Loading | [מסלול היום: מדידות ותוכנית](ADMIN_HOME_IMPLEMENTATION.md) · [שלב 3](ADMIN_HOME_IMPLEMENTATION.md#צמצום-פניות-שלב-3--27122026) · [כללי פיתוח](GUIDELINES.md) |
 | ניהול, הכנה, אריזה ומשלוח | [דרישות חנות](planning/STOREFRONT_REQUIREMENTS.md), P7 |
 | Docker, פריסה וגיבויים | [מדריך GitHub באתר](GITHUB_WEB_DEPLOYMENT.md), [תוכנית מסירה](planning/DELIVERY_AND_DOCUMENTATION.md), P8–P9 |
 | פתיחת שיחת עבודה | [START_NEW_CHAT](START_NEW_CHAT.md) |
@@ -212,7 +216,7 @@
 | [023](../zis-db/migrations/023_icredit_payment_uniqueness.sql) | ייחודיות ניסיון/עסקת iCredit; בעלת האתר דיווחה על החלה ב־09.12, טרם אומתה |
 | [024](../zis-db/migrations/024_bundle_composition_modes.sql) | מצבי הרכב, רכיבים מוגדרים מראש ו־Snapshot בהזמנה; הוכנה להפעלה ידנית |
 | [025](../zis-db/migrations/025_catalog_soft_delete.sql) | מחיקה לוגית, תאריך מחיקה ואינדקס תלויות; הוכנה להפעלה ידנית אחרי 024 |
-| [026](../zis-db/migrations/026_product_image_thumbnails.sql) | מטא־דאטה של נגזרות תמונות מוצר; הוכנה בלבד להפעלה ידנית אחרי 025. [הפעלה](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026) |
+| [026](../zis-db/migrations/026_product_image_thumbnails.sql) | ב־25.12.2026 אומתו בניהול 24 קישורים ושליפה מהאחסון. בדיקת אילוץ שלילית בחי פתוחה. [הפעלה](ADMIN_CATALOG.md#תמונות-ממוזערות-וחתימות-מרוכזות--24122026) |
 | [package.json](../zis-api/package.json) | תלויות וסקריפטים ל־API |
 | [prepare-file-for-llm](../scripts/prepare-file-for-llm.ps1) | הכנת עותק בטוח; קוראים רק PreparedPath |
 | [check-docs](../scripts/check-docs.ps1) | בדיקת אורכים, קישורים וכיסוי כל MD באינדקס |
@@ -225,3 +229,5 @@
 
 - [HOSTINGER_EMPLOYEE_RELEASE](HOSTINGER_EMPLOYEE_RELEASE.md) — רצף GitHub/GHCR/HTTPS, אחריות והחלטות.
 - [HOSTINGER_REMOTE_ACCESS](HOSTINGER_REMOTE_ACCESS.md) — Traefik וגישה מרחוק.
+
+[סקירה קודמת של המערכת](../ZIS_REVIEW.md) — מסמך עזר היסטורי.

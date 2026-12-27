@@ -19,7 +19,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
   const [single, setSingle] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [correctionOpen, setCorrectionOpen] = useState(false);
-  const images = useMemo(() => bundle.images.map(image => ({ imageId: image.imageId, url: image.url, altText: image.altText })), [bundle.images]);
+  const images = useMemo(() => bundle.images.map(image => ({ imageId: image.imageId, url: image.url, thumbnailUrl: image.thumbnailUrl, altText: image.altText })), [bundle.images]);
   const total = selectionTotal(selection), delta = bundle.unitCount - total;
   const fixed = bundle.compositionMode === 'fixed';
   const fixedUnavailable = fixed && !completeSelection(bundle, selection);
@@ -58,7 +58,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
       {shortages.length > 0 && <Alert color="orange" role="alert">אין מספיק מלאי למספר המארזים שנבחר: {shortages.map(item => `${item.name} — נדרשות ${(selection[item.productId] ?? 0) * count} יחידות, זמינות ${item.availableItems}`).join(' ; ')}. {fixed ? 'בחרו מספר מארזים קטן יותר.' : 'שנו את ההרכב או את מספר המארזים.'}</Alert>}
       {notice && <Alert color="orange" role="alert">{notice}</Alert>}
       {fixed ? <Stack gap="xs"><Text fw={600}>תכולת המארז</Text>{products.filter(item => (selection[item.productId] ?? 0) > 0).map(item => <Group key={item.productId} justify="space-between" wrap="nowrap">
-        <Group wrap="nowrap">{item.image && <Image src={item.image.url} alt={item.image.altText || item.name} w={64} h={64} fit="contain" />}<Stack gap={2}><Text>{item.name}</Text><Text size="sm" c="dimmed">{formatPrice(item.pricePerUnit)} ליחידה</Text></Stack></Group><Text fw={600}>{selection[item.productId]} יחידות</Text>
+        <Group wrap="nowrap">{item.image && <Image loading="lazy" decoding="async" src={item.image.url} alt={item.image.altText || item.name} w={64} h={64} fit="contain" />}<Stack gap={2}><Text>{item.name}</Text><Text size="sm" c="dimmed">{formatPrice(item.pricePerUnit)} ליחידה</Text></Stack></Group><Text fw={600}>{selection[item.productId]} יחידות</Text>
       </Group>)}</Stack> : <><div className="bundle-products-header">
         <Tooltip label="ממלאים את כל המארז במוצר אחד" withArrow events={{ hover: true, focus: true, touch: true }}>
           <Text component="span" size="xs" ta="center" tabIndex={0}>מארז ממוצר אחד</Text>
@@ -71,7 +71,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
           <Checkbox aria-label={`מארז שלם ממוצר זה: ${item.name}`} checked={single === item.productId}
             disabled={!canAdjust || Boolean(single && single !== item.productId) || (single !== item.productId && capacity(item, count, limit) < bundle.unitCount)}
             onChange={event => chooseSingle(item, event.currentTarget.checked)} />
-          <Group wrap="nowrap">{item.image && <Image src={item.image.url} alt={item.image.altText || item.name} w={64} h={64} fit="contain" />}
+          <Group wrap="nowrap">{item.image && <Image loading="lazy" decoding="async" src={item.image.url} alt={item.image.altText || item.name} w={64} h={64} fit="contain" />}
             <Stack gap={2}><Text fw={600}>{item.name}</Text><Text size="sm">{formatPrice(item.pricePerUnit)} ליחידה</Text>{inventoryEnabled && item.availableItems === 0 && <Badge color="gray">לא זמין כרגע</Badge>}</Stack></Group>
           <NumberInput aria-label={`כמות ${item.name} במארז`} min={0} max={canAdjust ? capacity(item, count, limit) : 0} allowDecimal={false}
             value={selection[item.productId] ?? 0} disabled={Boolean(single && single !== item.productId) || !canAdjust || (inventoryEnabled && item.availableItems === 0)}

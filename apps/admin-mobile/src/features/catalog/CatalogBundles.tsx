@@ -61,7 +61,7 @@ export const BundleEditor = observer(function BundleEditor({ products, productsR
         <><FileInput label="בחירת תמונה" placeholder="בחרי קובץ" accept="image/jpeg,image/png,image/webp" value={file} disabled={bundles.changed || bundles.saving} onChange={setFile} />
           {file && <Text size="sm" c="dimmed">התמונה נבחרה וטרם נשמרה. לחצי על שמירת תמונה.</Text>}
           <IconAction icon={IconDeviceFloppy} label="שמירת תמונה" variant="filled" disabled={!file || bundles.changed || bundles.saving} loading={bundles.saving} onClick={() => { if (file) void bundles.upload(file).then(() => { if (!bundles.pendingUpload && !bundles.error) setFile(null); }); }} /></>}
-      <Text size="sm" c="dimmed">JPEG, PNG או WebP עד 5 MiB. התמונה הראשונה היא התמונה הראשית.</Text>
+      <Text size="sm" c="dimmed">JPEG, PNG או WebP עד 20 MiB. התמונה הראשונה היא התמונה הראשית.</Text>
     </Stack></Card>}
   </Stack>;
 });

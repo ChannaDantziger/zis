@@ -2,10 +2,14 @@ import type { SqlClient } from '../inventory/postgres-inventory.repository.js';
 import type { AdminOrderRow, AdminOrdersQuery } from './dashboard.types.js';
 import { allowedNextStatuses } from './order-transitions.js';
 
-export async function listOrdersWithClient(client: SqlClient, query: AdminOrdersQuery, limit?: number, offset = 0): Promise<AdminOrderRow[]> {
-  const { values, filters } = orderFilters(query);
+export async function hasOrderBundles(client: SqlClient) {
   const schema = await client.query<{ present: boolean }>(`select to_regclass('public.order_bundles') is not null as present`);
-  const hasBundles = Boolean(schema.rows[0]?.present);
+  return Boolean(schema.rows[0]?.present);
+}
+
+export async function listOrdersWithClient(client: SqlClient, query: AdminOrdersQuery, limit?: number, offset = 0, bundlesPresent?: boolean): Promise<AdminOrderRow[]> {
+  const { values, filters } = orderFilters(query);
+  const hasBundles = bundlesPresent ?? await hasOrderBundles(client);
   const summary = hasBundles
     ? `concat_ws(', ', string_agg(distinct oi.product_name_snapshot, ', ' order by oi.product_name_snapshot),
       (select string_agg(b.bundle_name_snapshot || ' × ' || b.quantity::text, ', ' order by b.created_at,b.order_bundle_id) from public.order_bundles b where b.order_id=o.order_id))`
@@ -38,10 +42,11 @@ function sortSql(query: AdminOrdersQuery): string {
 export function orderFilters(query: AdminOrdersQuery) {
   const values: unknown[] = [query.deliveryDate];
   const filters = [`o.delivery_date = $1`];
-  if (query.status) { values.push(query.status); filters.push(`o.status = $${values.length}`); }
-  if (query.paymentFilter === 'pending') filters.push(`o.payment_status = 'pending'`);
-  if (query.paymentFilter === 'not_pending') filters.push(`o.payment_status is distinct from 'pending'`);
+  const stage: string[] = [];
+  if (query.status) { values.push(query.status); stage.push(`o.status = $${values.length}`); }
+  if (query.paymentFilter === 'pending') stage.push(`o.payment_status = 'pending'`);
+  if (query.paymentFilter === 'not_pending') stage.push(`o.payment_status is distinct from 'pending'`);
   if (query.productVariantId) { values.push(query.productVariantId); filters.push(`exists (select 1 from public.order_items filter_item where filter_item.order_id = o.order_id and filter_item.product_variant_id = $${values.length})`); }
   if (query.location) { values.push(`%${query.location}%`); filters.push(`coalesce(o.delivery_address->>'city', '') ilike $${values.length}`); }
-  return { values, filters };
+  return { values, filters: [...filters, ...stage], scope: filters, stage };
 }

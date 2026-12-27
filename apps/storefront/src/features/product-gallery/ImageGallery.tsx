@@ -1,8 +1,33 @@
 import { AspectRatio, Button, Group, Modal, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SafeImage } from './SafeImage';
 
-export interface GalleryImage { imageId: string; url: string; altText: string; caption?: string | null }
+export interface GalleryImage { imageId: string; url: string; thumbnailUrl?: string; altText: string; caption?: string | null }
+
+// Native lazy loading can fetch several screens ahead, including the entire
+// event gallery when the visitor only views the top of the home page.
+function GalleryTile({ image, label }: { image: GalleryImage; label: string }) {
+  const tile = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!tile.current || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '160px 0px' });
+    observer.observe(tile.current);
+    return () => observer.disconnect();
+  }, []);
+  return <AspectRatio ref={tile} ratio={4 / 3}>
+    {near ? <SafeImage decoding="async" src={image.thumbnailUrl || image.url}
+      fallback={image.url} alt={label} fit="cover" /> : <div aria-hidden="true" />}
+  </AspectRatio>;
+}
 
 export function ImageGallery({ images, title, columns = 4, prominent = false, productLayout = false }: { images: GalleryImage[]; title: string; columns?: number; prominent?: boolean; productLayout?: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -27,7 +52,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
           {images.map((image, index) => <UnstyledButton key={image.imageId} onClick={() => setActiveImage(index)}
             aria-label={`הצגת ${image.altText || `תמונה ${index + 1}`}`} aria-pressed={index === activeImage}
             className={`product-gallery-thumbnail${index === activeImage ? ' is-active' : ''}`}>
-            <SafeImage loading="lazy" decoding="async" src={image.url} alt="" w={86} h={64} fit="contain" />
+            <SafeImage loading="lazy" decoding="async" src={image.thumbnailUrl ?? image.url} alt="" w={86} h={64} fit="contain" />
           </UnstyledButton>)}
         </Group>
       </>}
@@ -48,12 +73,12 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
   </>;
   return <>
     {prominent && <UnstyledButton onClick={() => setSelected(0)} aria-label={`הגדלת ${images[0].altText || title}`}>
-      <AspectRatio ratio={4 / 3}><SafeImage src={images[0].url} alt={images[0].altText || title} fit="cover" /></AspectRatio>
+      <AspectRatio ratio={4 / 3}><SafeImage src={images[0].thumbnailUrl || images[0].url} fallback={images[0].url} alt={images[0].altText || title} fit="cover" /></AspectRatio>
     </UnstyledButton>}
     <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: columns }} spacing="lg">
       {images.map((image, index) => <UnstyledButton key={image.imageId} onClick={() => setSelected(index)}
         aria-label={`הגדלת ${image.altText || title}`} style={{ overflow: 'hidden', borderRadius: '0 0 0 var(--mantine-radius-md)' }}>
-        <AspectRatio ratio={4 / 3}><SafeImage loading="lazy" decoding="async" src={image.url} alt={image.altText || title} fit="cover" /></AspectRatio>
+        <GalleryTile image={image} label={image.altText || title} />
       </UnstyledButton>)}
     </SimpleGrid>
     <Modal opened={Boolean(current)} onClose={() => setSelected(null)} title={title} size="xl" centered
@@ -71,7 +96,7 @@ export function ImageGallery({ images, title, columns = 4, prominent = false, pr
           <Group gap="xs" justify="center">{images.map((image, index) => <UnstyledButton key={image.imageId}
             onClick={() => setSelected(index)} aria-label={`בחירת ${image.altText || `תמונה ${index + 1}`}`} aria-pressed={index === selected}
             style={{ border: index === selected ? '2px solid var(--mantine-primary-color-filled)' : '2px solid transparent' }}>
-            <SafeImage loading="lazy" decoding="async" src={image.url} alt="" w={60} h={48} fit="cover" />
+            <SafeImage loading="lazy" decoding="async" src={image.thumbnailUrl || image.url} fallback={image.url} alt="" w={60} h={48} fit="cover" />
           </UnstyledButton>)}</Group>
         </>}
       </Stack>}
