@@ -6,7 +6,7 @@ export interface CatalogCategory {
 
 export interface CatalogImage {
   imageId: string;
-  url: string;
+  url: string; thumbnailUrl?: string;
   altText: string;
   imageType: 'primary' | 'gallery';
   sortOrder: number;

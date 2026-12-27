@@ -1,3 +1,4 @@
+import { pairedThumbnail } from './contracts/media.contracts.js';
 import { createFaqService } from './faq/faq.service.js';
 import { createManualPaymentService } from './commerce/manual-payment.service.js';
 import { createApp } from './app.js';
@@ -12,7 +13,7 @@ import { createInventoryAdminService } from './inventory-admin/inventory-admin.s
 import { createPostgresInventoryAdminRepository } from './inventory-admin/postgres-inventory-admin.repository.js';
 import { createOperationsReportsService } from './operations-reports/operations-reports.service.js';
 import { createPostgresOperationsReportsRepository } from './operations-reports/postgres-operations-reports.repository.js';
-import { readServerConfig, validateServerConfig } from './config/server-config.js';
+import { getPoolPolicy, readServerConfig, validateServerConfig } from './config/server-config.js';
 import { createSupabaseServerClient } from './auth/supabase.client.js';
 import { createSupabaseAuthResolver } from './auth/supabase-auth.resolver.js';
 import { DEFAULT_PORT } from './constants/http.js';
@@ -76,10 +77,20 @@ const app = hasServerDependencies
   ? (() => {
       const supabase = createSupabaseServerClient();
       const authSupabase = createSupabaseServerClient();
-      const pool = createPostgresPool({ connectionString: databaseUrl as string });
+      // Approved 60s default; explicit 10s override is the rollback.
+      const poolPolicy = getPoolPolicy(serverConfig);
+      const pool = createPostgresPool({ connectionString: databaseUrl as string,
+        idleTimeoutMillis: poolPolicy.idleTimeoutMillis });
+      console.info(JSON.stringify({ event: 'db-pool-config',
+        applicationMode: poolPolicy.applicationMode, databaseTarget: poolPolicy.databaseTarget,
+        idleTimeoutSource: poolPolicy.idleTimeoutSource,
+        idleTimeoutMillis: pool.options.idleTimeoutMillis, max: pool.options.max }));
       const repository = createPostgresInventoryRepository(createPostgresClientFactory(pool));
       const inventoryService = createInventoryService(repository);
-      const resolveAdminUserId = createSupabaseAuthResolver(supabase);
+      const sharePendingReads = serverConfig.authSharePendingReads === true;
+      const sharePendingRoles = serverConfig.authSharePendingRoles === true;
+      console.info(JSON.stringify({ event: 'auth-performance-config', sharePendingReads, sharePendingRoles: sharePendingReads || sharePendingRoles }));
+      const resolveAdminUserId = createSupabaseAuthResolver(supabase, sharePendingReads, sharePendingRoles);
       const storage = createSupabaseStorageService(supabase);
       const catalogRepository = createPostgresCatalogRepository(createPostgresClientFactory(pool));
       const adminCatalogRepository = createPostgresAdminCatalogRepository(createPostgresClientFactory(pool), inventoryEnabled);
@@ -89,7 +100,7 @@ const app = hasServerDependencies
       const commerceRepository = createPostgresCommerceRepository(createPostgresClientFactory(pool), inventoryEnabled);
       const catalogService = createCatalogService(
         catalogRepository,
-        (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
+        storage,
       );
       return createApp({
         chatDatabase: createPostgresClientFactory(pool),
@@ -112,15 +123,15 @@ const app = hasServerDependencies
         catalogService,
         eventGalleryService: createEventGalleryService(
           createPostgresEventGalleryRepository(createPostgresClientFactory(pool)),
-          (bucket, storagePath) => storage.createSignedUrl(bucket, storagePath).then((result) => result.url),
+          storage,
         ),
         storageService: storage,
         adminCatalogService: createAdminCatalogService(adminCatalogRepository),
         bundlesRepository: createBundlesRepository(createPostgresClientFactory(pool)),
         bundlePreviewService: createBundlePreviewService(createBundlePreviewRepository(createPostgresClientFactory(pool)), storage),
-        dashboardService: createDashboardService(dashboardRepository, (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path).then((result) => result.url)),
+        dashboardService: createDashboardService(dashboardRepository, (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, pairedThumbnail(path) ?? path).then((result) => result.url)),
         homeService: createHomeService(createPostgresHomeRepository(createPostgresClientFactory(pool)),
-          (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, path).then((result) => result.url)),
+          (path) => storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, pairedThumbnail(path) ?? path).then((result) => result.url)),
         homeTasksService: createHomeTasksService(createPostgresHomeTasksRepository(createPostgresClientFactory(pool))),
         orderCorrectionService: createOrderCorrectionService(createPostgresClientFactory(pool)),
         orderStatusService: createOrderStatusService(orderStatusRepository),

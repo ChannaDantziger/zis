@@ -1,3 +1,5 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconDeviceFloppy, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { observer } from 'mobx-react-lite';
@@ -55,8 +57,9 @@ export const CatalogCategoryEditor = observer(function CatalogCategoryEditor() {
     navigate(location.pathname,{replace:true,state:null});
   }, [draft,ready,location.pathname,navigate,store.saving]);
   useEffect(() => { if (!form && !draft) setAdvanced(null); }, [form,draft]);
-  return <Modal opened={!!form} onClose={() => store.closeCategory()} title={form?.categoryId ? 'עריכת קטגוריה' : 'קטגוריה חדשה'} centered>
+  return <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={!!form} onClose={() => store.closeCategory()} title={form?.categoryId ? 'עריכת קטגוריה' : 'קטגוריה חדשה'} centered>
     {form && <form onSubmit={(event) => { event.preventDefault(); void store.saveCategory(); }}><Stack>
+      <Group justify="end"><IconAction icon={IconDeviceFloppy} type="submit" loading={store.saving} disabled={!form.name.trim()} variant="filled" label={("שמירת קטגוריה") + ' (בראש הטופס)'} tooltip="שמירת קטגוריה" /></Group>
       <TextInput label="שם הקטגוריה" required maxLength={100} disabled={store.saving} value={form.name} onChange={(event) => { form.name = event.currentTarget.value; }} />
       <Accordion variant="contained" value={advanced} onChange={setAdvanced}><Accordion.Item value="advanced">
         <Accordion.Control>הגדרות מתקדמות</Accordion.Control><Accordion.Panel><Stack>
@@ -64,8 +67,8 @@ export const CatalogCategoryEditor = observer(function CatalogCategoryEditor() {
           <Switch label="הקטגוריה מוצגת באתר" disabled={store.saving} checked={form.status === 'active'} onChange={(event) => { form.status = event.currentTarget.checked ? 'active' : 'hidden'; }} />
         </Stack></Accordion.Panel>
       </Accordion.Item></Accordion>
-      <Group><Button type="submit" loading={store.saving} disabled={!form.name.trim()}>שמירת קטגוריה</Button>
-        <Button variant="subtle" disabled={store.saving} onClick={() => store.closeCategory()}>ביטול</Button></Group>
+      <Group><IconAction icon={IconDeviceFloppy} label="שמירת קטגוריה" variant="filled" type="submit" loading={store.saving} disabled={!form.name.trim()} />
+        <IconAction icon={IconX} label="ביטול"  variant="subtle" disabled={store.saving} onClick={() => store.closeCategory()} /></Group>
     </Stack></form>}
   </Modal>;
 });

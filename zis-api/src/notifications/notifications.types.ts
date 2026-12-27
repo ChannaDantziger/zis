@@ -12,6 +12,7 @@ export interface NotificationPage extends ApiListResponse<AdminNotification> { u
 export interface NotificationPreferences { pushNewOrderEnabled: boolean; pushActionRequiredEnabled: boolean; }
 export type UpdateNotificationPreferences = Partial<NotificationPreferences>;
 export interface NotificationsRepository {
+  getUnreadCount(adminUserId: string): Promise<{ unreadCount: number }>;
   list(query: NotificationListQuery, adminUserId: string): Promise<NotificationPage>;
   markRead(notificationId: string, adminUserId: string): Promise<AdminNotification>;
   getPreferences(adminUserId: string): Promise<NotificationPreferences>;

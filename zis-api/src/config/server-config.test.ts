@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readServerConfig, validateServerConfig } from './server-config.js';
+import { getPoolPolicy, readServerConfig, validateServerConfig } from './server-config.js';
 
 test('inventory is suspended by default and requires an explicit valid opt-in', () => {
   assert.equal(readServerConfig({}).inventoryEnabled, false);
@@ -104,4 +104,63 @@ test('order confirmation requires both explicit TTL and a separate secret', () =
   const config = readServerConfig({ ORDER_CONFIRMATION_TOKEN_TTL_SECONDS: '3600', ORDER_CONFIRMATION_TOKEN_SECRET: 'x'.repeat(32) });
   assert.equal(config.orderConfirmationTokenTtlSeconds, 3600);
   assert.equal(config.orderConfirmationTokenSecret, 'x'.repeat(32));
+});
+
+test('pool uses approved 60s default for configured app and database targets; diagnostic labels never expose credentials', () => {
+  for (const APP_ENV of ['development', 'production'] as const) {
+    for (const DATABASE_TARGET of ['development', 'production'] as const) {
+      const config = readServerConfig({ APP_ENV, DATABASE_TARGET, DATABASE_URL: 'secret-production-fixture',
+        DATABASE_URL_TRN: 'secret-development-fixture' });
+      const policy = getPoolPolicy(config);
+      assert.deepEqual(policy, { applicationMode: APP_ENV, databaseTarget: DATABASE_TARGET,
+        idleTimeoutSource: 'default', idleTimeoutMillis: 60_000 });
+      assert.ok(!JSON.stringify(policy).includes('secret'));
+    }
+  }
+  assert.deepEqual(getPoolPolicy(readServerConfig({})), { applicationMode: 'unknown',
+    databaseTarget: 'unknown', idleTimeoutSource: 'fallback', idleTimeoutMillis: 10_000 });
+});
+
+test('auth sharing is explicit opt-in and invalid settings fail validation', () => {
+  assert.equal(readServerConfig({}).authSharePendingReads, false);
+  assert.equal(readServerConfig({ AUTH_SHARE_PENDING_READS: 'true' }).authSharePendingReads, true);
+  assert.equal(readServerConfig({ AUTH_SHARE_PENDING_READS: 'false' }).authSharePendingReads, false);
+  const env = { AUTH_SHARE_PENDING_READS: 'invalid' };
+  assert.ok(validateServerConfig(readServerConfig(env), env).includes('AUTH_SHARE_PENDING_READS must be true or false'));
+});
+
+test('pool idle timeout can be explicitly extended or reverted independently of app and database mode', () => {
+  for (const APP_ENV of ['development', 'production'] as const) {
+    for (const DATABASE_TARGET of ['development', 'production'] as const) {
+      for (const value of ['10000', '60000']) {
+        const env = { APP_ENV, DATABASE_TARGET, DB_POOL_IDLE_TIMEOUT_MS: value,
+          DATABASE_URL: 'production-fixture', DATABASE_URL_TRN: 'development-fixture' };
+        const config = readServerConfig(env);
+        assert.equal(getPoolPolicy(config).idleTimeoutMillis, Number(value));
+        assert.equal(getPoolPolicy(config).idleTimeoutSource, 'override');
+        assert.ok(!validateServerConfig(config, env).some(error => error.includes('DB_POOL_IDLE_TIMEOUT_MS')));
+      }
+    }
+  }
+  for (const value of ['', '0', '60001', '-1', '60s', '60000x']) {
+    const env = { DB_POOL_IDLE_TIMEOUT_MS: value };
+    const config = readServerConfig(env);
+    assert.ok(validateServerConfig(config, env).includes('DB_POOL_IDLE_TIMEOUT_MS must be 10000 or 60000'));
+    assert.equal(getPoolPolicy(config).idleTimeoutMillis, 10_000);
+  }
+});
+
+test('role-only sharing defaults on for configured app modes, supports rollback and rejects invalid values', () => {
+  assert.equal(readServerConfig({}).authSharePendingRoles, false);
+  assert.equal(readServerConfig({ APP_ENV: 'production' }).authSharePendingRoles, true);
+  assert.equal(readServerConfig({ APP_ENV: 'production', AUTH_SHARE_PENDING_ROLES: 'false' }).authSharePendingRoles, false);
+  assert.equal(readServerConfig({ APP_ENV: 'development' }).authSharePendingRoles, true);
+  assert.equal(readServerConfig({ APP_ENV: 'development', AUTH_SHARE_PENDING_ROLES: 'false' }).authSharePendingRoles, false);
+  assert.equal(readServerConfig({ APP_ENV: 'development', AUTH_SHARE_PENDING_READS: 'true' }).authSharePendingRoles, false);
+  const env = { AUTH_SHARE_PENDING_ROLES: 'true', AUTH_SHARE_PENDING_READS: 'false' };
+  const config = readServerConfig(env);
+  assert.equal(config.authSharePendingRoles, true);
+  assert.equal(config.authSharePendingReads, false);
+  const invalid = { AUTH_SHARE_PENDING_ROLES: '1' };
+  assert.ok(validateServerConfig(readServerConfig(invalid), invalid).includes('AUTH_SHARE_PENDING_ROLES must be true or false'));
 });

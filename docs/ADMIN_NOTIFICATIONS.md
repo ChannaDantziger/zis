@@ -20,6 +20,7 @@
 |---|---|
 | `GET /admin/notifications` | `filter=all|unread|read`, `page`, `pageSize`; ברירת מחדל 24 ועד 50 לעמוד; מחזיר `data`, `page`, `unreadCount` |
 | `PATCH /admin/notifications/:notificationId/read` | גוף ריק או `{}`; UUID תקין; סימון התראה אישית כנקראה |
+| `GET /admin/notifications/unread-count` | מונה אישי בלבד, `{ unreadCount: number }`, שאילתה אחת, ללא שליפת תיבה או תאריך; משמש פעמון דף הבית במקום dashboard (מימוש מקומי 24.12.2026) |
 | `GET /admin/notifications/preferences` | שתי העדפות אישיות; כשאין רשומה מחזיר ברירות מחדל של הסכמה ללא יצירה |
 | `PATCH /admin/notifications/preferences` | Patch לא ריק של ערכי boolean עבור שתי ההעדפות בלבד |
 

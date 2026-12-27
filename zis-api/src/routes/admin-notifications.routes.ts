@@ -7,6 +7,7 @@ export function createAdminNotificationsRouter(service: NotificationsService, re
   const router = Router();
   const controller = createAdminNotificationsController(service, resolve);
   router.get('/admin/notifications', controller.list);
+  router.get('/admin/notifications/unread-count', controller.getUnreadCount);
   router.get('/admin/notifications/preferences', controller.getPreferences);
   router.patch('/admin/notifications/preferences', controller.updatePreferences);
   router.patch('/admin/notifications/:notificationId/read', controller.markRead);

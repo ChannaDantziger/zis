@@ -1,5 +1,7 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
-import { Accordion, Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
+import { Accordion, Alert, Badge, Card, Group, SimpleGrid, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
 import type { AdminStoreClosure } from '../../entities/admin.types.js';
 
 type SaveClosure = (path: string, method: 'PATCH' | 'POST', body: unknown) => Promise<unknown>;
@@ -18,7 +20,7 @@ export function ClosuresSettings({ closures, onSave, saving }: { closures: Admin
         </Accordion.Control>
         <Accordion.Panel><ClosureForm closure={closure} onSave={onSave} saving={saving} /></Accordion.Panel>
       </Accordion.Item>)}
-      <Accordion.Item value="new"><Accordion.Control>הוספת תאריך חסום</Accordion.Control>
+      <Accordion.Item value="new"><Accordion.Control aria-label="הוספת תאריך חסום" title="הוספת תאריך חסום"><IconPlus size={24} aria-hidden="true" /></Accordion.Control>
         <Accordion.Panel><ClosureForm onSave={onSave} saving={saving} /></Accordion.Panel>
       </Accordion.Item>
     </Accordion>
@@ -36,6 +38,7 @@ function ClosureForm({ closure, onSave, saving }: { closure?: AdminStoreClosure;
       startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), reason: form.reason.trim() || null, isActive: form.isActive,
     }).then(() => { if (!closure) setForm({ ...EMPTY_CLOSURE }); }).catch(() => {});
   }}><Stack>
+      <Group justify="end"><IconAction icon={IconDeviceFloppy} type="submit" loading={saving} disabled={!valid} variant="filled" label={(closure ? 'שמירת השינוי' : 'הוספת תאריך חסום') + ' (בראש הטופס)'} tooltip={closure ? 'שמירת השינוי' : 'הוספת תאריך חסום'} /></Group>
     <SimpleGrid cols={{ base: 1, sm: 2 }}>
       <TextInput type="datetime-local" label="מתאריך ושעה" required disabled={saving} value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.currentTarget.value })} />
       <TextInput type="datetime-local" label="עד תאריך ושעה" required disabled={saving} value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.currentTarget.value })} />
@@ -43,7 +46,7 @@ function ClosureForm({ closure, onSave, saving }: { closure?: AdminStoreClosure;
     <TextInput label="סיבה לסגירה" disabled={saving} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.currentTarget.value })} />
     <Switch label="התאריך חסום להזמנות" disabled={saving} checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.currentTarget.checked })} />
     {form.startsAt && form.endsAt && !valid && <Alert color="zisBrown">תאריך הסיום צריך להיות אחרי תאריך ההתחלה.</Alert>}
-    <Group><Button type="submit" loading={saving} disabled={!valid}>{closure ? 'שמירת השינוי' : 'הוספת תאריך חסום'}</Button></Group>
+    <Group><IconAction icon={IconDeviceFloppy} label={closure ? 'שמירת השינוי' : 'הוספת תאריך חסום'} variant="filled" type="submit" loading={saving} disabled={!valid} /></Group>
   </Stack></form>;
 }
 

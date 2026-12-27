@@ -1,5 +1,6 @@
+import { IconAction } from '../../shared/components/IconAction.js';
 import { useEffect, useRef, useState } from 'react';
-import { ActionIcon, Button, Drawer, TextInput } from '@mantine/core';
+import { Button, Drawer, TextInput } from '@mantine/core';
 import { IconSend, IconSparkles } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { ChatBubble } from './ChatBubble.js';
@@ -78,7 +79,7 @@ export function AdminChat() {
 
   return <>
     <Button size="compact-md" radius="xl" leftSection={<IconSparkles size={19} aria-hidden="true" />} aria-label="עוזר AI – פתיחת צ׳אט ניהול" aria-haspopup="dialog" onClick={openChat}>עוזר AI</Button>
-    <Drawer opened={open} onClose={close} title="צ׳אט ניהול" classNames={{content:'admin-chat-content',body:'admin-chat-body'}}>
+    <Drawer closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={open} onClose={close} title="צ׳אט ניהול" classNames={{content:'admin-chat-content',body:'admin-chat-body'}}>
       {open && <>
         <div ref={log} className="admin-chat-log" dir="rtl" role="log" aria-label="הודעות השיחה" aria-live="polite">
           {messages.map((m,i)=><ChatBubble key={i} author={m.author} text={m.text}/>)}
@@ -89,7 +90,7 @@ export function AdminChat() {
           <form className="admin-chat-compose" onSubmit={e=>{e.preventDefault();if(!voiceBusy)void submit(text);}}>
             <VoiceInput disabled={busy} onBusy={setVoiceBusy} onText={spoken=>void submit([text.trim(),spoken].filter(Boolean).join(' '))} onError={m=>add('assistant',m)}/>
             <TextInput dir="rtl" aria-label={partial?'שם הקטגוריה':'הודעה'} radius="xl" placeholder={partial?'שם הקטגוריה':'כתבי הודעה…'} value={text} readOnly={voiceBusy} maxLength={1200} onChange={e=>setText(e.currentTarget.value)}/>
-            <ActionIcon type="submit" size={44} radius="xl" aria-label="שליחת הודעה" disabled={busy||voiceBusy||!text.trim()}><IconSend size={19}/></ActionIcon>
+            <IconAction icon={IconSend} type="submit" radius="xl" label="שליחת הודעה" disabled={busy||voiceBusy||!text.trim()} />
           </form>
         </footer>
       </>}

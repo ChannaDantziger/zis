@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(resolve(process.argv[2], 'playwright/package.json'));
 const { chromium } = require('playwright');
-const root = resolve(fileURLToPath(new URL('../node_modules/.cache/catalog-lifecycle-browser/', import.meta.url)));
+const root = process.argv[3] ? resolve(process.argv[3]) : resolve(fileURLToPath(new URL('../node_modules/.cache/catalog-lifecycle-browser/', import.meta.url)));
 const target = 'http://catalog-lifecycle-qa.test';
 const category = { categoryId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'קינוחים', status: 'active', sortOrder: 0 };
 const product = { productId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', categoryId: category.categoryId, name: 'שוקולד', description: null,
@@ -50,7 +50,7 @@ try {
           '/api/admin/bundles': bundles.filter(bundle => !deletedBundles.has(bundle.bundleId)).map(bundle => ({ ...bundle, effectiveStatus: productDeleted || productRestored ? 'blocked' : bundle.status, blockedComponentNames: productDeleted || productRestored ? [product.name] : [] })),
           '/api/admin/catalog/deleted': [...(productDeleted ? [{ id: product.productId, kind: 'product', name: product.name, categoryName: category.name, version: '2' }] : []),
             ...bundles.filter(bundle => deletedBundles.has(bundle.bundleId)).map(bundle => ({ id: bundle.bundleId, kind: 'bundle', name: bundle.name, categoryName: category.name, version: '2' }))],
-          '/api/admin/commerce/settings': { business: { inventoryEnabled: false }, shippingZones: [], shippingRules: [], closures: [] },
+          '/api/admin/commerce/shell-settings': { inventoryEnabled:false, orderSupportConfigured:true }, '/api/admin/commerce/settings': { business: { inventoryEnabled: false }, shippingZones: [], shippingRules: [], closures: [] },
         };
         const response = responses[url.pathname];
         return route.fulfill({ status: response ? 200 : 404, json: response ?? { error: { code: 'NOT_FOUND' } } });
@@ -63,7 +63,10 @@ try {
     });
     await page.goto(`${target}/catalog`);
     await page.getByRole('button', { name: /קינוחים/ }).click();
-    await page.getByRole('button', { name: 'עריכת מוצר', exact: true }).click();
+    const editProduct = page.getByRole('button', { name: 'עריכת מוצר', exact: true });
+    await editProduct.hover();
+    await page.getByRole('tooltip').filter({ hasText: 'עריכת מוצר' }).waitFor();
+    await editProduct.click();
     await page.getByRole('button', { name: 'מחיקת מוצר', exact: true }).click();
     const deletion = page.getByRole('dialog', { name: 'מחיקת מוצר' });
     await deletion.getByText('המארזים הבאים ייחסמו לרכישה', { exact: true }).waitFor();
@@ -83,9 +86,9 @@ try {
     await trash.getByText(product.name, { exact: true }).waitFor();
     await trash.getByText(bundles[0].name, { exact: true }).waitFor();
     await trash.getByLabel('חיפוש פריטים שנמחקו').fill(product.name);
-    assert.equal(await trash.getByRole('button', { name: 'שחזור', exact: true }).count(), 1);
+    assert.equal(await trash.getByRole('button', { name: /^שחזור / }).count(), 1);
     page.once('dialog', dialog => dialog.accept());
-    await trash.getByRole('button', { name: 'שחזור', exact: true }).click();
+    await trash.getByRole('button', { name: /^שחזור / }).click();
     await trash.getByText('אין פריטים מתאימים.', { exact: true }).waitFor();
     await trash.getByRole('button', { name: 'סגירה', exact: true }).click();
     await page.getByRole('button', { name: 'עריכת מוצר', exact: true }).waitFor();

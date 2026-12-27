@@ -1,6 +1,6 @@
 import { Alert, Button } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from './api/http-client';
+import { readStoreStatus } from './api/store-status';
 
 export interface StoreStatus {
   inventoryEnabled?: boolean;
@@ -16,7 +16,7 @@ export interface StoreStatus {
 }
 
 export function useStoreStatus() {
-  return useQuery({ queryKey: ['store-status'], queryFn: () => apiRequest<StoreStatus>('/store-status') });
+  return useQuery({ queryKey: ['store-status'], queryFn: readStoreStatus });
 }
 
 export function StoreStatusBanner() {

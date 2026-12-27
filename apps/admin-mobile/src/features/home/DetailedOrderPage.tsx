@@ -1,8 +1,10 @@
+import { IconAction } from '../../shared/components/IconAction.js';
+import { IconArrowRight, IconCheck } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Accordion, Alert, Badge, Button, Card, Group, Modal, Radio, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
 import { TransitionReview } from '../admin-chat/TransitionReview.js';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { request } from '../../shared/api/http-client.js';
 import { ErrorState, LoadingState } from '../../shared/components/StateMessage.js';
 import { OrderStatusBadge, statusColors, statusIcons, statusLabels } from '../../shared/components/OrderStatusBadge.js';
@@ -42,7 +44,7 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
   const target = order.allowedNextStatuses[0];
   const advanceFailure = advance.data?.results.find(result => !result.ok);
   return <Stack gap="lg" maw={950} mx="auto">
-    {!selectedOrderId && <Button component={Link} to="/orders" variant="subtle" w="fit-content">חזרה להזמנות</Button>}
+    {!selectedOrderId && <IconAction icon={IconArrowRight} label="חזרה להזמנות"  to="/orders" variant="subtle" />}
     <Group justify="space-between"><Title order={1}>פרטים · {order.orderNumber}</Title><OrderStatusBadge order={order} /></Group>
     {order.isTest && <Badge color="zisBrown">הזמנת ניסוי · ללא חיוב אשראי</Badge>}
     {review && review.orderId === orderId && <TransitionReview key={location.key} order={order} target={review.target} count={review.count} busy={advance.isPending}
@@ -90,20 +92,20 @@ export function DetailedOrderPage({ selectedOrderId, itemImages = [] }: { select
           {statusLabels[status]}</Button>;
       })}</Group>
     </Accordion.Panel></Accordion.Item></Accordion>}
-    <Modal opened={Boolean(correctionTarget)} onClose={() => setCorrectionTarget(null)} title="אישור תיקון סטטוס">
+    <Modal closeButtonProps={{ 'aria-label': 'סגירת החלון', title: 'סגירת החלון' }} opened={Boolean(correctionTarget)} onClose={() => setCorrectionTarget(null)} title="אישור תיקון סטטוס">
       {correctionTarget === 'in_preparation' && order.paymentStatus !== 'paid' ? <Stack>
         <Text>כדי להעביר את ההזמנה להכנה צריך קודם לאשר שהתשלום התקבל.</Text>
         {order.status === 'ordered' && order.paymentStatus === 'pending'
           ? <ManualPaymentControl order={order} inlineConfirm />
           : <Text size="sm">יש להסדיר את התשלום לפני העברה להכנה.</Text>}
-        <Button variant="subtle" onClick={() => setCorrectionTarget(null)}>חזרה</Button>
+        <IconAction icon={IconArrowRight} label="חזרה"  variant="subtle" onClick={() => setCorrectionTarget(null)} />
       </Stack> : <Stack><Text>האם לאשר העברת ההזמנה ל־<b>{correctionTarget ? statusLabels[correctionTarget] : ''}</b>?</Text>
         {correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && <Radio.Group label="האם לאפס את מספר האריזות?" description="באיפוס תידרש קביעה מחדש לפי המינימום הנדרש לתכולת ההזמנה." value={resetPackages === null ? '' : String(resetPackages)} onChange={value => setResetPackages(value === 'true')} required>
           <Stack gap="xs" mt="xs"><Radio value="true" label="לאפס ולקבוע מחדש" /><Radio value="false" label="לשמור את מספר האריזות הקיים" /></Stack>
         </Radio.Group>}
         <Textarea label="סיבת התיקון (אפשר להשאיר ריק)" value={correctionNote} maxLength={5000} onChange={event => setCorrectionNote(event.currentTarget.value)} />
         {correction.isError && <Alert color="zisBrown">{correction.error.message}</Alert>}
-        <Group justify="end"><Button variant="subtle" onClick={() => setCorrectionTarget(null)}>חזרה</Button><Button disabled={Boolean(correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && resetPackages === null)} color={correctionTarget ? statusColors[correctionTarget] : undefined} loading={correction.isPending} onClick={() => { if (correctionTarget) correction.mutate(correctionTarget); }}>כן, לתקן סטטוס</Button></Group>
+        <Group justify="end"><IconAction icon={IconArrowRight} label="חזרה"  variant="subtle" onClick={() => setCorrectionTarget(null)} /><IconAction icon={IconCheck} variant="filled" label="כן, לתקן סטטוס" disabled={Boolean(correctionTarget && needsPackageResetChoice(order.status, correctionTarget) && resetPackages === null)} color={correctionTarget ? statusColors[correctionTarget] : undefined} loading={correction.isPending} onClick={() => { if (correctionTarget) correction.mutate(correctionTarget); }} /></Group>
       </Stack>}
     </Modal>
   </Stack>;

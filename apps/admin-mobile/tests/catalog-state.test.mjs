@@ -7,9 +7,14 @@ const catalogUrl = await loadSource('../src/features/catalog/catalog.store.ts', 
   mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl,
 });
 const { CatalogStore, catalogStore } = await import(catalogUrl);
+const sessionUrl = 'data:text/javascript,export const adminSessionStore = { accessToken: "test" }';
+const thumbnailUrl = await loadSource('../src/features/catalog/product-thumbnail.ts', {
+  '../../shared/api/http-client.js': requestUrl, '../../stores/admin-session.store.js': sessionUrl,
+});
 const mediaUrl = await loadSource('../src/features/catalog/catalog-media.store.ts', {
   mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl,
   './catalog.store.js': catalogUrl,
+  './product-thumbnail.js': thumbnailUrl,
 });
 const { CatalogMediaStore } = await import(mediaUrl);
 const product = { productId: 'product', categoryId: 'category', name: 'Fixture', description: null, setSize: 1, minimumSets: 1, status: 'draft', version: '1', variants: [], images: [] };
@@ -192,4 +197,46 @@ test('successful image PATCH followed by a refresh failure retries only the GET'
   };
   await media.save(); await media.save();
   assert.deepEqual(calls, ['PATCH', 'GET', 'GET', 'GET']); assert.equal(media.metadataSaved, false);
+});
+
+test('changing the catalog page aborts the previous request, reset also cancels in-flight work', async () => {
+  const store = new CatalogStore();
+  const signals = [];
+  globalThis.catalogRequest = (_path, init) => {
+    signals.push(init.signal);
+    return new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new Error('cancelled'))));
+  };
+  const first = store.load(1);
+  const next = store.load(2);
+  assert.equal(signals[0].aborted, true);
+  assert.equal(signals[1].aborted, false);
+  store.reset();
+  await Promise.all([first, next]);
+  assert.equal(signals[1].aborted, true);
+  assert.equal(store.error, '');
+  assert.equal(store.loading, false);
+});
+
+test('opening and closing without saving reuses the list and a failed refresh retries after a write', async () => {
+  const store = new CatalogStore();
+  const requests = [];
+  globalThis.catalogRequest = async (path, options) => {
+    requests.push(path);
+    if (requests.length === 2) throw new Error('offline');
+    return { data: [], categories: [], totalItems: 0, page: 1, pageSize: 24 };
+  };
+  store.selectedCategoryId = 'cat';
+  await store.load();
+  store.newProduct();
+  assert.equal(store.close(),true);
+  assert.equal(requests.length,1);
+  store.newProduct();
+  store.invalidateList();
+  await store.load();
+  store.close();
+  assert.equal(requests.length,3);
+  await new Promise(resolve=>setImmediate(resolve));
+  store.newProduct();
+  store.close();
+  assert.equal(requests.length,3);
 });

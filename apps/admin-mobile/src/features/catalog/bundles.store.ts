@@ -1,3 +1,4 @@
+import { uploadImage, MAX_SOURCE_BYTES } from './product-thumbnail.js';
 import { makeAutoObservable, runInAction } from 'mobx';
 import { request } from '../../shared/api/http-client.js';
 import { catalogStore } from './catalog.store.js';
@@ -44,7 +45,9 @@ export class BundlesStore {
   }
   async save() {
     if (!this.form || this.saving) return;
-    const form = { ...this.form }; this.saving = true; this.error = '';
+    const form = { ...this.form };
+    catalogStore.invalidateList();
+    this.saving = true; this.error = '';
     try {
       const result = this.savedId ? { bundleId: this.savedId } : await request<{ bundleId: string }>(form.bundleId ? `/admin/bundles/${form.bundleId}` : '/admin/bundles',
         { method: form.bundleId ? 'PATCH' : 'POST', body: JSON.stringify(form) });
@@ -59,12 +62,13 @@ export class BundlesStore {
   }
   async upload(file?: File) {
     if (!this.form?.bundleId || this.changed || this.saving) return;
-    if (!this.pendingUpload && (!file || !['image/jpeg','image/png','image/webp'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) { this.error = 'ניתן להעלות JPEG, PNG או WebP עד 5 MiB'; return; }
+    if (!this.pendingUpload && (!file || !['image/jpeg','image/png','image/webp'].includes(file.type) || !file.size || file.size > MAX_SOURCE_BYTES)) { this.error = 'ניתן להעלות JPEG, PNG או WebP עד 20 MiB'; return; }
+    catalogStore.invalidateList();
     this.saving = true; this.error = '';
     try {
       if (!this.pendingUpload) {
         const selected = file!;
-        const uploaded = await request<{ storagePath: string }>('/admin/media/upload', { method: 'POST', body: selected, headers: { 'Content-Type': selected.type, 'X-File-Name': encodeURIComponent(selected.name) } });
+        const uploaded = await uploadImage(selected);
         runInAction(() => { this.pendingUpload = { bundleId: this.form!.bundleId, storagePath: uploaded.storagePath, altText: this.form!.name, metadataSaved: false }; });
       }
       const pending = this.pendingUpload!;
@@ -82,6 +86,7 @@ export class BundlesStore {
   }
   async removeImage(image: BundleImage) {
     if (!this.form || this.changed || this.saving || !window.confirm('למחוק את התמונה ואת הקובץ?')) return;
+    catalogStore.invalidateList();
     this.saving = true; this.error = '';
     try { await request(`/admin/bundle-images/${image.imageId}`, { method: 'DELETE' }); await this.refreshForm(); }
     catch (e) { runInAction(() => { this.error = errorMessage(e); }); }
@@ -89,6 +94,7 @@ export class BundlesStore {
   }
   async updateImage(image: BundleImage, altText: string, sortOrder: number) {
     if (!this.form || this.changed || this.saving) return;
+    catalogStore.invalidateList();
     this.saving = true; this.error = '';
     try {
       await request(`/admin/bundle-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, altText, sortOrder }) });
@@ -98,6 +104,7 @@ export class BundlesStore {
   }
   async makePrimary(image: BundleImage) {
     if (!this.form || image.isPrimary || image.isDeleted || this.changed || this.saving) return;
+    catalogStore.invalidateList();
     this.saving = true; this.error = '';
     try {
       await request(`/admin/bundle-images/${image.imageId}`, { method: 'PATCH', body: JSON.stringify({ version: image.version, isPrimary: true }) });

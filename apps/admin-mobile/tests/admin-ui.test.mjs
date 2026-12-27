@@ -78,6 +78,12 @@ test('session changes preserve the chosen order date and reset filters, tasks an
   globalThis.window = { localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) } };
   const sessionUrl = await loadSource('../src/stores/admin-session.store.ts', { mobx: import.meta.resolve('mobx'), './admin-ui.store.js': storeUrl });
   const { adminSessionStore } = await import(sessionUrl);
+  const priorVersion = adminSessionStore.sessionVersion;
+  adminSessionStore.setSession('first');
+  const firstVersion = adminSessionStore.sessionVersion;
+  adminSessionStore.setSession('second');
+  assert.ok(firstVersion > priorVersion);
+  assert.ok(adminSessionStore.sessionVersion > firstVersion);
   for (const action of [() => adminSessionStore.setSession('fixture-only-token'), () => adminSessionStore.clearSession()]) {
     adminUiStore.setProductionDate('2020-01-01'); adminUiStore.setDeliveryDate('2020-01-01');
     adminUiStore.setOrderPage(4); adminUiStore.setTaskStatus('done'); adminUiStore.setTaskPage(3); adminUiStore.selectOrders(['old-order']);
@@ -105,6 +111,7 @@ test('an admin response from a replaced session is discarded before callers can 
   const { adminSessionStore } = await import(sessionUrl);
   const clientUrl = await loadSource('../src/shared/api/http-client.ts', {
     './business-date.js': dateUrl, '../../stores/admin-session.store.js': sessionUrl,
+    './performance.js': await loadSource('../src/shared/api/performance.ts'),
   });
   const { request } = await import(clientUrl);
   adminSessionStore.setSession('old-fixture');

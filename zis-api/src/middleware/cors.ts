@@ -22,6 +22,7 @@ export function createCorsMiddleware(allowedOrigins: readonly string[]): Request
     response.setHeader('Vary', ORIGIN_HEADER);
     response.setHeader('Access-Control-Allow-Headers', ALLOW_HEADERS);
     response.setHeader('Access-Control-Allow-Methods', ALLOW_METHODS);
+    response.setHeader('Access-Control-Expose-Headers', 'X-Request-Id');
 
     if (request.method === 'OPTIONS') {
       response.status(204).end();

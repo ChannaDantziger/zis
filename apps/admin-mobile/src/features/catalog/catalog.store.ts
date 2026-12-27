@@ -9,6 +9,8 @@ const IMAGE_RETRY_COOLDOWN_MS = 60_000;
 export class CatalogStore {
   private generation = 0;
   private loadSequence = 0;
+  private activeLoad?: AbortController;
+  private listMayHaveChanged = false;
   private savedProductId = '';
   private productSnapshot = '';
   private lastImageRefresh = 0;
@@ -33,17 +35,39 @@ export class CatalogStore {
     const now = Date.now();
     if (this.loading || now - this.lastImageRefresh < IMAGE_RETRY_COOLDOWN_MS) return;
     this.lastImageRefresh = now;
-    void this.load();
+    void this.load(this.page, true);
   }
-  reset() { this.savedProductId = ''; this.generation++; this.loadSequence++; this.catalog = null; this.product = null; this.category = null; this.selectedCategoryId = ''; this.editorMode = 'basic'; this.page = 1; this.loading = false; this.saving = false; this.error = this.success = ''; }
-  async load(page = this.page) {
+  // A partially successful write may need a retry even if the editor never received its response.
+  invalidateList() {
+    this.listMayHaveChanged = true;
+    this.activeLoad?.abort();
+    this.loadSequence++;
+    this.activeLoad = undefined;
+    this.loading = false;
+  }
+  refreshListIfChanged() {
+    if (this.listMayHaveChanged && this.selectedCategoryId && !this.loading) void this.load();
+  }
+  reset() { this.listMayHaveChanged = false; this.activeLoad?.abort(); this.savedProductId = ''; this.generation++; this.loadSequence++; this.catalog = null; this.product = null; this.category = null; this.selectedCategoryId = ''; this.editorMode = 'basic'; this.page = 1; this.loading = false; this.saving = false; this.error = this.success = ''; }
+  async load(page = this.page, freshImages = false) {
+    this.activeLoad?.abort();
+    const controller = new AbortController();
+    this.activeLoad = controller;
     const generation = this.generation, sequence = ++this.loadSequence;
     this.loading = true; this.error = ''; this.page = page;
     const params = new URLSearchParams({ page: String(page) });
     if (this.selectedCategoryId) params.set('categoryId', this.selectedCategoryId);
-    try { const data = await request<ManagedCatalog>(`/admin/products?${params}`); runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.catalog = data; }); }
+    if (freshImages) params.set('freshImages', '1');
+    try {
+      const data = await request<ManagedCatalog>(`/admin/products?${params}`, { signal: controller.signal });
+      runInAction(() => {
+        if (generation !== this.generation || sequence !== this.loadSequence) return;
+        this.catalog = data;
+        this.listMayHaveChanged = false;
+      });
+    }
     catch (error) { runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.error = message(error); }); }
-    finally { runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) this.loading = false; }); }
+    finally { runInAction(() => { if (generation === this.generation && sequence === this.loadSequence) { this.loading = false; this.activeLoad = undefined; } }); }
   }
   newProduct() { if (this.saving) return; this.savedProductId = ''; this.acceptProduct({ ...EMPTY_PRODUCT, categoryId: this.selectedCategoryId, images: [] }); this.editorMode = 'basic'; this.success = ''; }
   editProduct(value: ManagedProduct) { if (this.saving) return; this.savedProductId = ''; this.acceptProduct({ ...value }); this.editorMode = 'basic'; this.success = ''; }
@@ -57,9 +81,9 @@ export class CatalogStore {
   close(confirmUnsaved = true) {
     if (this.saving) return false;
     if (confirmUnsaved && !this.confirmProductNavigation()) return false;
-    const wasEditingProduct = !!this.product;
+    const refresh = this.product && confirmUnsaved;
     this.product = null; this.category = null;
-    if (wasEditingProduct && confirmUnsaved && this.selectedCategoryId) void this.load();
+    if (refresh) this.refreshListIfChanged();
     return true;
   }
   private confirmProductNavigation() {
@@ -84,6 +108,7 @@ export class CatalogStore {
   async saveProduct(addAnother = false) {
     if (!this.product || this.saving) return;
     const generation = this.generation;
+    this.invalidateList();
     const form = { ...this.product }; this.saving = true; this.error = ''; this.success = '';
     try {
       const result = this.savedProductId ? { productId: this.savedProductId } : await request<{ productId: string }>(form.productId ? `/admin/products/${form.productId}` : '/admin/products', { method: form.productId ? 'PATCH' : 'POST', body: JSON.stringify(form) });

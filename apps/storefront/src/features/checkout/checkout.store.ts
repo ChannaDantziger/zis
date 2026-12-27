@@ -201,7 +201,7 @@ export class CheckoutStore {
     finally { runInAction(() => { if (version === this.datesVersion) this.datesLoading = false; }); }
   }
   invalidateQuote() { this.version++; this.quoteLoading = false; this.quote = null; this.quotedInput = ''; this.error = ''; }
-  async load() {
+  async load(entryStatus?: StoreStatus) {
     const version = ++this.loadVersion;
     this.loading = true; this.error = ''; this.quote = null;
     if (!this.created) {
@@ -217,7 +217,7 @@ export class CheckoutStore {
     }
     void this.loadDates();
     try {
-      const [status, zones] = await Promise.all([this.api.status(), this.api.zones()]);
+      const [status, zones] = await Promise.all([entryStatus ?? this.api.status(), this.api.zones()]);
       runInAction(() => {
         if (version !== this.loadVersion) return;
         this.status = status; this.zones = zones.data;

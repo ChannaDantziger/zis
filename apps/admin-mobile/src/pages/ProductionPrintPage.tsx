@@ -1,8 +1,9 @@
+import { IconAction } from '../shared/components/IconAction.js';
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
+import { Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
 import { IconArrowRight, IconPrinter, IconRefresh } from '@tabler/icons-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { Dashboard } from '../entities/admin.types.js';
 import { currentBusinessDate, request } from '../shared/api/http-client.js';
 import { ErrorState, LoadingState } from '../shared/components/StateMessage.js';
@@ -34,10 +35,10 @@ export function ProductionPrintPage() {
   const canPrint = validDate && query.isSuccess && !query.isFetching;
   return <Stack className="production-print-page" gap="lg" maw={1000} mx="auto">
     <Group className="production-print-controls" justify="space-between">
-      <Button component={Link} to="/production" variant="subtle" leftSection={<IconArrowRight size={16} />}>חזרה לייצור</Button>
+      <IconAction icon={IconArrowRight} label="חזרה לייצור"  to="/production" variant="subtle" />
       <Group>
-        <Button variant="default" disabled={!validDate} loading={query.isFetching} leftSection={<IconRefresh size={16} />} onClick={() => query.refetch()}>רענון רשימה</Button>
-        <Button disabled={!canPrint} leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>הדפסה / שמירה כ־PDF</Button>
+        <IconAction icon={IconRefresh} label="רענון רשימה"  variant="default" disabled={!validDate} loading={query.isFetching} onClick={() => query.refetch()} />
+        <IconAction icon={IconPrinter} label="הדפסה / שמירה כ־PDF"  disabled={!canPrint} onClick={() => window.print()} />
       </Group>
     </Group>
     <Text className="production-print-controls" size="sm" c="dimmed">לשמירת קובץ, בחרי שמירה כ־PDF בחלון ההדפסה. הרשימה משקפת את זמן השליפה המוצג; רענני לפני הדפסה נוספת.</Text>

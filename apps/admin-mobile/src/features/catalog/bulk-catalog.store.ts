@@ -86,6 +86,7 @@ export class BulkCatalogStore {
   dispose() { this.generation++; }
   toggleAll(checked: boolean) { this.selectedIds = new Set(checked ? this.rows.map(row => row.productId) : []); }
   toggleProduct(productId: string, checked: boolean) { if (checked) this.selectedIds.add(productId); else this.selectedIds.delete(productId); }
+  clearActionFeedback() { this.actionError = ''; this.notice = ''; }
   setSharedPrice(value: string) { this.sharedPrice = value; }
   setSharedSetSize(value: number | string) { this.sharedSetSize = value; }
   setSharedStatus(value: ProductStatus | null) { this.sharedStatus = value; }

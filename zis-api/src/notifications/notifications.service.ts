@@ -7,6 +7,7 @@ const PREFERENCE_KEYS = ['pushNewOrderEnabled', 'pushActionRequiredEnabled'];
 
 export function createNotificationsService(repository: NotificationsRepository): NotificationsService {
   return {
+    getUnreadCount: (adminUserId) => repository.getUnreadCount(adminUserId),
     list: (query, adminUserId) => {
       if (!NOTIFICATION_FILTERS.includes(query.filter) || !Number.isSafeInteger(query.page) || query.page < 1 || !Number.isSafeInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > MAX_PAGE_SIZE || !Number.isSafeInteger((query.page - 1) * query.pageSize)) throw invalid('Invalid notification filter or pagination');
       return repository.list(query, adminUserId);

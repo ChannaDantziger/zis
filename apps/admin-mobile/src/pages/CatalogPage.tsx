@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { ActionIcon, Alert, Button, Card, Group, Image, SimpleGrid, Stack, Text, Title, Tooltip } from '@mantine/core';
+import { Alert, Card, Group, Image, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { catalogStore as store } from '../features/catalog/catalog.store.js';
 import { CatalogProductEditor } from '../features/catalog/CatalogProductEditor.js';
 import { CatalogBreadcrumbs, CatalogCategoryEditor } from '../features/catalog/CatalogCategoryEditor.js';
@@ -10,7 +10,8 @@ import { DeletedCatalogDialog } from '../features/catalog/CatalogLifecycle.js';
 import { LoadingState } from '../shared/components/StateMessage.js';
 import { BundleEditor, BundleSection } from '../features/catalog/CatalogBundles.js';
 import { bundlesStore } from '../features/catalog/bundles.store.js';
-import { IconPlus } from '@tabler/icons-react';
+import { IconCategoryPlus, IconEdit, IconPencil, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconAction } from '../shared/components/IconAction.js';
 import { request } from '../shared/api/http-client.js';
 import type { ManagedCatalog, ManagedCategory, ManagedProduct } from '../features/catalog/catalog.types.js';
 
@@ -24,35 +25,51 @@ export const CatalogPage = observer(function CatalogPage() {
   const category = store.selectedCategory;
   const editingBundle = !!bundlesStore.form;
   useEffect(() => {
-    if (wasEditingBundle.current && !editingBundle && store.selectedCategoryId) void store.load();
+    if (wasEditingBundle.current && !editingBundle) store.refreshListIfChanged();
     wasEditingBundle.current = editingBundle;
   }, [editingBundle]);
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     setRemainingProducts([]); setMoreError('');
     const catalog = store.catalog;
-    if (!catalog || !store.selectedCategoryId || store.loading) return () => { active = false; };
+    if (!catalog || !store.selectedCategoryId || store.loading) return;
     const pages = Math.ceil(catalog.totalItems / catalog.pageSize);
     const categoryId = store.selectedCategoryId;
-    void Promise.all(Array.from({ length: pages }, (_, i) => i + 1).filter(page => page !== catalog.page)
-      .map(page => request<ManagedCatalog>(`/admin/products?page=${page}&categoryId=${encodeURIComponent(categoryId)}`)))
-      .then(results => { if (active) setRemainingProducts(results.flatMap(result => result.data)); })
-      .catch(() => { if (active) setMoreError('טעינת יתר המוצרים נכשלה.'); });
-    return () => { active = false; };
+    if (pages <= 1) return;
+    const { signal } = controller;
+    const pending = Array.from({ length: pages }, (_, index) => index + 1).filter(page => page !== catalog.page);
+    const results: ManagedProduct[][] = [];
+    async function loadPages() {
+      while (!signal.aborted) {
+        const page = pending.shift();
+        if (!page) return;
+        const params = new URLSearchParams({ page: String(page), categoryId });
+        const result = await request<ManagedCatalog>(`/admin/products?${params}`, { signal });
+        results[page - 1] = result.data;
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(3, pending.length) }, loadPages))
+      .then(() => { if (!signal.aborted) setRemainingProducts(results.flat()); })
+      .catch(() => {
+        if (signal.aborted) return;
+        controller.abort();
+        setMoreError('טעינת יתר המוצרים נכשלה.');
+      });
+    return () => controller.abort();
   }, [store.selectedCategoryId, store.catalog, store.loading]);
   const categoryProducts = [...(store.catalog?.data ?? []), ...remainingProducts].filter(product => product.categoryId === store.selectedCategoryId);
   const productsReady = !!store.catalog && !store.loading && !moreError && categoryProducts.length === store.catalog.totalItems;
-  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs products={categoryProducts} productsReady={productsReady} productsError={moreError} /><Group justify="space-between"><Title order={1}>{bundlesStore.form.name || 'מארז חדש'}</Title><Group>{category && <Button variant="default" disabled={store.saving || bundlesStore.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}<Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button></Group></Group><CatalogCategoryEditor /><BundleEditor products={categoryProducts} productsReady={productsReady} productsError={moreError} /></Stack>;
+  if (bundlesStore.form) return <Stack maw={1100} mx="auto" gap="lg"><CatalogBreadcrumbs products={categoryProducts} productsReady={productsReady} productsError={moreError} /><Group justify="space-between"><Title order={1}>{bundlesStore.form.name || 'מארז חדש'}</Title><Group>{category && <IconAction icon={IconPencil} label="עריכת הקטגוריה" disabled={store.saving || bundlesStore.saving} onClick={() => store.editCategory(category)} />}<IconAction icon={IconCategoryPlus} label="הוספת קטגוריה" disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()} /></Group></Group><CatalogCategoryEditor /><BundleEditor products={categoryProducts} productsReady={productsReady} productsError={moreError} /></Stack>;
   return <Stack maw={1100} mx="auto" gap="lg">
     <CatalogBreadcrumbs products={categoryProducts} productsReady={productsReady} productsError={moreError} />
     <Group justify="space-between"><div>
       <Title order={1}>{store.product ? (store.product.productId ? store.product.name : 'מוצר חדש') : category?.name ?? 'קטגוריות'}</Title>
       <Text c="dimmed">{store.product ? 'פרטי המוצר והתמונות שלו' : category ? 'המוצרים בקטגוריה זו' : 'בחרי קטגוריה כדי לראות ולהוסיף מוצרים'}</Text>
     </div><Group>
-      {!store.product && <Button variant="default" disabled={store.saving} onClick={() => setShowDeleted(true)}>פריטים שנמחקו</Button>}
-      {!store.product && category && <Button variant="default" disabled={store.saving} onClick={() => store.editCategory(category)}>עריכת הקטגוריה</Button>}
-      {store.product && category && <Button variant="default" disabled={store.saving} onClick={() => { if (store.close()) store.newProduct(); }}>הוספת מוצר</Button>}
-      <Button disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()}>הוספת קטגוריה</Button>
+      {!store.product && <IconAction icon={IconTrash} label="פריטים שנמחקו" disabled={store.saving} onClick={() => setShowDeleted(true)} />}
+      {!store.product && category && <IconAction icon={IconPencil} label="עריכת הקטגוריה" disabled={store.saving} onClick={() => store.editCategory(category)} />}
+      {store.product && category && <IconAction icon={IconPlus} label="הוספת מוצר" disabled={store.saving} onClick={() => { if (store.close()) store.newProduct(); }} />}
+      <IconAction icon={IconCategoryPlus} label="הוספת קטגוריה" disabled={store.loading || store.saving || bundlesStore.saving || !store.catalog} onClick={() => store.editCategory()} />
     </Group></Group>
     {store.error && <Alert color="zisBrown" title="הפעולה נכשלה">{store.error}</Alert>}
     {store.success && <Alert color="green">{store.success}</Alert>}
@@ -63,7 +80,7 @@ export const CatalogPage = observer(function CatalogPage() {
           {store.catalog?.categories.map((item) => <Card key={item.categoryId} withBorder radius="lg" component="button" type="button" ta="right"
             disabled={store.saving} style={{ cursor: store.saving ? 'not-allowed' : 'pointer' }} onClick={() => store.selectCategory(item.categoryId)}>
             <Stack gap="xs"><Text fw={700} size="lg">{item.name}{item.productCount !== undefined && ` (${item.productCount})`}</Text>
-              {!!item.previewImages?.length && <SimpleGrid cols={4}>{item.previewImages.map((image) => <Image key={image.productId} src={image.url} alt={image.productName} title={image.productName} h={64} fit="contain" onError={() => store.refreshFailedImages()} />)}</SimpleGrid>}
+              {!!item.previewImages?.length && <SimpleGrid cols={4}>{item.previewImages.map((image) => <Image loading="lazy" decoding="async" key={image.productId} src={image.url} alt={image.productName} title={image.productName} h={64} fit="contain" onError={() => store.refreshFailedImages()} />)}</SimpleGrid>}
               <Text size="sm" c="dimmed">{item.status === 'hidden' ? 'מוסתרת באתר · כניסה למוצרים' : 'לצפייה במוצרים ולהוספת מוצר'}</Text>
             </Stack>
           </Card>)}
@@ -73,9 +90,9 @@ export const CatalogPage = observer(function CatalogPage() {
         {category?.status === 'hidden' && <Alert color="yellow">הקטגוריה מוסתרת ולכן המוצרים שלה אינם מוצגים באתר.</Alert>}
         <BundleSection categoryId={store.selectedCategoryId} />
         <Group justify="space-between"><Title order={2} size="h3">מוצרים</Title>
-        <Group gap="xs"><Button variant="light" disabled={store.loading || store.saving || !category} onClick={() => category && setBulkCategory(category)}>עריכה מרוכזת</Button><Tooltip label="הוספת מוצר חדש"><ActionIcon aria-label="הוספת מוצר חדש" size="lg" radius="xl" disabled={store.loading || store.saving} onClick={() => store.newProduct()}><IconPlus size={20} /></ActionIcon></Tooltip></Group></Group>
+        <Group gap="xs"><IconAction icon={IconEdit} label="עריכה מרוכזת"  variant="light" disabled={store.loading || store.saving || !category} onClick={() => category && setBulkCategory(category)} /><IconAction icon={IconPlus} label="הוספת מוצר חדש" radius="xl" disabled={store.loading || store.saving} onClick={() => store.newProduct()} /></Group></Group>
         {[...(store.catalog?.data ?? []), ...remainingProducts].map((product) => <CatalogProductCard key={product.productId} product={product} />)}
-        {moreError && <Alert color="zisBrown">{moreError}<Button variant="subtle" onClick={() => void store.load()}>ניסיון נוסף</Button></Alert>}
+        {moreError && <Alert color="zisBrown">{moreError}<IconAction icon={IconRefresh} label="ניסיון נוסף"  variant="subtle" onClick={() => void store.load()} /></Alert>}
         {store.catalog?.data.length === 0 && <Card withBorder><Text>עדיין אין מוצרים בקטגוריה. לחצי על הוספת מוצר כדי להתחיל.</Text></Card>}
         {store.catalog && <Text size="sm" c="dimmed">{store.catalog.totalItems} מוצרים בקטגוריה</Text>}
       </>}

@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { ApiError } from '../http/api-error.js';
-import { PRODUCT_MEDIA_BUCKET } from '../contracts/media.contracts.js';
+import { pairedThumbnail, PRODUCT_MEDIA_BUCKET } from '../contracts/media.contracts.js';
 import type { AdminUserResolver } from './admin-inventory.controller.js';
 import type { StorageService } from '../storage/storage.service.js';
 import type { BundlesRepository } from '../catalog/bundles.repository.js';
@@ -12,14 +12,15 @@ export function createAdminBundlesController(repo: BundlesRepository, resolve: A
     if (user.status === 'unauthenticated') throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Authentication required');
     if (user.status === 'forbidden' || user.role !== 'operations_manager') throw new ApiError(403, 'OPERATIONS_MANAGER_REQUIRED', 'Operations manager access required');
     res.setHeader('Cache-Control', 'no-store');
-    await handler(req, res, user.adminUserId);
+    try { await handler(req, res, user.adminUserId); }
+    finally { if (req.method && req.method !== 'GET') storage?.invalidateAdminMediaCache?.(); }
   };
   return {
     list: guard(async (req, res) => {
       const bundles = await repo.list(uuid(req.query.categoryId));
       const result = await Promise.all(bundles.map(async bundle => ({ ...bundle, images: await Promise.all(
         (bundle.images as Array<Record<string, unknown>>).map(async image => ({ ...image,
-          url: storage && !image.isDeleted ? (await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, String(image.storagePath))).url : undefined })) ) })));
+          url: storage && !image.isDeleted ? (await storage.createSignedUrl(PRODUCT_MEDIA_BUCKET, pairedThumbnail(String(image.storagePath)) ?? String(image.storagePath))).url : undefined })) ) })));
       res.json(result);
     }),
     save: guard(async (req, res, actor) => {

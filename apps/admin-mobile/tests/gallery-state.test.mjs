@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadSource } from './load-source.mjs';
 const requestUrl = `data:text/javascript;base64,${Buffer.from('export const request = (...args) => globalThis.galleryRequest(...args);').toString('base64')}`;
-const source = await loadSource('../src/features/catalog/gallery.store.ts', { mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl });
+const sessionUrl = 'data:text/javascript,export const adminSessionStore = { accessToken: "test" }';
+const thumbnailUrl = await loadSource('../src/features/catalog/product-thumbnail.ts', {
+  '../../shared/api/http-client.js': requestUrl, '../../stores/admin-session.store.js': sessionUrl,
+});
+const source = await loadSource('../src/features/catalog/gallery.store.ts', { './product-thumbnail.js': thumbnailUrl, mobx: import.meta.resolve('mobx'), '../../shared/api/http-client.js': requestUrl });
 const { GalleryStore } = await import(source);
 const images = () => ['a', 'b', 'c'].map((imageId, index) => ({ imageId, sortOrder: (index + 1) * 10, isActive: true, isFeatured: imageId === 'a' }));
 test('moving a picture persists the complete visual order and contiguous numbering', async () => {

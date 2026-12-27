@@ -1,5 +1,8 @@
 export interface ServerEnvironment {
   INVENTORY_ENABLED?: string;
+  AUTH_SHARE_PENDING_READS?: string;
+  AUTH_SHARE_PENDING_ROLES?: string;
+  DB_POOL_IDLE_TIMEOUT_MS?: string;
   INVENTORY_BASELINE_AT?: string;
   DATABASE_URL?: string;
   DATABASE_URL_TRN?: string;
@@ -16,6 +19,9 @@ export interface ServerEnvironment {
 
 export interface ServerConfig {
   inventoryEnabled?: boolean;
+  authSharePendingReads?: boolean;
+  authSharePendingRoles?: boolean;
+  poolIdleTimeoutMillis?: number;
   inventoryBaselineAt?: string;
   applicationMode?: 'development' | 'production';
   databaseUrl?: string;
@@ -26,6 +32,9 @@ export interface ServerConfig {
   orderConfirmationTokenTtlSeconds?: number;
   orderConfirmationTokenSecret?: string;
 }
+
+const BASELINE_POOL_IDLE_MS = 10_000;
+const EXTENDED_POOL_IDLE_MS = 60_000;
 
 const DEVELOPMENT_ORIGINS = [
   'http://localhost:5173',
@@ -39,6 +48,13 @@ const DEVELOPMENT_ORIGINS = [
  * Database selection and browser-origin policy are independent settings.
  */
 export function readServerConfig(environment: ServerEnvironment = process.env): ServerConfig {
+  const authSharePendingReads = environment.AUTH_SHARE_PENDING_READS === 'true';
+  // Measured role-only optimization; each live request still verifies its own access token.
+  const authSharePendingRoles = environment.AUTH_SHARE_PENDING_ROLES === undefined
+    ? (environment.APP_ENV === 'development' || environment.APP_ENV === 'production') && !authSharePendingReads
+    : environment.AUTH_SHARE_PENDING_ROLES === 'true';
+  const poolIdleTimeoutMillis = environment.DB_POOL_IDLE_TIMEOUT_MS === String(EXTENDED_POOL_IDLE_MS) ? EXTENDED_POOL_IDLE_MS
+    : environment.DB_POOL_IDLE_TIMEOUT_MS === String(BASELINE_POOL_IDLE_MS) ? BASELINE_POOL_IDLE_MS : undefined;
   const inventoryEnabled = environment.INVENTORY_ENABLED === 'true';
   const inventoryBaselineAt = environment.INVENTORY_BASELINE_AT;
   const orderConfirmation = parseOrderConfirmationConfig(environment);
@@ -49,6 +65,9 @@ export function readServerConfig(environment: ServerEnvironment = process.env): 
   if (environment.DATABASE_TARGET === 'production' && environment.DATABASE_URL) {
     return {
       inventoryEnabled,
+      authSharePendingReads,
+      authSharePendingRoles,
+      poolIdleTimeoutMillis,
       inventoryBaselineAt,
       applicationMode: environment.APP_ENV,
       databaseUrl: environment.DATABASE_URL,
@@ -63,6 +82,9 @@ export function readServerConfig(environment: ServerEnvironment = process.env): 
   if (environment.DATABASE_TARGET === 'development' && environment.DATABASE_URL_TRN) {
     return {
       inventoryEnabled,
+      authSharePendingReads,
+      authSharePendingRoles,
+      poolIdleTimeoutMillis,
       inventoryBaselineAt,
       applicationMode: environment.APP_ENV,
       databaseUrl: environment.DATABASE_URL_TRN,
@@ -76,6 +98,9 @@ export function readServerConfig(environment: ServerEnvironment = process.env): 
 
   return {
     inventoryEnabled,
+    authSharePendingReads,
+    authSharePendingRoles,
+    poolIdleTimeoutMillis,
     inventoryBaselineAt,
     applicationMode: environment.APP_ENV,
     supabaseUrl: environment.SUPABASE_URL,
@@ -87,6 +112,9 @@ export function readServerConfig(environment: ServerEnvironment = process.env): 
 
 export function validateServerConfig(config: ServerConfig, environment: ServerEnvironment = process.env): string[] {
   const errors: string[] = [];
+  if (environment.DB_POOL_IDLE_TIMEOUT_MS !== undefined && ![String(BASELINE_POOL_IDLE_MS), String(EXTENDED_POOL_IDLE_MS)].includes(environment.DB_POOL_IDLE_TIMEOUT_MS)) errors.push('DB_POOL_IDLE_TIMEOUT_MS must be 10000 or 60000');
+  if (environment.AUTH_SHARE_PENDING_ROLES !== undefined && !['true', 'false'].includes(environment.AUTH_SHARE_PENDING_ROLES)) errors.push('AUTH_SHARE_PENDING_ROLES must be true or false');
+  if (environment.AUTH_SHARE_PENDING_READS !== undefined && !['true', 'false'].includes(environment.AUTH_SHARE_PENDING_READS)) errors.push('AUTH_SHARE_PENDING_READS must be true or false');
   if (environment.INVENTORY_ENABLED !== undefined && !['true', 'false'].includes(environment.INVENTORY_ENABLED)) errors.push('INVENTORY_ENABLED must be true or false');
   if (config.inventoryEnabled && (!config.inventoryBaselineAt || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(config.inventoryBaselineAt) || !Number.isFinite(Date.parse(config.inventoryBaselineAt)))) {
     errors.push('INVENTORY_BASELINE_AT must identify the reconciled inventory start time when inventory is enabled');
@@ -123,4 +151,16 @@ function parseOrderConfirmationConfig(environment: ServerEnvironment) {
   const ttl = rawTtl && /^\d+$/.test(rawTtl) ? Number(rawTtl) : NaN;
   if (!Number.isSafeInteger(ttl) || ttl < 1 || ttl > 2_147_483_647 || !secret || secret.length < 32) return {};
   return { orderConfirmationTokenTtlSeconds: ttl, orderConfirmationTokenSecret: secret };
+}
+
+/** Only allowlisted, non-secret labels are returned for startup diagnostics. */
+export function getPoolPolicy(config: ServerConfig) {
+  const applicationMode = config.applicationMode === 'development' ? 'development'
+    : config.applicationMode === 'production' ? 'production' : 'unknown';
+  const databaseTarget = config.databaseSource === 'DATABASE_URL_TRN' ? 'development'
+    : config.databaseSource === 'DATABASE_URL' ? 'production' : 'unknown';
+  const knownTarget = applicationMode !== 'unknown' && databaseTarget !== 'unknown';
+  const idleTimeoutSource = config.poolIdleTimeoutMillis !== undefined ? 'override' : knownTarget ? 'default' : 'fallback';
+  return { applicationMode, databaseTarget, idleTimeoutSource,
+    idleTimeoutMillis: config.poolIdleTimeoutMillis ?? (knownTarget ? EXTENDED_POOL_IDLE_MS : BASELINE_POOL_IDLE_MS) };
 }

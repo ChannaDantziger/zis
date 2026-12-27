@@ -1,4 +1,5 @@
 import { ApiError } from '../http/api-error.js';
+import { measureAsync } from '../http/request-performance.js';
 import type { HomeOrderRepository, HomeService } from './home.types.js';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -7,14 +8,14 @@ const MAX_RANGE_DAYS = 7;
 export function createHomeService(repository: HomeOrderRepository, resolveImage: (path: string) => Promise<string>): HomeService {
   return { listOrders: async (from, to) => {
     validateRange(from, to);
-    const orders = await repository.list(from, to);
+    const orders = await measureAsync('home.repository', () => repository.list(from, to));
     const paths = [...new Set(orders.flatMap(order => [...order.items.map(item => item.imagePath),
       ...(order.bundles ?? []).flatMap(bundle => [bundle.imagePath, ...bundle.components.map(component => component.imagePath)])]
       .filter((path): path is string => Boolean(path))))];
     const urls = new Map<string, string>();
-    await Promise.all(paths.map(async path => {
+    await measureAsync('home.signBatch', () => Promise.all(paths.map(async path => {
       try { urls.set(path, await resolveImage(path)); } catch { /* image unavailable: preserve product name */ }
-    }));
+    })));
     for (const order of orders) {
       for (const item of order.items) item.imageUrl = item.imagePath ? urls.get(item.imagePath) ?? null : null;
       order.bundles = order.bundles?.map(({ imagePath, ...bundle }) => ({ ...bundle,

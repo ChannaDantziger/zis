@@ -56,3 +56,49 @@ test('failed paginated order read rolls back and releases its client', async () 
   assert.equal(calls.includes('commit'), false);
   assert.equal(released, true);
 });
+
+test('tab counts and filtered total share one scoped read, even beyond the last page', async () => {
+  const calls: Array<{ sql: string; values?: readonly unknown[] }> = [];
+  const client = { async query(sql: string, values?: readonly unknown[]) {
+    calls.push({ sql, values });
+    if (sql.includes('to_regclass')) return { rows: [{ present: true }] };
+    if (sql.includes('as selected')) return { rows: [
+      { stage: 'payment_pending', count: 4, selected: 0 },
+      { stage: 'ordered', count: 9, selected: 9 },
+      { stage: 'packed', count: 2, selected: 0 },
+    ] };
+    return { rows: [] };
+  }, release() {} } as unknown as SqlClient;
+  const result = await readOrderPage(async () => client, {
+    ...query, status: 'ordered', paymentFilter: 'not_pending', includeStatusCounts: true,
+  });
+  assert.equal(result.page.totalItems, 9);
+  assert.equal(result.page.totalPages, 1);
+  assert.deepEqual(result.data, []);
+  assert.equal(result.statusCounts?.payment_pending, 4);
+  assert.equal(result.statusCounts?.ordered, 9);
+  assert.equal(result.statusCounts?.delivered, 0);
+  assert.equal(Object.values(result.statusCounts!).reduce((sum,n)=>sum+n,0), 15);
+  assert.equal(calls.filter(c => c.sql.includes('to_regclass')).length, 1);
+  assert.equal(calls.length, 6);
+  const grouped = calls.find(c => c.sql.includes('as selected'))!;
+  assert.match(grouped.sql, /o.status = 'ordered' and o.payment_status = 'pending'/);
+  assert.match(grouped.sql, /filter \(where o.status = \$2 and o.payment_status is distinct from 'pending'\)/);
+  assert.match(grouped.sql, /where o.delivery_date = \$1 and exists .*product_variant_id = \$3.*ilike \$4/);
+  assert.match(grouped.sql, /or exists \(select 1 from public.order_bundles/);
+  assert.equal(grouped.sql.includes(query.location), false);
+  assert.deepEqual(grouped.values,[query.deliveryDate,'ordered',query.productVariantId,'%'+query.location+'%']);
+});
+
+test('an empty day returns all zero counts without a second count or repeated schema check', async () => {
+  const calls: string[] = [];
+  const client = { async query(sql: string) {
+    calls.push(sql);
+    return { rows: [] };
+  }, release() {} } as unknown as SqlClient;
+  const result = await readOrderPage(async () => client, { ...query, includeStatusCounts: true });
+  assert.equal(result.page.totalItems,0);
+  assert.deepEqual(Object.values(result.statusCounts!),Array(8).fill(0));
+  assert.equal(calls.some(sql => sql.includes('from public.order_bundles')),false);
+  assert.equal(calls.length,6);
+});

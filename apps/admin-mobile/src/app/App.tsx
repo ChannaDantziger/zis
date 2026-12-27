@@ -1,31 +1,34 @@
+import { IconAction } from '../shared/components/IconAction.js';
 import { AdminChat } from '../features/admin-chat/AdminChat.js';
-import { Alert, AppShell, Badge, Burger, Button, Divider, Group, NavLink, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { Alert, AppShell, Badge, Burger, Divider, Group, NavLink, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { IconBell, IconBox, IconChecklist, IconHome, IconSettings, IconTruck, IconPhoto } from '@tabler/icons-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { IconBell, IconBox, IconChecklist, IconHome, IconLogout, IconPhoto, IconSettings, IconTruck } from '@tabler/icons-react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Routes, Route } from 'react-router-dom';
 import { HomeDashboardPage } from '../features/home/HomeDashboardPage.js';
-import { OrdersPage } from '../pages/OrdersPage.js';
-import { DetailedOrderPage } from '../features/home/DetailedOrderPage.js';
-import { TasksPage } from '../pages/TasksPage.js';
-import { ProductionPage } from '../pages/ProductionPage.js';
-import { PackingReportPage, DeliveryReportPage } from '../pages/OperationsReportPage.js';
-import { ProductionPrintPage } from '../pages/ProductionPrintPage.js';
-import { SettingsPage } from '../pages/SettingsPage.js';
 import { MissingOrderSupportAlert } from '../features/settings/MissingOrderSupportAlert.js';
-import { NotificationsPage } from '../pages/NotificationsPage.js';
-import { InventoryPage } from '../pages/InventoryPage.js';
-import { CatalogPage } from '../pages/CatalogPage.js';
-import { GalleryEditor } from '../features/catalog/GalleryEditor.js';
-import { FaqPage } from '../pages/FaqPage.js';
 import { LoginPage } from '../pages/LoginPage.js';
 import { adminSessionStore } from '../stores/admin-session.store.js';
 import { observer } from 'mobx-react-lite';
 import { adminUiStore } from '../stores/admin-ui.store.js';
 import { currentBusinessDate, shouldResetOrderDate } from '../shared/api/business-date.js';
 import { useInventoryEnabled } from '../shared/api/inventory-policy.js';
+
+const OrdersPage = lazy(() => import('../pages/OrdersPage.js').then(module => ({ default: module.OrdersPage })));
+const DetailedOrderPage = lazy(() => import('../features/home/DetailedOrderPage.js').then(module => ({ default: module.DetailedOrderPage })));
+const TasksPage = lazy(() => import('../pages/TasksPage.js').then(module => ({ default: module.TasksPage })));
+const ProductionPage = lazy(() => import('../pages/ProductionPage.js').then(module => ({ default: module.ProductionPage })));
+const PackingReportPage = lazy(() => import('../pages/OperationsReportPage.js').then(module => ({ default: module.PackingReportPage })));
+const DeliveryReportPage = lazy(() => import('../pages/OperationsReportPage.js').then(module => ({ default: module.DeliveryReportPage })));
+const ProductionPrintPage = lazy(() => import('../pages/ProductionPrintPage.js').then(module => ({ default: module.ProductionPrintPage })));
+const SettingsPage = lazy(() => import('../pages/SettingsPage.js').then(module => ({ default: module.SettingsPage })));
+const NotificationsPage = lazy(() => import('../pages/NotificationsPage.js').then(module => ({ default: module.NotificationsPage })));
+const InventoryPage = lazy(() => import('../pages/InventoryPage.js').then(module => ({ default: module.InventoryPage })));
+const CatalogPage = lazy(() => import('../pages/CatalogPage.js').then(module => ({ default: module.CatalogPage })));
+const GalleryEditor = lazy(() => import('../features/catalog/GalleryEditor.js').then(module => ({ default: module.GalleryEditor })));
+const FaqPage = lazy(() => import('../pages/FaqPage.js').then(module => ({ default: module.FaqPage })));
 
 const DATE_NOTICE_MS = 6000;
 
@@ -77,7 +80,7 @@ export function App() {
       <AppShell.Navbar p="sm"><Stack gap="sm">{navigationGroups.map((group, index) => <Stack key={group.label} gap={4}>{index > 0 && <Divider my="xs" />}<Text px="sm" pt="xs" size="xs" fw={700} c="dimmed">{group.label}</Text>{group.items.filter(item => inventoryEnabled || item.to !== '/inventory').map(({ label, to, icon: Icon }) => <NavLink key={to} component={Link} to={to} onClick={close} label={label} leftSection={<Icon size={18} />} active={to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`)} variant="light" />)}{index > 0 && <NavLink label="ניהול החנות" leftSection={<IconSettings size={18} />} defaultOpened={["/notifications", "/settings"].includes(location.pathname)}><NavLink component={Link} to="/settings" onClick={close} label="הגדרות חנות ומשלוח" leftSection={<IconSettings size={18} />} active={location.pathname === "/settings"} /><NavLink component={Link} to="/notifications" onClick={close} label="ניהול התראות" leftSection={<IconBell size={18} />} active={location.pathname === "/notifications"} /></NavLink>}</Stack>)}</Stack></AppShell.Navbar>
       <AppShell.Main>{dateNotice && <Alert color="blue" role="status" mb="md" withCloseButton onClose={() => setDateNotice(false)}>יצאת מאזור ההזמנות; תאריך ההזמנות חזר לתאריך הנוכחי.</Alert>}
         {['/', '/notifications', '/settings'].includes(location.pathname) && <MissingOrderSupportAlert />}
-        <Outlet />
+        <Suspense fallback={<Text role="status">טוען…</Text>}><Outlet /></Suspense>
       </AppShell.Main>
     </AppShell>
   );
@@ -86,7 +89,7 @@ export function App() {
 function LogoutButton() {
   const navigate = useNavigate();
   const client = useQueryClient();
-  return <Button variant="subtle" color="gray" size="xs" onClick={() => { adminSessionStore.clearSession(); client.clear(); navigate('/login', { replace: true }); }}>יציאה</Button>;
+  return <IconAction icon={IconLogout} label="יציאה"  variant="subtle" color="gray" onClick={() => { adminSessionStore.clearSession(); client.clear(); navigate('/login', { replace: true }); }} />;
 }
 
 const ProtectedApp = observer(function ProtectedApp() {
@@ -96,8 +99,16 @@ const ProtectedApp = observer(function ProtectedApp() {
   return adminSessionStore.isAuthenticated ? <App /> : <Navigate to="/login" replace />;
 });
 
+const ImageReview = import.meta.hot ? lazy(() => import('../features/catalog/ImageReview.js')) : null;
+
+const ReviewRoute = observer(function ReviewRoute() {
+  if (!adminSessionStore.isAuthenticated) return <LoginPage destination="/image-review" />;
+  return <Suspense fallback={<div role="status">טוען…</div>}>{ImageReview && <ImageReview />}</Suspense>;
+});
+
 export function AppRoutes() {
   return <Routes>
+    {ImageReview && <Route path="/image-review" element={<ReviewRoute />} />}
     <Route path="/login" element={<LoginPage />} />
     <Route element={<ProtectedApp />}>
       <Route path="/" element={<HomeDashboardPage />} />

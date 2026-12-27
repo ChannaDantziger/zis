@@ -111,6 +111,7 @@ export interface UpdateStoreClosureInput extends Partial<CreateStoreClosureInput
 }
 
 export interface CommerceSettingsRepository {
+  getShellSettings(): Promise<{ orderSupportConfigured: boolean; inventoryEnabled?: boolean }>;
   getSettings(): Promise<AdminCommerceSettings>;
   updateBusinessSettings(input: UpdateBusinessSettingsInput, adminUserId: string): Promise<AdminBusinessSettings>;
   createShippingZone(input: CreateShippingZoneInput, adminUserId: string): Promise<AdminShippingZone>;

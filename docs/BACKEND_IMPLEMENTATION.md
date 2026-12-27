@@ -34,7 +34,7 @@
 - `/health` ו־`/health/live` הם liveness; `/health/ready` בודק את התלויות שהוזרקו, כולל PostgreSQL בשרת מלא.
 - Repository נועל Variant עם FOR UPDATE ומשתמש BEGIN/COMMIT/ROLLBACK.
 - עדכון available_sets והיסטוריית before/after נעשים באותה טרנזקציה.
-- Auth משתמש ב־getUser ומוודא admin_users פעיל; בדיקות HTTP משתמשות בספק מדומה.
+- Auth משתמש ב־getUser ומוודא admin_users פעיל; בדיקות HTTP משתמשות בספק מדומה. עדכון 24.12.2026: בארבע קריאות GET של דף הבית בלבד ניתן להצטרף לבדיקת משתמש/תפקיד זהה שעדיין בביצוע (טוקן זהה ו־userId לתפקיד); אין cache של תוצאות שהסתיימו או שיתוף כתיבות/נתיבים אחרים. לאחר דגימת 3.71s שבה השיתוף היה איטי, שיתוף זה opt-in בלבד דרך AUTH_SHARE_PENDING_READS=true; ברירת המחדל false עד A/B. ראו [שלב Auth](ADMIN_HOME_IMPLEMENTATION.md). 80 בדיקות API ממוקדות ו־build עברו; חיסכון זמן חי טרם נמדד. עדכון נוסף: באותם ארבעה GET נוסף guard לפני Auth ובין getUser ל־role כשהתשובה התנתקה, ללא זהות מאומתת או גישה לנתונים; קריאה חיה וכתיבות ממשיכות באימות מלא. 3 אירועי before-role אומתו בחי. נוסף role-only AUTH_SHARE_PENDING_ROLES=true, כעת ברירת מחדל ב־APP_ENV מוכר לאחר A/B (חציון max קבוצת קריאות 976.2→847.8ms, 13/20 role.shared; rollback false), המשאיר getUser עצמאי ומאחד רק role שעדיין בביצוע בארבעת GET זהים בטוקן ובמשתמש; אין cache. ראו פרוטוקול A/B. ראו phase=before-auth/before-role ב[פרוטוקול](ADMIN_HOME_IMPLEMENTATION.md).
 - קיימים Routes/Controllers/Services לקטלוג ציבורי, העלאת מדיה, ניהול metadata, Dashboard והגדרות מסחר/משלוח עם Audit; עדיין חסרים Orders מלאים, Payments, Refund, PDF ו־Push.
 - מנועי תאריך ו־Quote מחוברים ל־Repository PostgreSQL ול־Routes. בשלב זה `holidayDates` ריק בכוונה; סגירות מנוהלות רק דרך `store_closures`.
 - applyPaidSale אינו בודק בעצמו תשלום שמור; נדרש תזמור מהימן ומניעת כפילויות.

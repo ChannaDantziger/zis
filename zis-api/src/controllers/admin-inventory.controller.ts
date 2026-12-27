@@ -14,7 +14,7 @@ export type AdminUserResolution =
 
 export type AdminUserRole = 'operations_manager' | 'delivery_driver';
 
-export type AdminUserResolver = (request: Request) => Promise<AdminUserResolution>;
+export type AdminUserResolver = (request: Request, isDisconnected?: () => boolean) => Promise<AdminUserResolution>;
 
 export function createAdminInventoryController(service: InventoryService, resolveAdminUserId: AdminUserResolver) {
   return async function adjustInventory(request: Request, response: Response): Promise<void> {

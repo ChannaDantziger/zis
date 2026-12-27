@@ -28,6 +28,7 @@ export interface CreateImageInput {
   productId: string;
   productVariantId: string | null;
   storagePath: string;
+  thumbnailStoragePath?: string;
   altText: string;
   sortOrder: number;
   isPrimary?: boolean;
@@ -35,7 +36,7 @@ export interface CreateImageInput {
 
 export interface SaveCategoryInput { categoryId?: string; name: string; sortOrder: number; status: 'active' | 'hidden'; }
 
-export interface UpdateImageInput { imageId: string; version: string; altText?: string; sortOrder?: number; isPrimary?: boolean; }
+export interface UpdateImageInput { imageId: string; version: string; altText?: string; sortOrder?: number; isPrimary?: boolean; thumbnailStoragePath?: string; }
 
 export interface AdminCatalogRepository extends AdminCatalogManagement {
   reorderGallery(imageIds: string[], actor: string): Promise<void>;
@@ -48,7 +49,7 @@ export interface AdminCatalogRepository extends AdminCatalogManagement {
   addGalleryImage(storagePath: string, sortOrder: number, adminUserId: string): Promise<{ imageId: string }>;
   setGalleryActive(imageId: string, isActive: boolean, adminUserId: string): Promise<void>;
   setGalleryFeatured(imageId: string, adminUserId: string): Promise<void>;
-  deleteImage(imageId: string, adminUserId: string): Promise<{ bucket: 'zis-product-media' | 'zis-event-gallery'; storagePath: string }>;
+  deleteImage(imageId: string, adminUserId: string): Promise<{ bucket: 'zis-product-media' | 'zis-event-gallery'; storagePath: string; thumbnailStoragePath?: string }>;
   completeImageDelete(imageId: string, adminUserId: string): Promise<void>;
 }
 
@@ -60,7 +61,7 @@ export interface AdminCatalogService extends AdminCatalogManagement {
   createImage(input: CreateImageInput, adminUserId: string): Promise<{ imageId: string }>;
   updateImage(input: UpdateImageInput, adminUserId: string): Promise<{ imageId: string }>;
   listGallery(): Promise<import('./admin-catalog-management.types.js').ManagedGalleryImage[]>;
-  deleteImage(imageId: string, adminUserId: string): Promise<{ bucket: 'zis-product-media' | 'zis-event-gallery'; storagePath: string }>;
+  deleteImage(imageId: string, adminUserId: string): Promise<{ bucket: 'zis-product-media' | 'zis-event-gallery'; storagePath: string; thumbnailStoragePath?: string }>;
   completeImageDelete(imageId: string, adminUserId: string): Promise<void>;
   addGalleryImage(storagePath: string, sortOrder: number, adminUserId: string): Promise<{ imageId: string }>;
   setGalleryActive(imageId: string, isActive: boolean, adminUserId: string): Promise<void>;

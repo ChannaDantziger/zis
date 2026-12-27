@@ -32,6 +32,16 @@ const SETTING_KEYS = [
 
 export function createPostgresCommerceSettingsRepository(factory: SqlClientFactory): CommerceSettingsRepository {
   return {
+    getShellSettings: async () => {
+      const client = await factory();
+      try {
+        const result = await client.query<DefaultRow>(
+          'select default_key, default_value from public.system_defaults where default_key = any($1::text[])',
+          [[ORDER_SUPPORT_PHONE_KEY, ORDER_SUPPORT_EMAIL_KEY, ORDER_SUPPORT_WHATSAPP_KEY]]);
+        const support = readOrderSupport(new Map(result.rows.map(row => [row.default_key, row.default_value])));
+        return { orderSupportConfigured: Boolean(support.orderSupportPhone || support.orderSupportEmail || support.orderSupportWhatsapp) };
+      } finally { client.release?.(); }
+    },
     getSettings: () => getSettings(factory),
     updateBusinessSettings: (input, adminUserId) => updateBusinessSettings(factory, input, adminUserId),
     createShippingZone: (input, adminUserId) => createShippingZone(factory, input, adminUserId),

@@ -1,8 +1,8 @@
+import { uploadImage, MAX_SOURCE_BYTES } from './product-thumbnail.js';
 import { makeAutoObservable, runInAction } from 'mobx';
 import { request } from '../../shared/api/http-client.js';
 import type { ManagedGalleryImage } from './catalog.types.js';
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 interface PendingImage { file: File; preview: string; storagePath?: string; }
 export class GalleryStore {
@@ -16,8 +16,8 @@ export class GalleryStore {
     if (this.saving) return;
     this.error = '';
     for (const file of files) {
-      if (!ALLOWED_TYPES.includes(file.type) || !file.size || file.size > MAX_BYTES) {
-        this.error = 'חלק מהקבצים לא נוספו. ניתן להעלות JPEG, PNG או WebP עד 5 MiB לתמונה'; continue;
+      if (!ALLOWED_TYPES.includes(file.type) || !file.size || file.size > MAX_SOURCE_BYTES) {
+        this.error = 'חלק מהקבצים לא נוספו. ניתן להעלות JPEG, PNG או WebP עד 20 MiB לתמונה'; continue;
       }
       this.pending.push({ file, preview: URL.createObjectURL(file) });
     }
@@ -50,9 +50,7 @@ export class GalleryStore {
       while (this.pending.length) {
         const item = this.pending[0]!;
         if (!item.storagePath) {
-          const uploaded = await request<{ storagePath: string }>('/admin/event-gallery/media/upload', {
-            method: 'POST', body: item.file, headers: { 'Content-Type': item.file.type, 'X-File-Name': encodeURIComponent(item.file.name) },
-          });
+          const uploaded = await uploadImage(item.file, true);
           runInAction(() => { item.storagePath = uploaded.storagePath; });
         }
         await request('/admin/event-gallery', { method: 'POST', body: JSON.stringify({ storagePath: item.storagePath, sortOrder: ++order }) });

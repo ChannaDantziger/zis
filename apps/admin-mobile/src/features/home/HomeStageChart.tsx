@@ -1,3 +1,4 @@
+import { IconAction } from '../../shared/components/IconAction.js';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core';
@@ -6,8 +7,7 @@ import { OrderStatusBadge, statusColors, statusIcons, statusLabels } from '../..
 import type { OrderStatus } from '../../entities/admin.types.js';
 import type { HomeOrder } from './home.types.js';
 import { PackageCountDialog } from './PackageCountDialog.js';
-import { Link } from 'react-router-dom';
-import { IconSearch } from '@tabler/icons-react';
+import { IconEye, IconPrinter, IconSearch, IconTruckDelivery } from '@tabler/icons-react';
 import { displayStage, type DisplayStage } from './order-stage.js';
 import { ManualPaymentControl } from './ManualPaymentControl.js';
 import { BundleCount } from './BundleCount.js';
@@ -41,8 +41,8 @@ export function HomeStageChart({ orders, date, selected, onSelect, onOpen }: {
   const failure = mutation.data?.results.find(result => !result.ok);
   return <Card withBorder radius="lg" className="home-panel" id="home-stages">
     <Group justify="space-between" mb="md"><div><Title order={2}>הזמנות לפי שלב</Title><Text size="sm" c="dimmed">היום · בחרי שלב כדי לראות את ההזמנות</Text></div><Group><Text fw={700}>{total} פעילות</Text>
-      <Button component={Link} to={`/packing?${new URLSearchParams({ date })}`} variant="default">תוויות אריזה</Button>
-      <Button component={Link} to={`/delivery?${new URLSearchParams({ date })}`} variant="default">דוח יציאות להיום</Button>
+      <IconAction icon={IconPrinter} label="תוויות אריזה" to={`/packing?${new URLSearchParams({ date })}`} />
+      <IconAction icon={IconTruckDelivery} label="דוח יציאות להיום" to={`/delivery?${new URLSearchParams({ date })}`} />
     </Group></Group>
     <div className="home-stage-bar" aria-label="חלוקת הזמנות לפי שלב">{STAGES.filter(status => counts[status]).map(status =>
       <button key={status} type="button" style={{ flexGrow: counts[status], background: colors[status] }}
@@ -59,16 +59,16 @@ export function HomeStageChart({ orders, date, selected, onSelect, onOpen }: {
         <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">{visible.map(order => <Card key={order.orderId} withBorder radius="md" className="home-order-card" style={{ borderInlineStart: `4px solid ${statusColors[order.status]}` }}>
           <Group justify="space-between"><Text fw={700}>{order.orderNumber}</Text><OrderStatusBadge order={order} /></Group>
           <Stack gap="xs" mt="sm" className="home-order-products">{order.bundles?.map(bundle => <Group key={bundle.orderBundleId} wrap="nowrap" gap="sm">
-            {bundle.imageUrl ? <img className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>}
+            {bundle.imageUrl ? <img loading="lazy" decoding="async" className="home-thumb" src={bundle.imageUrl} alt={bundle.bundleName} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${bundle.bundleName}`}>אין תמונה</div>}
             <div><Text fw={700} size="sm">{bundle.bundleName}</Text><BundleCount quantity={bundle.quantity} /></div>
           </Group>)}
           {Boolean(order.items.length && order.bundles?.length) && <Text size="xs" fw={700}>מוצרים</Text>}
           {order.items.length ? groupOrderItems(order.items).map(item => <Group key={item.name} wrap="nowrap" gap="sm" className="home-order-product">
-            {item.imageUrl ? <img className="home-thumb" src={item.imageUrl} alt={item.name} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.name}`}>אין תמונה</div>}
+            {item.imageUrl ? <img loading="lazy" decoding="async" className="home-thumb" src={item.imageUrl} alt={item.name} /> : <div className="home-thumb home-thumb-empty" role="img" aria-label={`אין תמונה ל${item.name}`}>אין תמונה</div>}
             <div><Text size="sm" fw={600}>{item.name}</Text><Text size="xs" c="dimmed">{item.quantitySets} סטים</Text></div>
           </Group>) : !order.bundles?.length && <Text size="sm" c="dimmed">אין פריטי מוצר בהזמנה</Text>}
             <Text size="xs" c="dimmed">{summary(order)}</Text><Text size="xs" c="dimmed">{order.city} · {order.address}</Text></Stack>
-          <Group justify="space-between" mt="sm"><Button variant="subtle" size="sm" onClick={() => onOpen(order.orderId)}>פרטים</Button>
+          <Group justify="space-between" mt="sm"><IconAction icon={IconEye} label="פרטים"  variant="subtle" onClick={() => onOpen(order.orderId)} />
             {NEXT[order.status] && (order.status !== 'ordered' || order.paymentStatus === 'paid') &&
               <Button size="sm" color={statusColors[NEXT[order.status]![0]]} loading={mutation.isPending}
                 onClick={() => order.status === 'packed' ? (setPackageOrder(order), mutation.reset()) : window.confirm(`לאשר העברה של הזמנה ${order.orderNumber} לסטטוס "${statusLabels[NEXT[order.status]![0]]}"?`) && mutation.mutate({ order })}>{NEXT[order.status]![1]}</Button>}
