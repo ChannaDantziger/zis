@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { authTracingFetch } from './auth-tracing.js';
 
 export function createSupabaseServerClient() {
   const url = process.env.SUPABASE_URL;
@@ -9,6 +10,7 @@ export function createSupabaseServerClient() {
   }
 
   return createClient(url, serviceRoleKey, {
+    global: { fetch: authTracingFetch },
     auth: {
       persistSession: false,
       autoRefreshToken: false,
