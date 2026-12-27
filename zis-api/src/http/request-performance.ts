@@ -22,14 +22,14 @@ export interface PoolAcquisition {
   lifecycleBefore: PoolLifecycleSnapshot;
 }
 const MAX_POOL_SAMPLES = 8;
-interface Trace { route: string; requestId: string | undefined; disconnectedReadLogged: boolean; pending: Map<Stage, number>; stages: Map<Stage, StageStats>; pool: PoolAcquisition[]; omittedPoolSamples: number }
+interface Trace { route: string; requestId: string | undefined; disconnectedReadLogged: boolean; pending: Map<Stage, number>; stages: Map<Stage, StageStats>; pool: PoolAcquisition[]; omittedPoolSamples: number; authTraces: { phase: 'user' | 'role'; traceId: string }[] }
 const context = new AsyncLocalStorage<Trace>();
 
 export const requestPerformance: RequestHandler = (request, response, next) => {
   if (request.method !== 'GET' || !ROUTES.has(request.path)) { next(); return; }
   const route = request.path;
   const start = performance.now();
-  const trace: Trace = { route, requestId: response.locals.requestId, disconnectedReadLogged: false, pending: new Map(), stages: new Map(), pool: [], omittedPoolSamples: 0 };
+  const trace: Trace = { route, requestId: response.locals.requestId, disconnectedReadLogged: false, pending: new Map(), stages: new Map(), pool: [], omittedPoolSamples: 0, authTraces: [] };
   const originalJson = response.json;
   response.json = function (body) {
     const at = performance.now();
@@ -48,12 +48,21 @@ export const requestPerformance: RequestHandler = (request, response, next) => {
     console.info(JSON.stringify({ event: 'request-performance', requestId: response.locals.requestId,
       route, status: response.statusCode, outcome, totalMs: round(performance.now() - start), stages,
       ...(outcome === 'aborted' ? { pendingStages: Object.fromEntries(trace.pending) } : {}),
+      ...(trace.authTraces.length ? { authTraces: trace.authTraces } : {}),
       ...(trace.pool.length ? { pool: trace.pool, omittedPoolSamples: trace.omittedPoolSamples } : {}) }));
   };
   response.once('finish', () => log('finished'));
   response.once('close', () => log('aborted'));
   context.run(trace, next);
 };
+
+// Only locally generated, bounded trace IDs are recorded; shared work belongs to its initiator.
+export function recordAuthTrace(phase: 'user' | 'role', traceId: string): boolean {
+  const trace = context.getStore();
+  if (!trace || trace.authTraces.length >= 8 || !/^[0-9a-f]{32}$/.test(traceId)) return false;
+  trace.authTraces.push({ phase, traceId });
+  return true;
+}
 
 export async function measureAsync<T>(stage: Stage, work: () => PromiseLike<T>): Promise<T> {
   const trace = context.getStore();

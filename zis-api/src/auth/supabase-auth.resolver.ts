@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { createHash } from 'node:crypto';
 import { PendingLookup } from './pending-lookup.js';
+import { withAuthTrace } from './auth-tracing.js';
 import { measureAsync, recordDisconnectedRead } from '../http/request-performance.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
@@ -21,11 +22,11 @@ export function createSupabaseAuthResolver(
   sharePendingReads = false,
   sharePendingRoles = false,
 ): AdminUserResolver {
-  const lookupUser = (token: string) => supabase.auth.getUser(token);
-  const lookupRole = (userId: string) => supabase.from('admin_users')
+  const lookupUser = (token: string) => withAuthTrace('user', () => supabase.auth.getUser(token));
+  const lookupRole = (userId: string) => withAuthTrace('role', () => supabase.from('admin_users')
     .select('admin_user_id, status, role')
     .eq('admin_user_id', userId)
-    .maybeSingle();
+    .maybeSingle().then(result => result));
 
   const users = new PendingLookup<Awaited<ReturnType<typeof lookupUser>>>();
   const roles = new PendingLookup<Awaited<ReturnType<typeof lookupRole>>>();
