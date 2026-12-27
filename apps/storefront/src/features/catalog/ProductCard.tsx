@@ -39,6 +39,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
       </AspectRatio>
     <Stack gap="xs" mt="md" flex={1}>
       <Title order={3} size="h4">{product.name}</Title>
+      {storeStatus.data?.storeOpen === false && <Text size="sm" c="dimmed">החנות סגורה כרגע להזמנות.</Text>}
       {simpleProduct && <Text size="sm" c="dimmed">מגיע {product.setSize} יחידות בסט</Text>}
       {simpleProduct ? <>
       {availableSets < 1 && <Badge color="gray" variant="light">לא זמין כרגע</Badge>}

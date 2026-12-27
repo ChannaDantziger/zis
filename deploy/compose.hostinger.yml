@@ -1,4 +1,6 @@
 name: zis
+# The storefront hostname is supplied as ZIS_STORE_HOST (currently ziss.co.il).
+# Hostnames stay configurable so DNS and deployment can move to another server.
 services:
   api:
     restart: unless-stopped

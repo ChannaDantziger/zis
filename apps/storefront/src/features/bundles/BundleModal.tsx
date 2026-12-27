@@ -9,9 +9,9 @@ import type { Bundle, BundleProduct, Selection } from './types';
 import { completeSelection } from './composition';
 
 const ADJUST_HELP = 'מתאים אוטומטית את כמויות המוצרים למספר היחידות במארז';
-export function BundleModal({ bundle, products, initial, onClose, onSave, initialCount = 1, saveLabel = 'שמירת המארז', inventoryEnabled = true }: {
+export function BundleModal({ bundle, products, initial, onClose, onSave, initialCount = 1, saveLabel = 'שמירת המארז', inventoryEnabled = true, purchaseDisabled = false }: {
   bundle: Bundle; products: BundleProduct[]; initial: Selection | null; onClose: () => void;
-  onSave?: (selection: Selection, count: number) => string | null; initialCount?: number; saveLabel?: string; inventoryEnabled?: boolean;
+  onSave?: (selection: Selection, count: number) => string | null; initialCount?: number; saveLabel?: string; inventoryEnabled?: boolean; purchaseDisabled?: boolean;
 }) {
   const mobile = useMediaQuery('(max-width: 48em)', false);
   const [selection, setSelection] = useState<Selection>(initial ?? {});
@@ -38,7 +38,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
     else setNotice(inventoryEnabled ? 'אין מספיק מלאי במוצרים שנבחרו. בחרו מוצרים נוספים.' : 'לא ניתן להשלים את הרכב המארז. בחרו מוצרים נוספים.');
   }
   function save() {
-    if (!onSave || !canAdjust || fixedUnavailable) return;
+    if (!onSave || purchaseDisabled || !canAdjust || fixedUnavailable) return;
     if (delta !== 0) { setCorrectionOpen(true); return; }
     if (shortages.length) { setNotice('יש לתקן את הכמות או את מספר המארזים לפני השמירה.'); return; }
     const error = onSave(selection, count);
@@ -52,6 +52,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
         <div className="product-detail-gallery"><ImageGallery images={images} title={bundle.name} productLayout /></div>
         <Stack className="product-detail-information" gap="sm"><Text c="var(--zis-accent)" size="sm">{bundle.categoryName}</Text><Title order={1}>{bundle.name}</Title>
           {bundle.description && <Text>{bundle.description}</Text>}
+          {purchaseDisabled && <Text role="status">החנות סגורה כרגע להזמנות. אפשר להתרשם מהמארז, אך לא ניתן להוסיף אותו לסל.</Text>}
           <Text size="sm">{bundle.unitCount} יחידות בכל מארז</Text>
       {fixedUnavailable ? <Alert color="orange">המארז אינו זמין כרגע.</Alert> : bundle.compositionMode === 'preset' && bundle.compositionReady === false ? <Alert color="orange">הרכב ברירת המחדל אינו מלא. בחרו את המוצרים הרצויים להשלמתו.</Alert> : !initial && <Alert color="orange">{inventoryEnabled ? 'אין כרגע מספיק יחידות זמינות להרכבת מארז שלם.' : 'אין מוצרים זמינים להרכבת מארז.'}</Alert>}
       {!canAdjust && <Alert color="orange">יש לבחור מספר מארזים תקין.</Alert>}
@@ -88,7 +89,7 @@ export function BundleModal({ bundle, products, initial, onClose, onSave, initia
           <ActionIcon variant="light" size="lg" onClick={adjust} disabled={!canAdjust} aria-label={ADJUST_HELP}><IconRefresh size={20} /></ActionIcon>
         </Tooltip>}
       </Group>
-      {onSave ? <Button onClick={save} disabled={!canAdjust || fixedUnavailable || (fixed && shortages.length > 0)}>{saveLabel}</Button>
+      {onSave ? <Button onClick={save} disabled={purchaseDisabled || !canAdjust || fixedUnavailable || (fixed && shortages.length > 0)}>{saveLabel}</Button>
         : <Text size="sm" c="dimmed">הוספה לסל תתאפשר בהמשך הפיתוח.</Text>}
         </Stack>
       </div>

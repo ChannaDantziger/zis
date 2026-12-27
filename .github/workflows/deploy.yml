@@ -58,6 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Check image access and hostnames
+        # Set ZIS_STORE_HOST=ziss.co.il in GitHub Actions variables; keep the
+        # admin hostname separately configurable for future server moves.
         env:
           API_IMAGE: ${{ needs.publish.outputs.api }}
           STORE_IMAGE: ${{ needs.publish.outputs.storefront }}

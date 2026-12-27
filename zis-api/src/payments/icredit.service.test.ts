@@ -22,6 +22,7 @@ test('payment start uses one stored provider page even when the customer retries
   let providerCalls = 0;
   const factory = (async () => ({ release() {}, async query(sql: string) {
     queries.push(sql);
+    if (sql.includes('from public.store_settings')) return { rows: [{ store_open: true, lock_mode: 'open' }] };
     if (sql.includes('order_confirmation_tokens')) return { rows: [order] };
     if (sql.includes("provider='icredit' and status='pending'")) return { rows: saved
       ? [{ payment_id: paymentId, order_id: order.order_id, amount: '52.00', status: 'pending', provider_payload: { url } }] : [] };
@@ -40,6 +41,21 @@ test('payment start uses one stored provider page even when the customer retries
   assert.deepEqual(await service.start(token), { status: 'pending', url });
   assert.equal(providerCalls, 1);
   assert.equal(queries.filter(sql => sql.includes('insert into public.payments')).length, 1);
+});
+
+test('closed store blocks payment for an existing order before contacting the provider', async () => {
+  const queries: string[] = [];
+  const factory = (async () => ({ release() {}, async query(sql: string) {
+    queries.push(sql);
+    if (sql.includes('from public.store_settings')) return { rows: [{ store_open: false, lock_mode: 'closed' }] };
+    return { rows: [] };
+  } })) as unknown as SqlClientFactory;
+  let providerCalls = 0;
+  const client = { async getUrl() { providerCalls++; throw new Error('unexpected'); }, async verify() { return false; } } as ReturnType<typeof createIcreditClient>;
+  await assert.rejects(createIcreditService(factory, config, client).start(token), { code: 'STORE_CLOSED' });
+  assert.equal(providerCalls, 0);
+  assert.equal(queries.some(sql => sql.includes('order_confirmation_tokens')), false);
+  assert.ok(queries.includes('rollback'));
 });
 
 test('forged or unverified notifications cannot mark an order paid', async () => {

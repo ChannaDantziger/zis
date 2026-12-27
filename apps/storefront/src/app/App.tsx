@@ -5,7 +5,7 @@ import { HomePage } from '../pages/HomePage';
 import { CartDrawer } from '../features/cart/CartDrawer';
 import { SiteHeader } from '../shared/components/SiteHeader';
 import { SiteFooter } from '../shared/components/SiteFooter';
-import { StoreStatusBanner, useStoreStatus } from '../shared/store-status';
+import { StoreClosedNotice, StoreStatusBanner, useStoreStatus } from '../shared/store-status';
 import { cartStore } from '../stores/cart.store';
 
 const ProductPage = lazy(() => import('../pages/ProductPage').then(module => ({ default: module.ProductPage })));
@@ -16,6 +16,8 @@ const PaymentReturnPage = lazy(() => import('../pages/PaymentReturnPage').then(m
 // completed on this visit can satisfy checkout's fresh status check.
 function CheckoutEntry() {
   const [enteredAt] = useState(Date.now);
+  const status = useStoreStatus();
+  if (status.data?.storeOpen !== true) return <Stack className="content-width" py="xl"><Title order={1}>ההזמנות אינן זמינות כרגע</Title><Text>אפשר להמשיך להתרשם מהמוצרים ומהמארזים שלנו.</Text><Button component={Link} to="/">להמשך גלישה</Button></Stack>;
   return <Suspense fallback={<Text role="status">טוען…</Text>}>
     <CheckoutPage enteredAt={enteredAt} />
   </Suspense>;
@@ -36,6 +38,7 @@ export function App() {
   return <>
     <a className="skip-link" href="#main">דלגו לתוכן</a>
     <SiteHeader />
+    <StoreClosedNotice />
     <main id="main" tabIndex={-1}>
       {location.pathname !== '/checkout/payment-preview' && <div className="content-width status-banner"><StoreStatusBanner /></div>}
       <Routes>
@@ -49,6 +52,6 @@ export function App() {
       </Routes>
     </main>
     <SiteFooter />
-    <CartDrawer />
+    {storeStatus?.storeOpen === true && <CartDrawer />}
   </>;
 }

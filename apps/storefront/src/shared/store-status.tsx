@@ -1,4 +1,5 @@
-import { Alert, Button } from '@mantine/core';
+import { useState } from 'react';
+import { Alert, Button, Modal, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { readStoreStatus } from './api/store-status';
 
@@ -29,4 +30,16 @@ export function StoreStatusBanner() {
   return <Alert color="orange" title="החנות סגורה להזמנות כרגע" role="status">
     {status.data.lockMessage || 'אפשר להמשיך לעיין בקטלוג.'}
   </Alert>;
+}
+
+export function StoreClosedNotice() {
+  const status = useStoreStatus();
+  const [dismissed, setDismissed] = useState(false);
+  return <Modal opened={status.data?.storeOpen === false && !dismissed} onClose={() => setDismissed(true)}
+    title="החנות סגורה כרגע להזמנות" centered closeOnClickOutside={false} closeOnEscape={false} withCloseButton={false}>
+    <Stack><Text>כרגע אנחנו לא מקבלים הזמנות, אבל מזמינים אתכם להתרשם מהמוצרים שלנו. נשמח לראותכם שוב בקרוב 💛</Text>
+      <Text>לא ניתן להוסיף מוצרים ומארזים לסל או לבצע הזמנה. עמכם הסליחה.</Text>
+      {status.data?.lockMessage && <Text>{status.data.lockMessage}</Text>}
+      <Button onClick={() => setDismissed(true)}>אישור והמשך גלישה</Button></Stack>
+  </Modal>;
 }
