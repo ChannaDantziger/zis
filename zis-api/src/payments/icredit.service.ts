@@ -22,6 +22,11 @@ export function createIcreditService(factory: SqlClientFactory, config: IcreditC
     const db = await factory();
     try {
       await db.query('begin');
+      const settings = await db.query<{ store_open: boolean; lock_mode: string }>(
+        `select store_open, lock_mode from public.store_settings where store_setting_id = 1 for share`);
+      if (!settings.rows[0]?.store_open || settings.rows[0].lock_mode !== 'open') {
+        throw new ApiError(409, 'STORE_CLOSED', 'Store is closed for orders');
+      }
       const result = await db.query<OrderRow>(`select o.order_id,o.order_number,o.total::text,o.customer_email,o.customer_name,o.status,o.payment_status,o.is_test
         from public.order_confirmation_tokens t join public.orders o on o.order_id=t.order_id
         where t.token_hash=$1 and t.revoked_at is null and t.expires_at>now() for update of o`,

@@ -114,7 +114,7 @@ export function CatalogSection() {
         {products.data.page.totalPages > 1 && <Pagination total={products.data.page.totalPages} value={query.page}
           onChange={(page) => update({ page: String(page) })} aria-label="עמודי מוצרים" />}
       </Stack>}
-      {selected && <BundleModal key={`${selected.bundle.bundleId}:${inventoryEnabled}`} bundle={selected.bundle} products={selected.items} initial={selected.initial} inventoryEnabled={inventoryEnabled} onClose={() => setSelectedId(null)}
+      {selected && <BundleModal key={`${selected.bundle.bundleId}:${inventoryEnabled}`} bundle={selected.bundle} products={selected.items} initial={selected.initial} inventoryEnabled={inventoryEnabled} purchaseDisabled={storeStatus.data?.storeOpen !== true} onClose={() => setSelectedId(null)}
         saveLabel="הוסף להזמנה" onSave={(selection: Record<string, number>, quantity: number) => {
           if (storeStatus.data?.storeOpen !== true || !bundles.data) return 'החנות סגורה להזמנות או שפרטי המארז אינם זמינים.';
           cartStore.setInventoryEnabled(inventoryEnabled);
